@@ -14,7 +14,8 @@
 // The one entry point, tugLogMatch(end, result), called by tug-mode.js:
 //   tugFinish  -> tugLogMatch("finish", result)  result: the sim result { winner, reason, ... } (sim sides)
 //   tugOnQuit  -> tugLogMatch("quit", null)      before tugState is dropped, only while the match is not over
-// It returns at once when tugLogMode() is "off", tugState or its match is missing, the match is online and I am not
+// It returns at once when tugLogMode() is "off", tugState or its match is missing, a replay plays (tugState.replay
+// set), the match is online and I am not
 // the host (a match is counted once, by the host; a guest's quit is not written, the host's row ends left or gone), or
 // this match already wrote (tugLogLastMatch, by identity). Otherwise it builds the row synchronously, then hands it to
 // tugLogWrite, which is async and never awaited.
@@ -28,7 +29,8 @@
 //   anything else (atw-test, Leo's studio site)                            on, dev: false
 //
 // The row (version 1, collection TUG_LOG_COLLECTION, Firestore auto id; the 20 keys are the rules' hasOnly list):
-//   { v: 1, at: serverTimestamp (the rules require at == request.time), site: host + first path segment,
+//   { v: 1, at: serverTimestamp (the rules require at == request.time), site: host + first path segment, or
+//     "overhill.games/beta" when the game runs inside Leo's beta page (00-feedback.js's atwFeedbackSiteLabel),
 //     build: TUG_NET_BUILD | "", commit, channel (ATW_BUILD's, or ""), dev: bool, player: the browser id | "",
 //     kind: "solo" | "gauntlet" | "online", difficulty: id | "", stage: 1..16 | 0, skill: number | null,
 //     pack: art pack id | "", end: result.reason | "quit", result: "win" | "loss" | "draw" | "quit" (from my side),
@@ -124,6 +126,10 @@ function tugLogPlayerId() {
 // the root, or when the only segment is a file ("/index.html").
 function tugLogSite() {
   try {
+    const framed = typeof atwFeedbackSiteLabel === "function" ? atwFeedbackSiteLabel() : "";
+    if (framed) {
+      return framed;
+    }
     const host = String(location.host || "");
     const m = /^\/([^/]+)(\/|$)/.exec(String(location.pathname || "/"));
     if (m && (m[2] === "/" || m[1].indexOf(".") < 0)) {
@@ -301,6 +307,10 @@ function tugLogMatch(end, result) {
     }
     if (typeof tugState === "undefined" || !tugState || !tugState.match) {
       console.info("[tug-log] not sent: no match");
+      return;
+    }
+    if (tugState.replay) {
+      console.info("[tug-log] not sent: a replay");
       return;
     }
     if (tugState.net && tugState.net.role !== "host") {

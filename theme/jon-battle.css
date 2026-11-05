@@ -590,3 +590,39 @@ body.mode-tug #game-screen #match-continue-btn {
 body.mode-tug #game-screen #match-home-btn {
   top: calc(var(--jon-u) * 238);
 }
+
+/* The beta page's "Report a bug" button. www/game/00-feedback.js adds it to #pause-overlay only inside Leo's beta page.
+   It sits under the tug pause card (card bottom y 530, the dock starts at 604) at y 542, 200 x 44, centred. */
+#pause-report-btn {
+  display: none;
+}
+
+body.mode-tug #game-screen #pause-report-btn {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  left: calc(var(--safe-frame-x) + var(--jon-u) * 110);
+  top: calc(var(--safe-frame-y) + var(--jon-u) * 542);
+  width: calc(var(--jon-u) * 200);
+  height: calc(var(--jon-u) * 44);
+  min-height: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: calc(var(--jon-u) * 16) solid transparent;
+  border-image: var(--pack-btn-sub, var(--jon-btn-paper)) 40 fill / calc(var(--jon-u) * 16) stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--pack-ink, var(--jon-ink));
+  font-family: var(--pack-font-head, var(--jon-font-head));
+  font-size: calc(var(--jon-u) * 18);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  -webkit-text-stroke: 0;
+}
+
+body.mode-tug #game-screen #pause-report-btn:active {
+  opacity: 0.88;
+}

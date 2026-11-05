@@ -10,9 +10,9 @@
 // 2026-10-16) and .plans/ltw-tug-pvp-lockstep.md (online lockstep, slice A, 2026-10-13). No card
 // detail panel in tug (tugCardDetailLines is null for every id), no enemy turret selection, no Remove.
 // A classic script sharing the game's global scope, loaded after 19-draw.js, tug/rules.js, tug/sim.js, tug/bot.js and
-// tug/tug-pixi.js and before tug/tug-net.js, tug/tug-log.js (in that order) and 20-main.js. Classic files reach tug only through `state.mode === "tug"`
+// tug/tug-pixi.js and before tug/tug-net.js, tug/tug-log.js, tug/tug-replay.js (in that order) and 20-main.js. Classic files reach tug only through `state.mode === "tug"`
 // dispatch lines (startNewMatch, resetMatch, updateGame, drawBoard, the slot click, the dock card handlers,
-// buildCardDetailLines, saveMatchStateNow, quitMatchNow); deleting game/tug/, its seven script tags, the Tug Online button
+// buildCardDetailLines, saveMatchStateNow, quitMatchNow); deleting game/tug/, its eight script tags, the Tug Online button
 // and those lines removes tug.
 //
 // Online (tugStartMatch with options.net = { roomId, role: "host" | "guest", seed, startAt, opponentName, opponentPack }, from
@@ -29,7 +29,23 @@
 // the contract) goes to tugNetReportHash. tug-net.js calls back tugModeOnDesync(tick), tugModeOnOpponentLeft("left" |
 // "gone") and tugModeOnNetStatus(text); tugFinish (match over) and tugEndMatch (quit, menu, a new match) hand the
 // session back through tugModeNetLeave -> tugNetLeave. Every call into tug-net.js is guarded with typeof, so solo play
-// never needs that file. Solo is as before: a random seed, the bot, dt accumulation, direct sim calls.
+// never needs that file. Solo is as before: a random seed, the bot, dt accumulation, direct sim calls; tick now counts
+// its steps too.
+// Replays (tug-replay.js, .plans/ltw-beta-report-bridge.md): a live match records itself in tugState.replayLog
+// (tugReplayStartLog: the seed, a JSON copy of the rules taken before createMatch, mySide, online, logInfo). Every sim
+// action calls tugReplayNote(k, side, a, ok) right after its ProtoSim call (solo: tugQueueMob, tugCancelQueued,
+// tugSlotTap's placeTower, tugPickOffer; online: tugModeApplyInput, both roles in applied order), and every
+// TUG_MODE_HASH_EVERY ticks tugReplayNoteHash(tick, tugModeHash) records a checkpoint (online the same hash
+// tugNetReportHash gets); tugEndMatch keeps the record (tugReplayKeep). tugStartMatch with options.replay (a
+// tugReplayParse record; 00-feedback.js's ATWFeedback.loadSave -> startNewMatch({ mode: "tug", replay })) plays one
+// back: no net, the record's seed, rules and mySide (a guest's match shows mirrored, mirrorY from the record's slots),
+// no recorder, tugState.replay = tugReplayBeginPlayback(record), the bot only for a solo record. Each playback step runs
+// in the live order: tugReplayApplyDue (that tick's recorded actions), a stop at the report moment (replay.atMoment,
+// before the think and the step), the bot's think if due, the step; every TUG_MODE_HASH_EVERY ticks tugReplayCheckHash.
+// acc grows by dt x replay.speed and the step cap is TUG_MODE_MAX_STEPS x ceil(speed). No player actions during a
+// playback (tugModeCanAct). tugFeedbackHold(on) (00-feedback.js, while Leo's report form is open) freezes a live solo
+// match: tugUpdate returns at once while tugState.feedbackHold is set. Every call into tug-replay.js is guarded with
+// typeof, so the game plays without that file.
 // mySide (tugState.mySide) is my side in the sim: player solo and host, ai guest; every read or action that means "me"
 // goes through it. The view always shows me as the player side: for the guest tugModeViewSnap mirrors the raw snapshot
 // (sides swapped, every y as mirrorY - y, mirrorY = the sum of the two sides' slot 0 y, so the turrets land on the
@@ -39,9 +55,11 @@
 //   { match (the ProtoSim match), snap (the view snapshot: ProtoSim.snapshot through tugModeViewSnap, refreshed once
 //     per frame after stepping; null before the first), rawSnap (that frame's raw ProtoSim.snapshot), prevSnap (last
 //     frame's snap), acc (accumulator seconds, solo), nextThink (sim clock of the next bot think, solo), seed, mySide,
-//     net (options.net, or null solo), tick (online: ticks stepped), mirrorY, stalledSince (online: performance.now()
+//     net (options.net, or null solo), tick (ticks stepped, solo and online), mirrorY, stalledSince (online: performance.now()
 //     ms a stall began, or null), netNote (the status text the online loop last wrote), desync (null, or the tick the
 //     hashes first differed), netLeft (the session was handed back),
+//     replayLog (the recorder, tug-replay.js; null during a playback or without that file), replay (the playback state,
+//     tugReplayBeginPlayback; null in a live match), feedbackHold (bool, only through tugFeedbackHold),
 //     selected (null = units mode; or { side: "player", slot } = your turret there, built or building),
 //     dock (the dock model v4 below, "The contracts" in .plans/ltw-tug-hud-2a.md; rebuilt at the end of tugUpdate
 //     and of tugStartMatch, never null after that, never written by tug-pixi.js; rebuilt once more by tugFinish, in
@@ -80,8 +98,8 @@
 //     (kept from v2) }
 // This file defines tugStartMatch, tugUpdate, tugEndMatch, tugQueueMob, tugCancelQueued, tugSlotTap, tugTabTap,
 // tugFrameTap, tugPickOffer, tugDeselect, tugCardDetailLines, tugOnQuit, tugUpdateHud, tugUpdateCardStates and
-// tugOnShot, and for tug-net.js tugModeOnOpponentLeft, tugModeOnDesync and tugModeOnNetStatus (plus tugModeApplyInput,
-// tugModeViewSnap and tugModeHash, the lockstep core).
+// tugOnShot, for tug-net.js tugModeOnOpponentLeft, tugModeOnDesync and tugModeOnNetStatus (plus tugModeApplyInput,
+// tugModeViewSnap and tugModeHash, the lockstep core), and for 00-feedback.js tugFeedbackHold.
 // tug-pixi.js defines updatePixiTug (the whole tug render: tug's own wood dock, title line, turret tabs, trait frames
 // and mob cards drawn from tugState.dock (the cards from dock.mobs), the HUD chips and the queue column; it calls
 // tugUpdateHud and tugUpdateCardStates every frame), tugPxFlashMob(id) (a mob card's flash, called by tugQueueMob),
@@ -105,8 +123,8 @@
 let tugState = null;
 
 const TUG_MODE_BOT = { style: "plays" };     // the AI: proto bot.js "plays" (difficulty is ignored in tug)
-const TUG_MODE_MAX_STEPS = 8;                // sim steps per frame at most; solo, past that the backlog is dropped (a slow phone runs slow); online the server clock keeps it, so a paused or slow client catches up
-const TUG_MODE_HASH_EVERY = 30;              // online: ticks between two tugNetReportHash calls (one sim second)
+const TUG_MODE_MAX_STEPS = 8;                // sim steps per frame at most; solo, past that the backlog is dropped (a slow phone runs slow); online the server clock keeps it, so a paused or slow client catches up; a playback allows this x ceil(speed)
+const TUG_MODE_HASH_EVERY = 30;              // ticks between two hash checkpoints (one sim second): tugNetReportHash online, the replay's record and drift check solo and online
 const TUG_MODE_STALL_MS = 1000;              // online: real ms without a step (the opponent's front behind) before "Waiting for opponent…"
 // online: the turret traits in tugModeHash's order (sim.js TUG_TRAIT_KINDS); both clients hash the same list
 const TUG_MODE_HASH_TRAITS = ["range", "rate", "hp", "dmg", "splash", "slow", "multi", "heavy"];
@@ -181,10 +199,10 @@ function tugModeThink() {
 }
 
 // Player actions are taken only in a live, unpaused tug match on the game screen; online, only once startAt has passed
-// (tugNetTargetTick() >= 0).
+// (tugNetTargetTick() >= 0); never during a replay's playback (the record plays the tester's side).
 function tugModeCanAct() {
   return !!tugState && !tugState.over && !state.paused && state.screen === "game" && tugState.match.phase === "live"
-    && (!tugState.net || (typeof tugNetTargetTick === "function" && tugNetTargetTick() >= 0));
+    && (!tugState.net || (typeof tugNetTargetTick === "function" && tugNetTargetTick() >= 0)) && !tugState.replay;
 }
 
 // A refused action: a short note in the status line and the console, and the error buzz classic uses. No modal.
@@ -246,21 +264,44 @@ function tugStartMatch(options = {}) {
   state.roundBannerTimer = 0;
   state.hasActiveMatch = true;
   state.gameOver = false;
-  const net = options.net && typeof options.net === "object" ? options.net : null; // tug-net.js's online match, else solo
-  // online both clients take the room's seed; solo the harness seeds Math.random, so this stays reproducible there
-  const seed = net ? net.seed : Math.floor(Math.random() * 2 ** 32);
+  // A replay (options.replay: a tugReplayParse record, from 00-feedback.js's ATWFeedback.loadSave) plays a recorded
+  // match back. tugReplayBeginPlayback checks it again and returns the playback state; without tug-replay.js, or when
+  // the record is refused, this is a plain solo match. A replay never goes online.
+  const playback = options.replay && typeof options.replay === "object" && typeof tugReplayBeginPlayback === "function"
+    ? tugReplayBeginPlayback(options.replay)
+    : null;
+  const record = playback ? playback.record : null;
+  const net = !playback && options.net && typeof options.net === "object" ? options.net : null; // tug-net.js's online match, else solo
+  // online both clients take the room's seed; solo the harness seeds Math.random, so this stays reproducible there; a
+  // replay takes the recorded one
+  const seed = record ? record.seed : (net ? net.seed : Math.floor(Math.random() * 2 ** 32));
   // Solo: the bot's skill dial (bot.plays.skill, 0..1): a gauntlet stage's own number wins, else the Difficulty tier's
   // tugSkill (getAIDifficultySettings reads state.aiDifficultyOverride first). Not a finite number = no override (the
-  // plays bot's explicit numbers, as before). Online: slots only, no bot ever. The style stays TUG_MODE_BOT.
+  // plays bot's explicit numbers, as before). Online: slots only, no bot ever. The style stays TUG_MODE_BOT. A replay:
+  // the recorded rules as they were (a fresh JSON copy, since the sim keeps a reference to tugOverrides).
   let skill = null;
-  if (!net) {
-    const tier = getAIDifficultySettings();
-    skill = Number.isFinite(options.skill) ? options.skill : (tier ? tier.tugSkill : null);
+  let rules;
+  if (record) {
+    rules = JSON.parse(JSON.stringify(record.rules));
+  } else {
+    if (!net) {
+      const tier = getAIDifficultySettings();
+      skill = Number.isFinite(options.skill) ? options.skill : (tier ? tier.tugSkill : null);
+    }
+    const tugOverrides = Number.isFinite(skill)
+      ? { slots: tugModeSlotOverrides(), bot: { plays: { skill } } }
+      : { slots: tugModeSlotOverrides() };
+    rules = Object.assign({}, PROTO_PRESETS.tug, { tugOverrides });
   }
-  const tugOverrides = Number.isFinite(skill)
-    ? { slots: tugModeSlotOverrides(), bot: { plays: { skill } } }
-    : { slots: tugModeSlotOverrides() };
-  const rules = Object.assign({}, PROTO_PRESETS.tug, { tugOverrides });
+  // The recorder's copy of the rules, taken before createMatch so it is exactly what the sim was given (live only)
+  let rulesCopy = null;
+  if (!record && typeof tugReplayStartLog === "function") {
+    try {
+      rulesCopy = JSON.parse(JSON.stringify(rules));
+    } catch (error) {
+      rulesCopy = null; // plain data, so this can't happen; the match then runs unrecorded
+    }
+  }
   const match = ProtoSim.createMatch(rules, seed);
   tugState = {
     match,
@@ -270,15 +311,18 @@ function tugStartMatch(options = {}) {
     acc: 0,
     nextThink: 0,
     seed,
-    logInfo: { kind: net ? "online" : (state.gauntletRun ? "gauntlet" : "solo"), difficulty: net ? "" : String(state.aiDifficultyOverride || gameOptions.difficulty || ""), stage: !net && state.gauntletRun ? Math.floor(state.gauntletRun.stageIndex) + 1 : 0, skill: Number.isFinite(skill) ? skill : null, pack: typeof activeArtPackId === "string" ? activeArtPackId : "" }, // read by tug-log.js
-    mySide: net && net.role === "guest" ? "ai" : "player", // my sim side; the view always shows it as the player side
+    logInfo: record ? Object.assign({}, record.info) : { kind: net ? "online" : (state.gauntletRun ? "gauntlet" : "solo"), difficulty: net ? "" : String(state.aiDifficultyOverride || gameOptions.difficulty || ""), stage: !net && state.gauntletRun ? Math.floor(state.gauntletRun.stageIndex) + 1 : 0, skill: Number.isFinite(skill) ? skill : null, pack: typeof activeArtPackId === "string" ? activeArtPackId : "" }, // read by tug-log.js
+    mySide: record ? record.mySide : (net && net.role === "guest" ? "ai" : "player"), // my sim side; the view always shows it as the player side
     net,
-    tick: 0, // online: ticks stepped
-    mirrorY: tugModeSlotPx("player", 0).y + tugModeSlotPx("ai", 0).y, // the guest's view: y -> mirrorY - y
+    tick: 0, // ticks stepped, solo and online
+    mirrorY: record ? tugModeReplayMirrorY(record.rules) : tugModeSlotPx("player", 0).y + tugModeSlotPx("ai", 0).y, // the guest's view: y -> mirrorY - y
     stalledSince: null,
     netNote: null,
     desync: null,
     netLeft: false,
+    replayLog: null, // tug-replay.js's recorder, set below for a live match
+    replay: playback, // the playback state, or null in a live match
+    feedbackHold: false, // tugFeedbackHold
     selected: null,
     dock: null, // tugModeBuildDock at the end of this function
     hud: null, // tugUpdateHud, every frame once the Pixi scene is ready
@@ -286,6 +330,9 @@ function tugStartMatch(options = {}) {
     colourFor: tugModeColourFor,
     slotPx: tugModeSlotPx
   };
+  if (rulesCopy && typeof tugReplayStartLog === "function") {
+    tugState.replayLog = tugReplayStartLog(seed, rulesCopy, tugState.mySide, !!net, tugState.logInfo);
+  }
   tugModeChrome = null;
   tugModeSfxLast = {};
   tugModeBotErrors = 0;
@@ -297,8 +344,9 @@ function tugStartMatch(options = {}) {
       console.error("[tug] tug-net.js is not loaded: the online match cannot run");
     }
     updateStatus("Starting…");
-  } else {
-    // runTug's order: the bot thinks at clock 0, before the first step, then every bot.thinkSeconds of sim time
+  } else if (!record || !record.online) {
+    // runTug's order: the bot thinks at clock 0, before the first step, then every bot.thinkSeconds of sim time (a
+    // replay of an online match has no bot: the record holds both sides)
     tugModeThink();
     tugState.nextThink = match.clock + tugModeThinkSeconds(match);
   }
@@ -310,15 +358,37 @@ function tugStartMatch(options = {}) {
   tugDeselect();
   tugModeBuildDock(tugModeViewSnap(ProtoSim.snapshot(match))); // the dock exists before the first frame (units mode)
   refreshAllUI();
+  if (record && typeof tugReplayStatus === "function") {
+    tugReplayStatus(`Replay: ${record.info.kind || "solo"} match from build ${record.build.commit || "local"}, ${record.actions.length} actions, stops at ${tugModeClockText(record.endTick * ProtoSim.BATTLE_DT)}.`);
+  }
+}
+
+// A replay's mirror line for the guest's view: the sum of the two sides' slot 0 y in the recorded rules (the slots the
+// sim was given), so it doesn't depend on the pack picked now; the current pack's diamonds when those slots are missing.
+function tugModeReplayMirrorY(rules) {
+  const slots = rules && rules.tugOverrides ? rules.tugOverrides.slots : null;
+  const p = slots && Array.isArray(slots.player) && slots.player[0] ? Number(slots.player[0].y) : NaN;
+  const a = slots && Array.isArray(slots.ai) && slots.ai[0] ? Number(slots.ai[0].y) : NaN;
+  if (Number.isFinite(p) && Number.isFinite(a)) {
+    return p + a;
+  }
+  return tugModeSlotPx("player", 0).y + tugModeSlotPx("ai", 0).y;
 }
 
 // Solo: real dt in, fixed 1/30 s sim steps out (at most TUG_MODE_MAX_STEPS per frame), the bot thinking before the
-// step whose clock reaches nextThink. Online: tugModeNetSteps. Then one snapshot for the frame (raw and view) and the
-// dock model built from the view. The match's last frame ends at tugFinish, which builds the dock one last time (units
-// mode).
+// step whose clock reaches nextThink; tick counts the steps, and every TUG_MODE_HASH_EVERY ticks the replay recorder
+// takes a hash. A playback (tugState.replay) runs the same loop in the live order: that tick's recorded actions
+// (tugReplayApplyDue), a stop at the report moment before the think and the step, the think (solo records only), the
+// step; acc grows by dt x speed (not at all while stopped at the moment) and the cap is TUG_MODE_MAX_STEPS x
+// ceil(speed), so 16x really runs at 16x. Online: tugModeNetSteps. Then one snapshot for the frame (raw and view) and
+// the dock model built from the view. The match's last frame ends at tugFinish, which builds the dock one last time
+// (units mode). While tugFeedbackHold holds a solo match (the tester is typing a report), nothing runs at all.
 function tugUpdate(dt) {
   if (!tugState || tugState.over) {
     return;
+  }
+  if (tugState.feedbackHold) {
+    return; // Leo's report form is open (tugFeedbackHold): no step, so the tester's report shows the moment they saw
   }
   const match = tugState.match;
   const stepDt = ProtoSim.BATTLE_DT;
@@ -326,10 +396,25 @@ function tugUpdate(dt) {
     tugModeNetSteps(match, stepDt);
   } else {
     const every = tugModeThinkSeconds(match);
-    tugState.acc += Math.max(0, Number(dt) || 0);
+    const replay = tugState.replay; // the playback state, or null in a live match
+    const speed = replay ? replay.speed : 1;
+    if (!replay || !replay.atMoment) {
+      tugState.acc += Math.max(0, Number(dt) || 0) * speed;
+    }
+    const maxSteps = replay ? TUG_MODE_MAX_STEPS * Math.max(1, Math.ceil(speed)) : TUG_MODE_MAX_STEPS;
     let steps = 0;
-    while (tugState.acc >= stepDt - 1e-9 && steps < TUG_MODE_MAX_STEPS && match.phase === "live") {
-      if (match.clock >= tugState.nextThink - 1e-6) {
+    while (tugState.acc >= stepDt - 1e-9 && steps < maxSteps && match.phase === "live") {
+      if (replay) {
+        // the taps the tester made at this tick (between two frames, so before this tick's think and step)
+        if (typeof tugReplayApplyDue === "function") {
+          tugReplayApplyDue(match);
+        }
+        if (replay.atMoment) {
+          tugState.acc = 0; // stopped at the report moment: no backlog builds up behind it
+          break;
+        }
+      }
+      if (!(replay && replay.online) && match.clock >= tugState.nextThink - 1e-6) {
         tugModeThink();
         tugState.nextThink += every;
         if (match.phase !== "live") {
@@ -338,10 +423,20 @@ function tugUpdate(dt) {
       }
       ProtoSim.step(match, stepDt);
       tugModeGoldSfx(match);
+      tugState.tick += 1;
       tugState.acc -= stepDt;
       steps += 1;
+      if (tugState.tick % TUG_MODE_HASH_EVERY === 0) {
+        if (replay) {
+          if (typeof tugReplayCheckHash === "function") {
+            tugReplayCheckHash(tugState.tick, tugModeHash(match));
+          }
+        } else if (typeof tugReplayNoteHash === "function") {
+          tugReplayNoteHash(tugState.tick, tugModeHash(match));
+        }
+      }
     }
-    if (steps >= TUG_MODE_MAX_STEPS) {
+    if (steps >= maxSteps) {
       tugState.acc = 0;
     }
   }
@@ -372,8 +467,15 @@ function tugModeNetSteps(match, stepDt) {
   while (tugState.tick < target && tugState.tick <= allowed && steps < TUG_MODE_MAX_STEPS && match.phase === "live") {
     for (const input of tugNetInputsFor(tugState.tick)) tugModeApplyInput(input);
     ProtoSim.step(match, stepDt); tugModeGoldSfx(match); tugState.tick += 1; steps += 1;
-    if (tugState.tick % TUG_MODE_HASH_EVERY === 0 && typeof tugNetReportHash === "function") {
-      tugNetReportHash(tugState.tick, tugModeHash(match));
+    if (tugState.tick % TUG_MODE_HASH_EVERY === 0
+      && (typeof tugNetReportHash === "function" || typeof tugReplayNoteHash === "function")) {
+      const hash = tugModeHash(match); // one hash for both: the lockstep check and the replay's checkpoint
+      if (typeof tugNetReportHash === "function") {
+        tugNetReportHash(tugState.tick, hash);
+      }
+      if (typeof tugReplayNoteHash === "function") {
+        tugReplayNoteHash(tugState.tick, hash);
+      }
     }
   }
   if (steps > 0) {
@@ -399,13 +501,15 @@ function tugModeNetNote(text) {
 
 // One input from the shared log ({ role, t, k, a }; tug-net.js removes it from its store): host plays sim side player,
 // guest sim side ai, on both clients alike. A refusal of my own input shows as a tap's would have (late, about 0.6 s
-// after the tap); the opponent's are silent. An unknown kind is logged and ignored (both clients ignore it).
+// after the tap); the opponent's are silent. An unknown kind is logged and ignored (both clients ignore it). Every
+// applied input, both roles in this order, goes to the replay recorder (a pick as the { slot, kind } the sim was given).
 function tugModeApplyInput(input) {
   const match = tugState.match;
   const role = input ? input.role : null;
   const side = role === "host" ? "player" : "ai";
   const a = input ? input.a : undefined;
   let res;
+  let noted = a;
   if (input && input.k === "mob") {
     res = ProtoSim.queueMob(match, side, a);
   } else if (input && input.k === "tower") {
@@ -413,9 +517,13 @@ function tugModeApplyInput(input) {
   } else if (input && input.k === "pick") {
     const pick = a && typeof a === "object" ? a : {};
     res = ProtoSim.pickUpgrade(match, side, pick.slot, pick.kind);
+    noted = { slot: pick.slot, kind: pick.kind };
   } else {
     console.error("[tug] unknown input ignored", input);
     return;
+  }
+  if (typeof tugReplayNote === "function") {
+    tugReplayNote(input.k, side, noted, res && res.ok);
   }
   if (res && !res.ok && tugState.net && role === tugState.net.role) {
     tugModeRefuse(input.k === "tower" && res.reason === "rubble"
@@ -668,7 +776,11 @@ function tugModeOnNetStatus(text) {
 // Leaves tug's borrowed chrome and dialog copy as classic built them, hands an online session back (tugModeNetLeave
 // "end": quit, Return to Menu, Play Again, a new match) and drops the match. Idempotent; safe from resetMatch (Play
 // Again, or the next match after Return to Menu), tugOnQuit and tugStartMatch. state.mode is resetMatch's to clear.
+// First, a live match's replay record is kept (tugReplayKeep -> tugReplayLast), so a report after the match carries it.
 function tugEndMatch() {
+  if (typeof tugReplayKeep === "function") {
+    tugReplayKeep();
+  }
   tugModeNetLeave("end");
   tugModeRestoreChrome();
   tugModeRestoreDialogs();
@@ -687,6 +799,25 @@ function tugOnQuit() {
   state.hasActiveMatch = false;
   state.gameOver = false;
   tugEndMatch();
+}
+
+// 00-feedback.js: Leo's beta page opened (on true) or closed (on false) its report form. On holds a live solo match
+// that isn't over (tugUpdate returns at once while tugState.feedbackHold is set); never online, where one side stopping
+// stalls both players, and never a replay's playback. Separate from state.paused: the pause card never shows. Returns
+// whether the hold was set; turning it off is always allowed (true when a match was there to release).
+function tugFeedbackHold(on) {
+  if (!tugState) {
+    return false;
+  }
+  if (!on) {
+    tugState.feedbackHold = false;
+    return true;
+  }
+  if (tugState.net || tugState.replay || tugState.over || tugState.match.phase !== "live") {
+    return false;
+  }
+  tugState.feedbackHold = true;
+  return true;
 }
 
 // ---------------------------------------------------------------------------------------------- actions
@@ -715,6 +846,9 @@ function tugQueueMob(id) {
     return;
   }
   const res = ProtoSim.queueMob(tugState.match, tugState.mySide, id);
+  if (typeof tugReplayNote === "function") {
+    tugReplayNote("mob", tugState.mySide, id, res && res.ok);
+  }
   if (res.ok) {
     if (typeof tugPxFlashMob === "function") {
       tugPxFlashMob(id);
@@ -734,6 +868,9 @@ function tugCancelQueued(index) {
     return;
   }
   const res = ProtoSim.cancelMob(tugState.match, tugState.mySide, index);
+  if (typeof tugReplayNote === "function") {
+    tugReplayNote("cancel", tugState.mySide, index, res && res.ok);
+  }
   if (!res.ok) {
     tugModeRefuse(res.reason);
   }
@@ -760,6 +897,9 @@ function tugSlotTap(slot) {
     return;
   }
   const res = ProtoSim.placeTower(match, tugState.mySide, slot);
+  if (typeof tugReplayNote === "function") {
+    tugReplayNote("tower", tugState.mySide, slot, res && res.ok);
+  }
   if (!res.ok) {
     tugModeRefuse(res.reason === "rubble" ? `rubble, ${Math.ceil(mine.rubble[slot] - 1e-9)} s` : res.reason);
   }
@@ -784,6 +924,9 @@ function tugPickOffer(kind) {
     return;
   }
   const res = ProtoSim.pickUpgrade(tugState.match, tugState.mySide, slot, kind);
+  if (typeof tugReplayNote === "function") {
+    tugReplayNote("pick", tugState.mySide, { slot, kind }, res && res.ok);
+  }
   if (!res.ok) {
     tugModeRefuse(res.reason);
   }
