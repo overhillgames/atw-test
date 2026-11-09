@@ -275,6 +275,16 @@ document.addEventListener("visibilitychange", () => {
 document.addEventListener("touchmove", preventBrowserGestures, { passive: false });
 document.addEventListener("contextmenu", preventBrowserGestures);
 document.addEventListener("pointerdown", unlockAudioFromGesture, { passive: true });
+// A player still tapping units when the match ends must not click the end card away: the Gauntlet's whole-overlay Continue
+// (above) and the three buttons all fire from the first frame. For MATCH_END_GUARD_MS after the card shows, swallow clicks
+// inside it. It sits on document in the capture phase, registered before index.html's inline click map (also document,
+// capture, it runs last in load order and stops propagation), so this one runs ahead of it and of every listener below it.
+document.addEventListener("click", (event) => {
+  if (matchEndGuardActive() && matchEndOverlayEl.contains(event.target)) {
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  }
+}, true);
 
 createTowerSlots();
 setupArenaDrop();

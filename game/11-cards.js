@@ -496,9 +496,32 @@ function refreshShopUI() {
   shopOverlayEl.classList.add("hidden");
 }
 
+// A player still tapping units when the match ends would hit Continue, Play Again or Return to Menu the moment the card
+// appears and never read the result. For this long after it shows, clicks inside it are swallowed (listener at the end of
+// 20-main.js) and its buttons are dimmed (.is-settling).
+const MATCH_END_GUARD_MS = 1000;
+let matchEndShownAt = 0;
+let matchEndGuardTimer = 0;
+
+function matchEndGuardActive() {
+  return !matchEndOverlayEl.classList.contains("hidden") && performance.now() - matchEndShownAt < MATCH_END_GUARD_MS;
+}
+
 function refreshMatchEndOverlay() {
   const showOverlay = state.gameOver;
+  const wasHidden = matchEndOverlayEl.classList.contains("hidden");
   matchEndOverlayEl.classList.toggle("hidden", !showOverlay);
+  if (showOverlay && wasHidden) {
+    matchEndShownAt = performance.now();
+    matchEndOverlayEl.classList.add("is-settling");
+    clearTimeout(matchEndGuardTimer);
+    matchEndGuardTimer = setTimeout(() => {
+      matchEndOverlayEl.classList.remove("is-settling");
+    }, MATCH_END_GUARD_MS);
+  } else if (!showOverlay && !wasHidden) {
+    matchEndOverlayEl.classList.remove("is-settling");
+    clearTimeout(matchEndGuardTimer);
+  }
   if (!showOverlay) {
     return;
   }

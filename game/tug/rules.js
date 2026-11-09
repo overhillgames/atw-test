@@ -342,9 +342,12 @@ const PROTO_TUG = {
   // only once every trait is capped (then it is the only offer). Every pick (a heal too) is a level, so the next bar is
   // longer, until xp.maxLevel (tug pass 9): a turret at that level takes no more traits; its full bar is a Heal charge,
   // offered alone and only below healPool hp, and the heal spends the bar without raising the level or the need.
+  // The healAlways promise also holds while a level waits (2026-11-09): a ready turret that drops below healAlways hp
+  // with no Heal in its offer gets Heal added beside its choices (sim.js tugOfferHealCheck; nothing redrawn), so a
+  // waiting level can show `offers` traits plus Heal.
   upgrade: {
     offers: 3,                  // traits offered per level (2 until tug pass 7)
-    healAlways: 0.5,            // hp / max hp below which Heal is guaranteed among the offers (its position shuffled); 1 = always
+    healAlways: 0.5,            // hp / max hp below which Heal is guaranteed among the offers (its position shuffled when drawn; added last if the turret drops below it while the level waits); 1 = always
     healPool: 0.75,             // hp / max hp below which Heal joins the random pool; at or above it Heal never shows unless every trait is capped; 0 = only then
     slots: 3                    // trait-slots (2026-10-08): distinct traits a turret can own; once it owns this many, offers draw only from them until each is at its cap, then a full bar is a Heal charge. 0 = no limit. Baz: "you could only have a turret with three different attributes… you could max those traits out through the level"
   },

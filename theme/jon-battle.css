@@ -244,6 +244,15 @@ html.pack-ready-layer #ready-btn {
   opacity: 1;
 }
 
+/* the first second after the end card shows, clicks are swallowed (11-cards.js, 20-main.js); the dim says so */
+#game-screen .match-end-overlay .match-actions button {
+  transition: opacity 120ms ease;
+}
+
+#game-screen .match-end-overlay.is-settling .match-actions button {
+  opacity: 0.55;
+}
+
 #game-screen .match-actions button:hover,
 #game-screen .match-actions button.secondary:hover,
 #game-screen .pause-actions button:hover,
@@ -371,6 +380,11 @@ body.mode-tug #game-screen .floating-pause-btn::after {
 /* washes: paper over the lane; the quit dialog opened over the pause dialog adds none of its own */
 body.mode-tug .pause-overlay {
   background: rgba(240, 224, 200, 0.78);
+}
+
+/* online the match runs on under the pause card (tug-mode.js tugRunsWhilePaused), so the wash is lighter */
+body.mode-tug.tug-online .pause-overlay {
+  background: rgba(240, 224, 200, 0.4);
 }
 
 body.mode-tug #pause-overlay:not(.hidden) ~ #quit-overlay {

@@ -149,7 +149,7 @@ function drawAttackers(units) {
     const spriteImg = attackerSpriteSets[side]?.[unit.defId] || attackerSprites[unit.defId];
     if (spriteCfg && spriteImg && spriteImg.complete) {
       const frame = Math.floor(state.animationClock * spriteCfg.fps) % spriteCfg.frames;
-      const shouldInvertForAI = unit.owner === "ai" && (unit.defId === "wisp" || unit.defId === "tank");
+      const shouldInvertForAI = unit.owner === "ai" && spriteCfg.flipOnTop === true;
       if (shouldInvertForAI) {
         ctx.save();
         ctx.translate(x, y);

@@ -22,10 +22,13 @@
 // the player sees. Both clients create the match from net.seed and step it the same way: no bot, no dt accumulation.
 // tugUpdate steps tick by tick up to tugNetTargetTick() (the server clock against startAt; negative before it, when
 // the status line counts down), never past tugNetAllowedTick() (the opponent's front), at most TUG_MODE_MAX_STEPS per
-// frame (a paused or slow client catches up); before each tick's step tugModeApplyInput applies tugNetInputsFor(tick)
+// frame (a slow or backgrounded client catches up; with the pause card open it keeps stepping, tugRunsWhilePaused, so
+// Resume never fast-forwards); before each tick's step tugModeApplyInput applies tugNetInputsFor(tick)
 // (both roles, already in the canonical order; host = sim side player, guest = sim side ai). An action never touches
-// the sim online: it goes out through tugNetSend and comes back through that log about 0.6 s later; only my own
-// refusals show. Every TUG_MODE_HASH_EVERY ticks tugModeHash (FNV-1a; both clients compute it, so its field order is
+// the sim online: first tugModeNetRefusal runs the sim's own refusal tests on my side as it is now, counting my inputs
+// already on the way (tugState.netSent), and a tap that cannot succeed is refused at once with nothing written; the rest
+// goes out through tugNetSend (tugModeSend) and comes back through that log about 0.6 s later, where a late refusal of my
+// own still shows. Every TUG_MODE_HASH_EVERY ticks tugModeHash (FNV-1a; both clients compute it, so its field order is
 // the contract) goes to tugNetReportHash. tug-net.js calls back tugModeOnDesync(tick), tugModeOnOpponentLeft("left" |
 // "gone") and tugModeOnNetStatus(text); tugFinish (match over) and tugEndMatch (quit, menu, a new match) hand the
 // session back through tugModeNetLeave -> tugNetLeave. Every call into tug-net.js is guarded with typeof, so solo play
@@ -60,6 +63,7 @@
 //     hashes first differed), netLeft (the session was handed back),
 //     replayLog (the recorder, tug-replay.js; null during a playback or without that file), replay (the playback state,
 //     tugReplayBeginPlayback; null in a live match), feedbackHold (bool, only through tugFeedbackHold),
+//     netSent (online: my inputs sent and not yet applied, [{ t, k, a, cost }]; tugModeSend, tugModeNetPending),
 //     selected (null = units mode; or { side: "player", slot } = your turret there, built or building),
 //     dock (the dock model v4 below, "The contracts" in .plans/ltw-tug-hud-2a.md; rebuilt at the end of tugUpdate
 //     and of tugStartMatch, never null after that, never written by tug-pixi.js; rebuilt once more by tugFinish, in
@@ -79,6 +83,12 @@
 //     frames: [f0, f1, f2, fHeal] }
 //     title "Turret N · Level L · HP h/m" (+ " · building"), also when a level is ready
 //     titleRight ready ? "level ready: pick one" : ""
+//   The refusal note (2026-11-09, .plans/ltw-reported-bugs-run-1.md): for TUG_MODE_NOTE_MS after a refused tap
+//     (tugModeRefuse, online at once from the pre-check, .plans/ltw-reported-bugs-run-2.md; tugFrameTap on a greyed
+//     frame) the title of either mode is the note ("Not enough gold: needs 5",
+//     "Rebuilding: 15 s left", under 40 characters) and a tower dock's titleRight is "". tugModeNote sets it,
+//     tugModeNoteText reads it (an expired note is dropped there), so the next rebuild after TUG_MODE_NOTE_MS shows the
+//     old title. UI only (performance.now(), never the sim or the match hash); cleared at a match's start and end.
 //   tab: { slot, state: "built" | "building" | "empty" | "rubble", name, line, ready, colourId, tappable }
 //     built     name "Turret N", line "L{level} · HP {h}/{m}", ready t.ready === true, colourId colourFor(t.dominant),
 //               tappable true
@@ -99,7 +109,8 @@
 // This file defines tugStartMatch, tugUpdate, tugEndMatch, tugQueueMob, tugCancelQueued, tugSlotTap, tugTabTap,
 // tugFrameTap, tugPickOffer, tugDeselect, tugCardDetailLines, tugOnQuit, tugUpdateHud, tugUpdateCardStates and
 // tugOnShot, for tug-net.js tugModeOnOpponentLeft, tugModeOnDesync and tugModeOnNetStatus (plus tugModeApplyInput,
-// tugModeViewSnap and tugModeHash, the lockstep core), and for 00-feedback.js tugFeedbackHold.
+// tugModeViewSnap and tugModeHash, the lockstep core), for 00-feedback.js tugFeedbackHold, and for 16-effects.js
+// tugRunsWhilePaused.
 // tug-pixi.js defines updatePixiTug (the whole tug render: tug's own wood dock, title line, turret tabs, trait frames
 // and mob cards drawn from tugState.dock (the cards from dock.mobs), the HUD chips and the queue column; it calls
 // tugUpdateHud and tugUpdateCardStates every frame), tugPxFlashMob(id) (a mob card's flash, called by tugQueueMob),
@@ -116,14 +127,16 @@
 // layer is empty), the five pixiState.hudText numbers, pixiState.timerFill and pixiState.timerIdleFill, and every
 // TUG_MODE_CARD_PARTS node of every tower and creep card (visible false, the hit area's eventMode "none"). The DOM
 // dialog copy tug borrows (tugModeBorrowDialogs at tugStartMatch, tugModeRestoreDialogs in tugEndMatch): a
-// "quit-note tug-dialog-line" paragraph after the pause card's h2 ("m:ss left", kept current by tugUpdateHud)
-// and after the quit card's h2 ("It counts as a loss." online, "The match ends here." solo), the quit card's title
-// ("Quit the match?") and its two buttons ("Yes, quit", "No, keep playing"); index.html is never edited.
+// "quit-note tug-dialog-line" paragraph after the pause card's h2 ("m:ss left", kept current by tugUpdateHud;
+// online "m:ss left · match still running") and after the quit card's h2 ("It counts as a loss." online, "The match
+// ends here." solo), the quit card's title ("Quit the match?") and its two buttons ("Yes, quit", "No, keep playing");
+// online also the pause card's title ("Menu") and its Resume button ("Back to match"), and body class tug-online
+// (tugStartMatch to tugEndMatch; jon-battle.css's lighter pause wash); index.html is never edited.
 
 let tugState = null;
 
 const TUG_MODE_BOT = { style: "plays" };     // the AI: proto bot.js "plays" (difficulty is ignored in tug)
-const TUG_MODE_MAX_STEPS = 8;                // sim steps per frame at most; solo, past that the backlog is dropped (a slow phone runs slow); online the server clock keeps it, so a paused or slow client catches up; a playback allows this x ceil(speed)
+const TUG_MODE_MAX_STEPS = 8;                // sim steps per frame at most; solo, past that the backlog is dropped (a slow phone runs slow); online the server clock keeps it, so a slow or backgrounded client catches up (a paused one keeps stepping, tugRunsWhilePaused); a playback allows this x ceil(speed)
 const TUG_MODE_HASH_EVERY = 30;              // ticks between two hash checkpoints (one sim second): tugNetReportHash online, the replay's record and drift check solo and online
 const TUG_MODE_STALL_MS = 1000;              // online: real ms without a step (the opponent's front behind) before "Waiting for opponent…"
 // online: the turret traits in tugModeHash's order (sim.js TUG_TRAIT_KINDS); both clients hash the same list
@@ -150,6 +163,20 @@ const TUG_MODE_PLAIN_FRAMES = {
   heal: { name: "Heal", action: "heal" }
 };
 const TUG_MODE_REFUSALS = { "not enough gold": "Not enough gold.", "queue full": "Queue full.", "under construction": "Under construction." };
+// The dock note a refused tap shows (tugModeNoteFor): what is missing, in under 40 characters so it fits the title line,
+// with no full stop (the title has none). "not enough gold" and the rubble seconds are built in tugModeNoteFor, which
+// knows the cost and the seconds; any reason not listed shows capitalised.
+const TUG_MODE_NOTES = {
+  "queue full": "Queue full: wait for a unit",
+  "under construction": "Still building",
+  "not ready": "No level ready yet",
+  "not on offer": "That choice is gone",
+  "max rank": "Already at its cap",
+  "max level": "Already at its cap",
+  "complete": "Already at its cap",
+  "occupied": "That slot is taken",
+  "not live": "The match is not running"
+};
 // Tug's own mob card words (2026-10-16): the card word is the only name a player sees in tug. The old match keeps its own.
 const TUG_MODE_ROLES = { imp: "GRUNT", runner: "RUNNER", brute: "ANTI-SIEGE", wisp: "SNIPER", tank: "SIEGE" };
 
@@ -158,6 +185,8 @@ let tugModeChrome = null;      // the Pixi nodes tug hid, with their classic val
 let tugModeDialog = null;      // the dialog copy tug borrowed: inserted lines and classic's texts (tugModeBorrowDialogs)
 let tugModeSfxLast = {};       // colour id (or "gold") -> performance.now() seconds of the last sound
 let tugModeBotErrors = 0;
+const TUG_MODE_NOTE_MS = 1600; // how long a refusal note stays on the dock's title line
+let tugModeNoteState = null;   // { text, until } in performance.now() ms; UI only, never the sim: nothing the step or the match hash reads
 
 // ------------------------------------------------------------------------------------------------- helpers
 
@@ -198,19 +227,61 @@ function tugModeThink() {
   }
 }
 
-// Player actions are taken only in a live, unpaused tug match on the game screen; online, only once startAt has passed
+// Player actions are taken only in a live, unpaused tug match on the game screen (online the match runs on under the
+// pause card, tugRunsWhilePaused, but no action is taken while it is open); online, only once startAt has passed
 // (tugNetTargetTick() >= 0); never during a replay's playback (the record plays the tester's side).
 function tugModeCanAct() {
   return !!tugState && !tugState.over && !state.paused && state.screen === "game" && tugState.match.phase === "live"
     && (!tugState.net || (typeof tugNetTargetTick === "function" && tugNetTargetTick() >= 0)) && !tugState.replay;
 }
 
-// A refused action: a short note in the status line and the console, and the error buzz classic uses. No modal.
-function tugModeRefuse(reason) {
+// 16-effects.js updateGame's tug dispatch line: true while an online match that isn't over is on, so it keeps stepping
+// with the pause card open (the opponent plays on and the server clock does not wait, so a stopped client would only
+// fast-forward on Resume; .plans/ltw-reported-bugs-run-2.md). A solo match and a replay stop under the card as before.
+function tugRunsWhilePaused() {
+  return !!tugState && !!tugState.net && !tugState.over;
+}
+
+// The dock's note: text shows in place of the dock title for TUG_MODE_NOTE_MS. tugModeBuildDock runs every live frame, so
+// it appears and expires with no timer of its own. A new note replaces the old one.
+function tugModeNote(text) {
+  tugModeNoteState = text ? { text: String(text), until: performance.now() + TUG_MODE_NOTE_MS } : null;
+}
+
+// The live note's text, or "" (an expired note is dropped here).
+function tugModeNoteText() {
+  if (!tugModeNoteState) {
+    return "";
+  }
+  if (performance.now() >= tugModeNoteState.until) {
+    tugModeNoteState = null;
+    return "";
+  }
+  return tugModeNoteState.text;
+}
+
+// The note for a refusal reason: what is missing. cost is the price of what was tapped (the gold line says how much);
+// the rubble callers pass "rubble, N s". Anything not in TUG_MODE_NOTES shows capitalised, without a full stop.
+function tugModeNoteFor(reason, cost) {
+  if (reason === "not enough gold") {
+    return Number.isFinite(cost) ? `Not enough gold: needs ${tugModeNum(cost)}` : "Not enough gold";
+  }
+  const rubble = /^rubble(?:, (\d+) s)?$/.exec(String(reason));
+  if (rubble) {
+    return rubble[1] ? `Rebuilding: ${rubble[1]} s left` : "Rebuilding";
+  }
+  return TUG_MODE_NOTES[reason] || (reason ? `${String(reason).charAt(0).toUpperCase()}${String(reason).slice(1)}` : "Not now");
+}
+
+// A refused action: a short note in the status line (hidden by the tug layout, kept for the old copy) and the console, the
+// dock note (the one a player sees), and the error buzz classic uses. No modal. cost: what the tap would have cost, or
+// undefined when the refusal has no price.
+function tugModeRefuse(reason, cost) {
   const text = TUG_MODE_REFUSALS[reason]
     || (reason ? `${String(reason).charAt(0).toUpperCase()}${String(reason).slice(1)}.` : "Not now.");
   updateStatus(text);
   console.info(`[tug] ${text}`);
+  tugModeNote(tugModeNoteFor(reason, cost));
   triggerPlacementHaptic("error");
 }
 
@@ -272,6 +343,7 @@ function tugStartMatch(options = {}) {
     : null;
   const record = playback ? playback.record : null;
   const net = !playback && options.net && typeof options.net === "object" ? options.net : null; // tug-net.js's online match, else solo
+  document.body.classList.toggle("tug-online", !!net); // jon-battle.css: the lighter pause wash (the match runs under the card)
   // online both clients take the room's seed; solo the harness seeds Math.random, so this stays reproducible there; a
   // replay takes the recorded one
   const seed = record ? record.seed : (net ? net.seed : Math.floor(Math.random() * 2 ** 32));
@@ -323,6 +395,7 @@ function tugStartMatch(options = {}) {
     replayLog: null, // tug-replay.js's recorder, set below for a live match
     replay: playback, // the playback state, or null in a live match
     feedbackHold: false, // tugFeedbackHold
+    netSent: [], // online: my inputs sent and not yet applied, { t, k, a, cost } (tugModeSend, tugModeNetPending)
     selected: null,
     dock: null, // tugModeBuildDock at the end of this function
     hud: null, // tugUpdateHud, every frame once the Pixi scene is ready
@@ -336,6 +409,7 @@ function tugStartMatch(options = {}) {
   tugModeChrome = null;
   tugModeSfxLast = {};
   tugModeBotErrors = 0;
+  tugModeNoteState = null; // a note from the last match must not show in this one
   if (net) {
     // online: no bot ever; tug-net.js paces the match from the room's startAt (the countdown is tugUpdate's)
     if (typeof tugNetStart === "function") {
@@ -528,7 +602,8 @@ function tugModeApplyInput(input) {
   if (res && !res.ok && tugState.net && role === tugState.net.role) {
     tugModeRefuse(input.k === "tower" && res.reason === "rubble"
       ? `rubble, ${Math.ceil(match[side].rubble[a] - 1e-9)} s`
-      : res.reason);
+      : res.reason,
+    input.k === "mob" ? match.tug.costs.mob[a] : (input.k === "tower" ? ProtoSim.tugTowerPrice(match, side) : undefined));
   }
 }
 
@@ -687,6 +762,7 @@ function tugFinish() {
   fadeOutMatchMusic(true);
   clearSavedMatchState();
   tugDeselect();
+  tugModeNoteState = null; // the last dock carries no note behind the end card
   tugModeBuildDock(tugState.snap); // the dock ends in units mode behind the match-end card
   refreshAllUI();
   tugModeNetLeave("over");
@@ -788,7 +864,9 @@ function tugEndMatch() {
     tugPixiDestroy();
   }
   document.body.classList.remove("mode-tug");
+  document.body.classList.remove("tug-online");
   tugDeselect();
+  tugModeNoteState = null;
   tugState = null;
 }
 
@@ -823,26 +901,122 @@ function tugFeedbackHold(on) {
 // ---------------------------------------------------------------------------------------------- actions
 
 // Online: one action into the shared log (tug-net.js schedules it TUG_NET_DELAY_TICKS ahead; tugModeApplyInput applies
-// it on both clients). Without tug-net.js the action is dropped and logged.
-function tugModeSend(k, a) {
+// it on both clients). Every caller runs tugModeNetRefusal first. The tick tugNetSend returns goes into tugState.netSent
+// with the action and its cost (gold; 0 for a pick), so the next pre-check counts what is already on the way. Without
+// tug-net.js the action is dropped and logged.
+function tugModeSend(k, a, cost) {
   if (typeof tugNetSend === "function") {
-    tugNetSend(k, a);
+    const t = tugNetSend(k, a);
+    if (Number.isFinite(t)) {
+      tugState.netSent.push({ t, k, a, cost: Number.isFinite(cost) ? cost : 0 });
+    }
   } else {
     console.error("[tug] tug-net.js is not loaded: input dropped", k, a);
   }
 }
 
-// A mob card tap (tug-pixi.js's own mob cards): pay and queue the mob; the card flashes (tugPxFlashMob). Online the card
-// flashes at once and the mob goes out through the log (a refusal shows when it is applied).
+// Online: my inputs sent and not yet applied (tugState.netSent, oldest first). tugModeNetSteps applies tick t's inputs
+// just before it steps tick t and then counts tugState.tick past it, so an entry with t < tugState.tick has been applied
+// (or refused) by the sim and is dropped here: the list heals itself and tugModeApplyInput never touches it.
+function tugModeNetPending() {
+  const pending = tugState.netSent.filter((entry) => entry.t >= tugState.tick);
+  tugState.netSent = pending;
+  return pending;
+}
+
+// Online, before a send: the sim's own refusal tests (sim.js queueMob, placeTowerTug, pickUpgrade) on my raw sim side
+// as it is now (tugState.match[tugState.mySide], never the mirrored view), counting my inputs already on the way
+// (tugModeNetPending: their mobs in the queue, their gold spent in send order), so a tap that cannot succeed is refused
+// at once, as solo refuses it, and nothing is written. Returns null (send), { silent: true } (drop and say nothing: a
+// tower for that slot, or a pick for that turret, is already on the way) or { reason, cost } for tugModeRefuse.
+//   mob    "queue full" (queue + mobs on the way >= floor(queue.max)), then "not enough gold"
+//   tower  silent, then "rubble, N s", then "not enough gold" (ProtoSim.tugTowerPrice)
+//   pick   silent, then "not ready", then "not on offer"
+// Anything it cannot judge (an unknown id, a cost that is not a finite number, a missing turret) is sent and the sim
+// decides, as before; tugModeApplyInput's late refusal stays for whatever slips through.
+function tugModeNetRefusal(k, a) {
+  const match = tugState.match;
+  const side = tugState.mySide;
+  const S = match[side];
+  const pending = tugModeNetPending();
+  let gold = S.gold;
+  for (const entry of pending) {
+    gold -= entry.cost; // the sim takes each one's price in this order (t, then send order)
+  }
+  if (k === "mob") {
+    const cost = match.tug.mobs && match.tug.mobs[a] ? match.tug.costs.mob[a] : undefined;
+    if (!Number.isFinite(cost)) {
+      return null;
+    }
+    let mobs = 0;
+    for (const entry of pending) {
+      if (entry.k === "mob") {
+        mobs += 1;
+      }
+    }
+    if (!(S.build.length + mobs < Math.floor(Number(match.tug.queue.max)))) {
+      return { reason: "queue full", cost };
+    }
+    if (gold < cost) {
+      return { reason: "not enough gold", cost };
+    }
+    return null;
+  }
+  if (k === "tower") {
+    if (pending.some((entry) => entry.k === "tower" && entry.a === a)) {
+      return { silent: true };
+    }
+    const cost = ProtoSim.tugTowerPrice(match, side);
+    if (!Number.isFinite(cost) || !Number.isInteger(a) || a < 0 || a >= S.towers.length) {
+      return null;
+    }
+    if (S.rubble[a] > 0) {
+      return { reason: `rubble, ${Math.ceil(S.rubble[a] - 1e-9)} s`, cost };
+    }
+    if (gold < cost) {
+      return { reason: "not enough gold", cost };
+    }
+    return null;
+  }
+  if (k === "pick") {
+    const slot = a && typeof a === "object" ? a.slot : undefined;
+    if (pending.some((entry) => entry.k === "pick" && entry.a && entry.a.slot === slot)) {
+      return { silent: true };
+    }
+    const tower = Number.isInteger(slot) && slot >= 0 && slot < S.towers.length ? S.towers[slot] : null;
+    if (!tower || typeof a.kind !== "string") {
+      return null;
+    }
+    if (!tower.ready || !Array.isArray(tower.offer)) {
+      return { reason: "not ready" };
+    }
+    if (tower.offer.indexOf(a.kind) < 0) {
+      return { reason: "not on offer" };
+    }
+    return null;
+  }
+  return null;
+}
+
+// A mob card tap (tug-pixi.js's own mob cards): pay and queue the mob; the card flashes (tugPxFlashMob). Online the
+// pre-check (tugModeNetRefusal) runs first: a tap that cannot succeed is refused at once and the card does not flash;
+// otherwise the card flashes and the mob goes out through the log (a late refusal still shows when it is applied).
 function tugQueueMob(id) {
   if (!tugModeCanAct()) {
     return;
   }
   if (tugState.net) {
+    const refusal = tugModeNetRefusal("mob", id);
+    if (refusal) {
+      if (!refusal.silent) {
+        tugModeRefuse(refusal.reason, refusal.cost);
+      }
+      return;
+    }
     if (typeof tugPxFlashMob === "function") {
       tugPxFlashMob(id);
     }
-    tugModeSend("mob", id);
+    tugModeSend("mob", id, tugState.match.tug.costs.mob[id]);
     return;
   }
   const res = ProtoSim.queueMob(tugState.match, tugState.mySide, id);
@@ -854,7 +1028,7 @@ function tugQueueMob(id) {
       tugPxFlashMob(id);
     }
   } else {
-    tugModeRefuse(res.reason);
+    tugModeRefuse(res.reason, tugState.match.tug.costs.mob[id]);
   }
 }
 
@@ -877,8 +1051,9 @@ function tugCancelQueued(index) {
 }
 
 // A player slot tap (the .tower-slot.player click; slot i is my sim slot i, the view mirrors y only): a turret (built
-// or building) becomes the selection (the dock shows its traits); an empty slot builds one (online: through the log)
-// and leaves the selection as it was; rubble says how long it has left. Slots past the sim's two are ignored.
+// or building) becomes the selection (the dock shows its traits); an empty slot builds one (online: the pre-check,
+// tugModeNetRefusal, then through the log) and leaves the selection as it was; rubble says how long it has left. Slots
+// past the sim's two are ignored.
 function tugSlotTap(slot) {
   if (!tugModeCanAct()) {
     return;
@@ -893,7 +1068,14 @@ function tugSlotTap(slot) {
     return;
   }
   if (tugState.net) {
-    tugModeSend("tower", slot);
+    const refusal = tugModeNetRefusal("tower", slot);
+    if (refusal) {
+      if (!refusal.silent) {
+        tugModeRefuse(refusal.reason, refusal.cost);
+      }
+      return;
+    }
+    tugModeSend("tower", slot, ProtoSim.tugTowerPrice(match, tugState.mySide));
     return;
   }
   const res = ProtoSim.placeTower(match, tugState.mySide, slot);
@@ -901,7 +1083,7 @@ function tugSlotTap(slot) {
     tugReplayNote("tower", tugState.mySide, slot, res && res.ok);
   }
   if (!res.ok) {
-    tugModeRefuse(res.reason === "rubble" ? `rubble, ${Math.ceil(mine.rubble[slot] - 1e-9)} s` : res.reason);
+    tugModeRefuse(res.reason === "rubble" ? `rubble, ${Math.ceil(mine.rubble[slot] - 1e-9)} s` : res.reason, ProtoSim.tugTowerPrice(match, tugState.mySide));
   }
 }
 
@@ -912,14 +1094,21 @@ function tugModeOwnSlot() {
 }
 
 // Take a trait (its id) or "heal" from your selected turret's offer (ProtoSim.pickUpgrade takes the id; online it goes
-// out through the log as { slot, kind }). The selection stays: the dock shows the new rank, or the next offer when one
-// is pending at once.
+// out through the log as { slot, kind }, after the pre-check, tugModeNetRefusal). The selection stays: the dock shows
+// the new rank, or the next offer when one is pending at once.
 function tugPickOffer(kind) {
   const slot = tugModeOwnSlot();
   if (!tugModeCanAct() || slot === null || typeof kind !== "string") {
     return;
   }
   if (tugState.net) {
+    const refusal = tugModeNetRefusal("pick", { slot, kind });
+    if (refusal) {
+      if (!refusal.silent) {
+        tugModeRefuse(refusal.reason, refusal.cost);
+      }
+      return;
+    }
     tugModeSend("pick", { slot, kind });
     return;
   }
@@ -938,18 +1127,30 @@ function tugTabTap(slot) {
   tugSlotTap(slot);
 }
 
-// A frame tap (tug-pixi.js; i is 0-3, indexing tugState.dock.frames): a dim frame does nothing, a lit one takes its
-// action (a trait id or "heal") through tugPickOffer. A dock built for another selection than the current one (a tap
-// landing before the next rebuild) is ignored.
+// A frame tap (tug-pixi.js; i is 0-3, indexing tugState.dock.frames): a dim frame takes no action but says why in the
+// dock note (no level ready; Heal needs under half HP), a lit one takes its action (a trait id or "heal") through
+// tugPickOffer. A dock built for another selection than the current one (a tap landing before the next rebuild) is
+// ignored. A greyed trait frame under a ready level says nothing: the lit frames are the choices.
 function tugFrameTap(i) {
   const dock = tugState ? tugState.dock : null;
   const frames = dock && dock.mode === "tower" && Array.isArray(dock.frames) ? dock.frames : null;
   const frame = frames && Number.isInteger(i) && i >= 0 && i <= TUG_MODE_TRACK_FRAMES ? frames[i] : null;
-  if (!frame || !frame.lit || !frame.action) {
+  if (!frame) {
     return;
   }
   const selected = tugState.selected;
   if (!tugModeCanAct() || !selected || selected.side !== "player" || selected.slot !== dock.slot) {
+    return;
+  }
+  if (!frame.lit) {
+    if (!dock.ready) {
+      tugModeNote(frame.kind === "heal" ? "Heal comes with a level: none ready" : "No level ready yet");
+    } else if (frame.kind === "heal") {
+      tugModeNote("Heal is offered under half HP");
+    }
+    return;
+  }
+  if (!frame.action) {
     return;
   }
   tugPickOffer(frame.action);
@@ -986,8 +1187,8 @@ if (arenaDropZoneEl) {
   });
 }
 
-// Keys 1 / 2 / 3 take that offer (in the sim's offer order, Heal included) while your selected turret has a level
-// ready.
+// Keys 1 to 4 take that offer (in the sim's offer order, Heal included: an offer holds up to four entries, three traits
+// and Heal) while your selected turret has a level ready.
 document.addEventListener("keydown", (event) => {
   const slot = tugModeOwnSlot();
   if (slot === null || state.mode !== "tug" || state.screen !== "game") {
@@ -997,7 +1198,7 @@ document.addEventListener("keydown", (event) => {
   if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
     return;
   }
-  if (event.key === "1" || event.key === "2" || event.key === "3") {
+  if (event.key === "1" || event.key === "2" || event.key === "3" || event.key === "4") {
     event.preventDefault();
     const t = tugState.match[tugState.mySide].towers[slot];
     const kind = t && t.ready && Array.isArray(t.offer) ? t.offer[Number(event.key) - 1] : undefined;
@@ -1051,11 +1252,12 @@ function tugModeDockQueue(snap) {
   return { counts, list, head: list[0] || null };
 }
 
-// Units mode: a fixed title, one tab per slot of your side (each tab says whether its turret has a level ready).
+// Units mode: a fixed title (the live refusal note instead, while there is one), one tab per slot of your side (each tab
+// says whether its turret has a level ready).
 function tugModeUnitsDock(snap, queue, mobs) {
   return {
     mode: "units",
-    title: "Your turrets: tap one to level it",
+    title: tugModeNoteText() || "Your turrets: tap one to level it",
     titleRight: "",
     tabs: tugModeTabs(snap),
     queue,
@@ -1064,16 +1266,18 @@ function tugModeUnitsDock(snap, queue, mobs) {
 }
 
 // Your selected turret: "Turret 1 · Level 2 · HP 36/40" (+ " · building" while under construction), also when a level
-// is ready; the ready state shows on the right ("level ready: pick one") and in the frames (hint, dim).
+// is ready; the ready state shows on the right ("level ready: pick one") and in the frames (hint, dim). While a refusal
+// note is live it takes the title and titleRight is empty, so the two cannot overlap.
 function tugModeTowerDock(snap, selected, queue, mobs) {
   const t = tugModeSnapTower(snap, selected);
   const ready = t.ready === true;
   const n = selected.slot + 1;
+  const note = tugModeNoteText();
   return {
     mode: "tower",
     slot: selected.slot,
-    title: `Turret ${n} · Level ${t.level} · HP ${tugModeNum(t.hp)}/${tugModeNum(t.maxHp)}${t.building ? " · building" : ""}`,
-    titleRight: ready ? "level ready: pick one" : "",
+    title: note || `Turret ${n} · Level ${t.level} · HP ${tugModeNum(t.hp)}/${tugModeNum(t.maxHp)}${t.building ? " · building" : ""}`,
+    titleRight: ready && !note ? "level ready: pick one" : "",
     ready,
     queue,
     mobs,
@@ -1327,7 +1531,8 @@ function tugModeSetNode(node, visible, eventMode) {
 // The pause and quit dialogs' tug copy (index.html stays classic's; jon-battle.css's body.mode-tug rules place it):
 // one <p class="quit-note tug-dialog-line"> right after each card's h2 (pause: "m:ss left", written by
 // tugUpdateHud; quit: "It counts as a loss." online, "The match ends here." solo), and the quit card's title and
-// buttons ("Quit the match?", "Yes, quit", "No, keep playing"). Borrowed by tugStartMatch once tugState exists,
+// buttons ("Quit the match?", "Yes, quit", "No, keep playing"); online also the pause card's title ("Menu") and its
+// Resume button ("Back to match"), since the match runs on under it. Borrowed by tugStartMatch once tugState exists,
 // restored by tugEndMatch; a second borrow puts the first back before it inserts, so nothing is ever inserted twice.
 function tugModeBorrowDialogs() {
   tugModeRestoreDialogs();
@@ -1362,19 +1567,25 @@ function tugModeBorrowDialogs() {
   };
   borrowed.pauseLine = insertLine(pauseCard, "");
   tugModeSetPauseLine(tugModeClockText(Math.max(0, Number(tugState.match.tug.time.matchSeconds) || 0)));
+  if (tugState.net) {
+    // online the match runs on under the card (tugRunsWhilePaused): it is a menu, not a pause
+    setText(pauseCard ? pauseCard.querySelector("h2") : null, "Menu");
+    setText(pauseResumeBtnEl, "Back to match");
+  }
   borrowed.quitLine = insertLine(quitCard, tugState.net ? "It counts as a loss." : "The match ends here.");
   setText(quitCard ? quitCard.querySelector("h2") : null, "Quit the match?");
   setText(quitConfirmBtnEl, "Yes, quit");
   setText(quitCancelBtnEl, "No, keep playing");
 }
 
-// The pause line's "m:ss left", written only when the text changed (no-op when nothing is borrowed).
+// The pause line's "m:ss left" ("m:ss left · match still running" online), written only when the text changed (no-op
+// when nothing is borrowed).
 function tugModeSetPauseLine(time) {
   const borrowed = tugModeDialog;
   if (!borrowed || !borrowed.pauseLine) {
     return;
   }
-  const text = `${time} left`;
+  const text = tugState && tugState.net ? `${time} left · match still running` : `${time} left`;
   if (borrowed.pauseText !== text) {
     borrowed.pauseText = text;
     borrowed.pauseLine.textContent = text;

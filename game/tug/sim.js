@@ -1038,6 +1038,21 @@ const ProtoSim = (function () {
     addLog(match, `${tugTowerLabel(side, slot)} is ready: ${list}.`);
   }
 
+  // Heal on a waiting level (2026-11-09, Baz's report "cant heal tower on level up"): the offer is drawn once, when the
+  // level becomes ready (tugDrawOffer), from the hp at that moment, so a turret hurt while its level waited never got the
+  // Heal upgrade.healAlways promises. Each step's tugReadySweep calls this right after tugCheckReady: a ready turret with
+  // no "heal" in its offer, under healAlways hp (hpFrac as tugDrawOffer computes it), gets "heal" appended. Append only:
+  // no rng draw and nothing removed or reordered, so a choice never changes under the player's finger and an online pick
+  // already on its way still finds its entry. A maxed turret's ["heal"] already holds it. Consequence: an offer may hold
+  // upgrade.offers + 1 entries (three traits plus Heal); the dock's fourth frame is Heal's (tugModeFrames).
+  function tugOfferHealCheck(match, side, slot, tower) {
+    if (!tower.ready || !Array.isArray(tower.offer) || tower.offer.indexOf("heal") >= 0) return;
+    const hpFrac = tower.maxHp > 0 ? tower.hp / tower.maxHp : 1;
+    if (!(hpFrac < tugUpgradeNum(match, "healAlways", 0))) return;
+    tower.offer.push("heal");
+    addLog(match, `${tugTowerLabel(side, slot)} can also heal.`);
+  }
+
   // XP onto one turret's bar; a ready turret earns nothing while xp.holdWhileReady (else the xp banks past the bar).
   function tugAddXp(match, side, slot, tower, amount) {
     if (!(amount > 0)) return;
@@ -2875,11 +2890,16 @@ const ProtoSim = (function () {
   // Every standing tower whose xp reached its need becomes ready (kills do this at once; the sweep catches xp set from
   // outside, e.g. by the page or a test). Player slots first, then AI (rng order for the offers). Tug pass 9: it is also
   // the per-step check for a maxed turret (tugMaxed) whose full bar waits at or above upgrade.healPool hp: once damage
-  // takes it below, this step's sweep makes it ready with ["heal"].
+  // takes it below, this step's sweep makes it ready with ["heal"]. 2026-11-09: right after each tower's tugCheckReady,
+  // tugOfferHealCheck adds Heal to a waiting level's offer once damage takes the turret below upgrade.healAlways hp.
   function tugReadySweep(match) {
     for (const side of SIDES) {
       const towers = match[side].towers;
-      for (let i = 0; i < towers.length; i += 1) if (towers[i]) tugCheckReady(match, side, i, towers[i]);
+      for (let i = 0; i < towers.length; i += 1) {
+        if (!towers[i]) continue;
+        tugCheckReady(match, side, i, towers[i]);
+        tugOfferHealCheck(match, side, i, towers[i]);
+      }
     }
   }
 

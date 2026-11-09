@@ -570,6 +570,7 @@ const PACK_MANIFESTS = {
         },
         "wisp": {
           "path": "assets/creeps/wisp-sprite-sheet.png",
+          "flipOnTop": true,
           "frameWidth": 242,
           "frameHeight": 260,
           "frames": 4,
@@ -577,6 +578,7 @@ const PACK_MANIFESTS = {
         },
         "tank": {
           "path": "assets/creeps/tank-sprite-sheet.png",
+          "flipOnTop": true,
           "frameWidth": 270,
           "frameHeight": 302,
           "frames": 4,
@@ -2124,6 +2126,7 @@ const PACK_MANIFESTS = {
         },
         "wisp": {
           "path": "assets/creeps/wisp-sprite-sheet.png",
+          "flipOnTop": true,
           "frameWidth": 242,
           "frameHeight": 260,
           "frames": 4,
@@ -2131,6 +2134,7 @@ const PACK_MANIFESTS = {
         },
         "tank": {
           "path": "assets/creeps/tank-sprite-sheet.png",
+          "flipOnTop": true,
           "frameWidth": 270,
           "frameHeight": 302,
           "frames": 4,
@@ -2496,6 +2500,7 @@ const PACK_MANIFESTS = {
         },
         "wisp": {
           "path": "assets/creeps/wisp-sprite-sheet.png",
+          "flipOnTop": true,
           "frameWidth": 242,
           "frameHeight": 260,
           "frames": 4,
@@ -2503,6 +2508,7 @@ const PACK_MANIFESTS = {
         },
         "tank": {
           "path": "assets/creeps/tank-sprite-sheet.png",
+          "flipOnTop": true,
           "frameWidth": 270,
           "frameHeight": 302,
           "frames": 4,
@@ -2851,6 +2857,7 @@ const PACK_MANIFESTS = {
         },
         "wisp": {
           "path": "assets/creeps/wisp-sprite-sheet.png",
+          "flipOnTop": true,
           "frameWidth": 242,
           "frameHeight": 260,
           "frames": 4,
@@ -2858,6 +2865,7 @@ const PACK_MANIFESTS = {
         },
         "tank": {
           "path": "assets/creeps/tank-sprite-sheet.png",
+          "flipOnTop": true,
           "frameWidth": 270,
           "frameHeight": 302,
           "frames": 4,

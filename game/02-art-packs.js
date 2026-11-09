@@ -182,7 +182,8 @@ function unitRenderFields(cfg) {
     anchor: { x: c.anchor?.x ?? 0.5, y: c.anchor?.y ?? 1 },
     offset: { x: c.offset?.x ?? 0, y: c.offset?.y ?? 0 },
     scale: c.scale ?? 1,
-    shadow: { scale: c.shadow?.scale ?? 1, x: c.shadow?.x ?? 0, y: c.shadow?.y ?? 0 }
+    shadow: { scale: c.shadow?.scale ?? 1, x: c.shadow?.x ?? 0, y: c.shadow?.y ?? 0 },
+    flipOnTop: c.flipOnTop === true
   };
 }
 

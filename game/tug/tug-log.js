@@ -244,6 +244,7 @@ function tugLogLoadSdk() {
   }
   tugLogSdkPromise = new Promise((resolve, reject) => {
     const tag = document.createElement("script");
+    tag.crossOrigin = "anonymous"; // lets the browser hand over full error text, not "Script error."
     tag.src = TUG_LOG_SDK_URL;
     tag.async = true;
     tag.onload = () => {

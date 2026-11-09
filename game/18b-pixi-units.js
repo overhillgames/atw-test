@@ -502,7 +502,7 @@ function juiceCreateUnitView(unit, clock) {
     rw,
     rh,
     motion: getUnitMotion(unit.defId, side),
-    flip: unit.owner === "ai" && (unit.defId === "wisp" || unit.defId === "tank"),
+    flip: unit.owner === "ai" && fields.flipOnTop === true,
     container,
     shadow,
     slowRing,

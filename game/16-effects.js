@@ -406,7 +406,10 @@ function updateAttackers(dt) {
 }
 
 function updateGame(dt) {
-  if (state.gameOver || state.paused) {
+  if (state.gameOver) {
+    return;
+  }
+  if (state.paused && !(state.mode === "tug" && tugRunsWhilePaused())) {
     return;
   }
   state.animationClock += dt;

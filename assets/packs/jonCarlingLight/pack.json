@@ -561,6 +561,7 @@
       },
       "wisp": {
         "path": "assets/creeps/wisp-sprite-sheet.png",
+        "flipOnTop": true,
         "frameWidth": 242,
         "frameHeight": 260,
         "frames": 4,
@@ -568,6 +569,7 @@
       },
       "tank": {
         "path": "assets/creeps/tank-sprite-sheet.png",
+        "flipOnTop": true,
         "frameWidth": 270,
         "frameHeight": 302,
         "frames": 4,
