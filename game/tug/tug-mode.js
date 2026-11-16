@@ -7,13 +7,28 @@
 // .plans/ltw-tug-mode.md (slice 1, 2026-10-08), .plans/ltw-tug-ui-pass.md (the dock, 2026-10-13),
 // .plans/ltw-tug-dock-fixes.md (dock model v2, 2026-10-13), .plans/ltw-tug-hud-pass.md (dock model v3, tugState.hud,
 // the hidden chrome, 2026-10-13), .plans/ltw-tug-hud-2a.md (dock model v4, tabs, mob cards, the end copy,
-// 2026-10-16) and .plans/ltw-tug-pvp-lockstep.md (online lockstep, slice A, 2026-10-13). No card
+// 2026-10-16), .plans/ltw-tug-pvp-lockstep.md (online lockstep, slice A, 2026-10-13) and .plans/ltw-battle-feel-pass.md
+// (the feel hooks and the end hold, 2026-11-09). No card
 // detail panel in tug (tugCardDetailLines is null for every id), no enemy turret selection, no Remove.
-// A classic script sharing the game's global scope, loaded after 19-draw.js, tug/rules.js, tug/sim.js, tug/bot.js and
-// tug/tug-pixi.js and before tug/tug-net.js, tug/tug-log.js, tug/tug-replay.js (in that order) and 20-main.js. Classic files reach tug only through `state.mode === "tug"`
+// A classic script sharing the game's global scope, loaded after 19-draw.js, tug/rules.js, tug/sim.js, tug/bot.js,
+// tug/tug-pixi.js, tug/tug-sfx.js, tug/tug-feel.js and tug/tug-nudge.js (the optional files) and before tug/tug-net.js, tug/tug-log.js, tug/tug-replay.js (in
+// that order) and 20-main.js. Classic files reach tug only through `state.mode === "tug"`
 // dispatch lines (startNewMatch, resetMatch, updateGame, drawBoard, the slot click, the dock card handlers,
-// buildCardDetailLines, saveMatchStateNow, quitMatchNow); deleting game/tug/, its eight script tags, the Tug Online button
+// buildCardDetailLines, saveMatchStateNow, quitMatchNow); deleting game/tug/, its ten script tags, the Tug Online button
 // and those lines removes tug.
+//
+// The feel layer (tug-feel.js, .plans/ltw-battle-feel-pass.md "The contract between the files"): this file tells it
+// about a new match and the end (tugFeelReset in tugStartMatch and tugEndMatch), each sim step (tugFeelStep(match) right
+// after tugModeGoldSfx, solo and online), every tap's outcome (tugFeelTap(key, ok): tugQueueMob "mob:<id>", tugSlotTap
+// "slot:<n>" or, from tugTabTap, "tab:<n>", tugFrameTap "frame:<i>"; a null key from tugPickOffer's and
+// tugModeApplyInput's refusals, sound only; a { silent: true } refusal says nothing), the gate-fall moment (tugFeelEnd)
+// and the end card (tugFeelResult). Every call is guarded with typeof and TUG_FEEL is read through typeof, so without
+// tug-feel.js (or tug-sfx.js) the match plays as before: no hold, and the gold number pops on every change.
+// The end hold: when the sim ends the match with a gate down (result.reason none of "clock", "guard", "left", "gone")
+// and TUG_FEEL.end.holdSeconds is a positive number, tugUpdate sets tugState.ending, calls tugFeelEnd and keeps the
+// last picture up for that many real seconds (no step, no net loop, no bot, no replay step; the snapshot and the dock
+// are still taken each frame) before tugFinish shows the end card. Online each client holds on its own after the same
+// final tick; tugRunsWhilePaused keeps a hold running under the pause card.
 //
 // Online (tugStartMatch with options.net = { roomId, role: "host" | "guest", seed, startAt, opponentName, opponentPack }, from
 // tug-net.js; opponentPack: the opponent's pack id or null, startNewMatch draws the ai side with it): a delayed-input
@@ -63,6 +78,8 @@
 //     hashes first differed), netLeft (the session was handed back),
 //     replayLog (the recorder, tug-replay.js; null during a playback or without that file), replay (the playback state,
 //     tugReplayBeginPlayback; null in a live match), feedbackHold (bool, only through tugFeedbackHold),
+//     ending (null, or { left: real seconds } during the gate-fall hold: set by tugUpdate when the sim ends the match
+//     with a gate down, counted down by it, back to null in tugFinish; tug-pixi.js hides the gold floaters while set),
 //     netSent (online: my inputs sent and not yet applied, [{ t, k, a, cost }]; tugModeSend, tugModeNetPending),
 //     selected (null = units mode; or { side: "player", slot } = your turret there, built or building),
 //     dock (the dock model v4 below, "The contracts" in .plans/ltw-tug-hud-2a.md; rebuilt at the end of tugUpdate
@@ -74,13 +91,14 @@
 // The HUD model (tugState.hud, a new object from every tugUpdateHud that gets past its guard):
 //   { gold: your gold as text ("12", one decimal at most, rounded down), time: m:ss left ("1:44"),
 //     goldPopT0: null | the state.animationClock seconds your gold last changed (never in the match's first half
-//     second); cleared here once HUD_POP_SECONDS have passed or the match is over,
+//     second; with tug-feel.js loaded, only when it dropped); cleared here once HUD_POP_SECONDS have passed or the
+//     match is over,
 //     hold: the gold the next drip adds for mobs in the enemy half, 0..cap (gold.hold; 0 when it is off) }
 // The dock model v4 (tugState.dock; "The contracts" in .plans/ltw-tug-hud-2a.md):
 //   units mode (nothing selected): { mode: "units", title: "Your turrets: tap one to level it", titleRight: "",
 //     tabs: [tab0, tab1], queue, mobs }
 //   tower mode (your turret selected): { mode: "tower", slot, title, titleRight, ready, queue, mobs,
-//     frames: [f0, f1, f2, fHeal] }
+//     frames: [f0, f1, f2, fHeal] } (the dock also shows a Back button, tugBackTap, beside the frames)
 //     title "Turret N · Level L · HP h/m" (+ " · building"), also when a level is ready
 //     titleRight ready ? "level ready: pick one" : ""
 //   The refusal note (2026-11-09, .plans/ltw-reported-bugs-run-1.md): for TUG_MODE_NOTE_MS after a refused tap
@@ -107,7 +125,7 @@
 //     training entry's training fraction, 0 for the rest; [] when empty), head: list[0] | null
 //     (kept from v2) }
 // This file defines tugStartMatch, tugUpdate, tugEndMatch, tugQueueMob, tugCancelQueued, tugSlotTap, tugTabTap,
-// tugFrameTap, tugPickOffer, tugDeselect, tugCardDetailLines, tugOnQuit, tugUpdateHud, tugUpdateCardStates and
+// tugFrameTap, tugPickOffer, tugDeselect, tugBackTap, tugCardDetailLines, tugOnQuit, tugUpdateHud, tugUpdateCardStates and
 // tugOnShot, for tug-net.js tugModeOnOpponentLeft, tugModeOnDesync and tugModeOnNetStatus (plus tugModeApplyInput,
 // tugModeViewSnap and tugModeHash, the lockstep core), for 00-feedback.js tugFeedbackHold, and for 16-effects.js
 // tugRunsWhilePaused.
@@ -115,7 +133,7 @@
 // and mob cards drawn from tugState.dock (the cards from dock.mobs), the HUD chips and the queue column; it calls
 // tugUpdateHud and tugUpdateCardStates every frame), tugPxFlashMob(id) (a mob card's flash, called by tugQueueMob),
 // TUG_PX_DOCK (tug's dock rect; the arena deselect line is its y) and tugPixiDestroy; its taps call tugFrameTap(i),
-// tugTabTap(slot) and tugQueueMob(id). Private names here start with tugMode / TUG_MODE (tug-pixi's with tugPx /
+// tugTabTap(slot), tugBackTap() (the tower dock's Back button) and tugQueueMob(id). Private names here start with tugMode / TUG_MODE (tug-pixi's with tugPx /
 // TUG_PX).
 //
 // Classic state fields written here (nothing else): mode, phase, battleStartTimer, roundBannerTimer, hasActiveMatch,
@@ -237,9 +255,11 @@ function tugModeCanAct() {
 
 // 16-effects.js updateGame's tug dispatch line: true while an online match that isn't over is on, so it keeps stepping
 // with the pause card open (the opponent plays on and the server clock does not wait, so a stopped client would only
-// fast-forward on Resume; .plans/ltw-reported-bugs-run-2.md). A solo match and a replay stop under the card as before.
+// fast-forward on Resume; .plans/ltw-reported-bugs-run-2.md). A solo match and a replay stop under the card as before,
+// except during the gate-fall hold (tugState.ending, solo and online alike): the match is decided, so the hold runs out
+// and the end card arrives (syncPauseButtons closes the pause card at match end) instead of parking under the card.
 function tugRunsWhilePaused() {
-  return !!tugState && !!tugState.net && !tugState.over;
+  return !!tugState && !tugState.over && (!!tugState.net || !!tugState.ending);
 }
 
 // The dock's note: text shows in place of the dock title for TUG_MODE_NOTE_MS. tugModeBuildDock runs every live frame, so
@@ -395,6 +415,7 @@ function tugStartMatch(options = {}) {
     replayLog: null, // tug-replay.js's recorder, set below for a live match
     replay: playback, // the playback state, or null in a live match
     feedbackHold: false, // tugFeedbackHold
+    ending: null, // the gate-fall hold ({ left }), tugUpdate
     netSent: [], // online: my inputs sent and not yet applied, { t, k, a, cost } (tugModeSend, tugModeNetPending)
     selected: null,
     dock: null, // tugModeBuildDock at the end of this function
@@ -410,6 +431,12 @@ function tugStartMatch(options = {}) {
   tugModeSfxLast = {};
   tugModeBotErrors = 0;
   tugModeNoteState = null; // a note from the last match must not show in this one
+  if (typeof tugFeelReset === "function") {
+    tugFeelReset(); // the feel layer forgets the last match (tug-feel.js, optional)
+  }
+  if (typeof tugNudgeReset === "function") {
+    tugNudgeReset(); // the nudges forget the last match's timers (tug-nudge.js, optional)
+  }
   if (net) {
     // online: no bot ever; tug-net.js paces the match from the room's startAt (the countdown is tugUpdate's)
     if (typeof tugNetStart === "function") {
@@ -457,12 +484,27 @@ function tugModeReplayMirrorY(rules) {
 // ceil(speed), so 16x really runs at 16x. Online: tugModeNetSteps. Then one snapshot for the frame (raw and view) and
 // the dock model built from the view. The match's last frame ends at tugFinish, which builds the dock one last time
 // (units mode). While tugFeedbackHold holds a solo match (the tester is typing a report), nothing runs at all.
+// When a frame's steps end the match: a gate-down end with a hold (tugModeEndHold) sets tugState.ending, tells the feel
+// layer (tugFeelEnd: kind from my side, fallen in view sides) and builds the dock; any other end calls tugFinish at
+// once, as before. While tugState.ending is set each frame only counts real dt (clamped at 0.25 s by the game loop)
+// off ending.left, takes the snapshot and builds the dock: no step, no net loop, no bot think, no replay step; at
+// left <= 0 tugFinish runs (once: it sets over and clears ending).
 function tugUpdate(dt) {
   if (!tugState || tugState.over) {
     return;
   }
   if (tugState.feedbackHold) {
     return; // Leo's report form is open (tugFeedbackHold): no step, so the tester's report shows the moment they saw
+  }
+  if (tugState.ending) {
+    tugState.ending.left -= Math.max(0, Number(dt) || 0);
+    tugModeTakeSnap(tugState.match);
+    if (tugState.ending.left <= 0) {
+      tugFinish(); // builds the dock one last time
+      return;
+    }
+    tugModeBuildDock(tugState.snap);
+    return;
   }
   const match = tugState.match;
   const stepDt = ProtoSim.BATTLE_DT;
@@ -497,6 +539,9 @@ function tugUpdate(dt) {
       }
       ProtoSim.step(match, stepDt);
       tugModeGoldSfx(match);
+      if (typeof tugFeelStep === "function") {
+        tugFeelStep(match); // reads this step's gold (tug-feel.js, optional)
+      }
       tugState.tick += 1;
       tugState.acc -= stepDt;
       steps += 1;
@@ -516,10 +561,35 @@ function tugUpdate(dt) {
   }
   tugModeTakeSnap(match);
   if (match.phase === "over") {
-    tugFinish();
+    const hold = tugModeEndHold(match.result);
+    if (!(hold > 0)) {
+      tugFinish();
+      return;
+    }
+    const result = match.result;
+    const kind = result.winner === tugState.mySide ? "win" : (result.winner === tugModeFlipSide(tugState.mySide) ? "lose" : "draw");
+    tugState.ending = { left: hold };
+    if (typeof tugFeelEnd === "function") {
+      // fallen in view sides (I am always "player" in the view): the loser's gate, both on a draw
+      tugFeelEnd({ kind, fallen: kind === "win" ? ["ai"] : (kind === "lose" ? ["player"] : ["player", "ai"]) });
+    }
+    tugModeBuildDock(tugState.snap);
     return;
   }
   tugModeBuildDock(tugState.snap);
+}
+
+// The gate-fall hold's length in real seconds for the sim's result, or 0 (no hold: tugFinish at once): 0 for no result
+// or a result whose reason is "clock", "guard", "left" or "gone" (only a gate-down end holds), and 0 without tug-feel.js
+// or when its TUG_FEEL.end.holdSeconds is not a positive number. TUG_FEEL is a top-level const in another classic
+// script, so it is read through typeof.
+function tugModeEndHold(result) {
+  if (!result || result.reason === "clock" || result.reason === "guard" || result.reason === "left" || result.reason === "gone") {
+    return 0;
+  }
+  const feel = typeof TUG_FEEL === "object" && TUG_FEEL ? TUG_FEEL : null;
+  const seconds = feel && feel.end && typeof feel.end === "object" ? Number(feel.end.holdSeconds) : NaN;
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
 }
 
 // Online, one frame: before startAt (tugNetTargetTick() < 0) no step, the status line counts down ("Starting in 3…");
@@ -540,7 +610,7 @@ function tugModeNetSteps(match, stepDt) {
   let steps = 0;
   while (tugState.tick < target && tugState.tick <= allowed && steps < TUG_MODE_MAX_STEPS && match.phase === "live") {
     for (const input of tugNetInputsFor(tugState.tick)) tugModeApplyInput(input);
-    ProtoSim.step(match, stepDt); tugModeGoldSfx(match); tugState.tick += 1; steps += 1;
+    ProtoSim.step(match, stepDt); tugModeGoldSfx(match); if (typeof tugFeelStep === "function") tugFeelStep(match); tugState.tick += 1; steps += 1;
     if (tugState.tick % TUG_MODE_HASH_EVERY === 0
       && (typeof tugNetReportHash === "function" || typeof tugReplayNoteHash === "function")) {
       const hash = tugModeHash(match); // one hash for both: the lockstep check and the replay's checkpoint
@@ -575,7 +645,8 @@ function tugModeNetNote(text) {
 
 // One input from the shared log ({ role, t, k, a }; tug-net.js removes it from its store): host plays sim side player,
 // guest sim side ai, on both clients alike. A refusal of my own input shows as a tap's would have (late, about 0.6 s
-// after the tap); the opponent's are silent. An unknown kind is logged and ignored (both clients ignore it). Every
+// after the tap, with the feel layer's "nope" sound, tugFeelTap(null, false)); the opponent's are silent. An unknown
+// kind is logged and ignored (both clients ignore it). Every
 // applied input, both roles in this order, goes to the replay recorder (a pick as the { slot, kind } the sim was given).
 function tugModeApplyInput(input) {
   const match = tugState.match;
@@ -604,6 +675,9 @@ function tugModeApplyInput(input) {
       ? `rubble, ${Math.ceil(match[side].rubble[a] - 1e-9)} s`
       : res.reason,
     input.k === "mob" ? match.tug.costs.mob[a] : (input.k === "tower" ? ProtoSim.tugTowerPrice(match, side) : undefined));
+    if (typeof tugFeelTap === "function") {
+      tugFeelTap(null, false); // the "nope" sound only: the tap's own press was 0.6 s ago
+    }
   }
 }
 
@@ -718,11 +792,14 @@ function tugModeHash(match) {
 // The match is over (a gate at 0, the clock, or online the opponent gone): the match-end card, shaped as
 // buildMatchSummary's. The last snap stays on screen behind it; tugState lives on until Play Again (resetMatch) or
 // Return to Menu (the next resetMatch). Online the session is handed back after the card (the room is finished).
+// After a gate fall it runs when the hold (tugState.ending) has run out, and clears ending. Once the card is up the
+// feel layer plays the win, lose or draw sting (tugFeelResult), quiet when the Gauntlet's victory sting already played.
 function tugFinish() {
   const match = tugState.match;
   const me = tugState.mySide;
   const result = match.result || { winner: "draw", reason: "clock", player: match.player.gate.hp, ai: match.ai.gate.hp };
   if (typeof tugLogMatch === "function") tugLogMatch("finish", result); // playtest log (tug-log.js), optional
+  tugState.ending = null; // the hold is over (tugRunsWhilePaused, tug-pixi.js's floaters)
   tugState.over = true;
   state.gameOver = true;
   state.phase = "gameover";
@@ -731,6 +808,7 @@ function tugFinish() {
     ? "You win"
     : (result.winner === tugModeFlipSide(me) ? (tugState.net ? "Opponent wins" : "AI wins") : "Draw");
   state.matchSummary = tugModeSummary(match, result);
+  let quiet = false; // the Gauntlet's victory sting played (the feel layer's win sting would stack on it)
   // A solo Gauntlet battle: classic finishMatch's bookkeeping (12-rounds.js). Record the result, advance on a win (a
   // draw is not a win), the same three nextGoal sentences, pendingGauntletReturn for the Continue button and the map,
   // the victory sting, then the run and its overrides are cleared. Online never carries a gauntlet run.
@@ -754,10 +832,18 @@ function tugFinish() {
     };
     if (won) {
       playGauntletVictorySfx();
+      quiet = true;
     }
     state.gauntletRun = null;
     state.aiDifficultyOverride = "";
     state.aiStrategyOverride = "";
+  }
+  const resultKind = result.winner === me ? "win" : (result.winner === tugModeFlipSide(me) ? "lose" : "draw");
+  if (typeof tugFeelResult === "function") {
+    tugFeelResult(resultKind, quiet);
+  }
+  if (typeof tugNudgeResult === "function") {
+    tugNudgeResult(resultKind); // whether or not the sting was quiet (tug-nudge.js, optional)
   }
   fadeOutMatchMusic(true);
   clearSavedMatchState();
@@ -819,7 +905,8 @@ function tugModeNetLeave(reason) {
 }
 
 // tug-net.js: the opponent left ("left": quit or menu while live) or stayed disconnected ("gone"). A live match ends
-// at once, won by me, as if the sim had ended it; a finished one is left as it is.
+// at once, won by me, as if the sim had ended it (no gate-fall hold); a finished one, or one the sim has ended and is
+// holding on (tugState.ending, phase "over"), is left as it is.
 function tugModeOnOpponentLeft(reason) {
   if (!tugState || !tugState.net || tugState.over || tugState.match.phase !== "live") {
     return;
@@ -853,11 +940,14 @@ function tugModeOnNetStatus(text) {
 // "end": quit, Return to Menu, Play Again, a new match) and drops the match. Idempotent; safe from resetMatch (Play
 // Again, or the next match after Return to Menu), tugOnQuit and tugStartMatch. state.mode is resetMatch's to clear.
 // First, a live match's replay record is kept (tugReplayKeep -> tugReplayLast), so a report after the match carries it.
+// Inside the gate-fall hold (tugState.ending) the sim has already ended the match on both clients, so the session is
+// handed back as tugFinish would have ("over": no left mark, which would hand the opponent a "Your rival left" win if
+// their client is still a tick or two short of the end). Then the feel layer forgets the match (tugFeelReset).
 function tugEndMatch() {
   if (typeof tugReplayKeep === "function") {
     tugReplayKeep();
   }
-  tugModeNetLeave("end");
+  tugModeNetLeave(tugState && tugState.ending ? "over" : "end");
   tugModeRestoreChrome();
   tugModeRestoreDialogs();
   if (typeof tugPixiDestroy === "function") {
@@ -867,6 +957,12 @@ function tugEndMatch() {
   document.body.classList.remove("tug-online");
   tugDeselect();
   tugModeNoteState = null;
+  if (typeof tugFeelReset === "function") {
+    tugFeelReset(); // tug-feel.js, optional
+  }
+  if (typeof tugNudgeReset === "function") {
+    tugNudgeReset(); // tug-nudge.js, optional
+  }
   tugState = null;
 }
 
@@ -1001,15 +1097,20 @@ function tugModeNetRefusal(k, a) {
 // A mob card tap (tug-pixi.js's own mob cards): pay and queue the mob; the card flashes (tugPxFlashMob). Online the
 // pre-check (tugModeNetRefusal) runs first: a tap that cannot succeed is refused at once and the card does not flash;
 // otherwise the card flashes and the mob goes out through the log (a late refusal still shows when it is applied).
+// The feel layer hears the outcome: tugFeelTap("mob:<id>", true) when queued or sent, false on a refusal that shows.
 function tugQueueMob(id) {
   if (!tugModeCanAct()) {
     return;
   }
+  const feelKey = "mob:" + id;
   if (tugState.net) {
     const refusal = tugModeNetRefusal("mob", id);
     if (refusal) {
       if (!refusal.silent) {
         tugModeRefuse(refusal.reason, refusal.cost);
+        if (typeof tugFeelTap === "function") {
+          tugFeelTap(feelKey, false);
+        }
       }
       return;
     }
@@ -1017,6 +1118,9 @@ function tugQueueMob(id) {
       tugPxFlashMob(id);
     }
     tugModeSend("mob", id, tugState.match.tug.costs.mob[id]);
+    if (typeof tugFeelTap === "function") {
+      tugFeelTap(feelKey, true);
+    }
     return;
   }
   const res = ProtoSim.queueMob(tugState.match, tugState.mySide, id);
@@ -1029,6 +1133,9 @@ function tugQueueMob(id) {
     }
   } else {
     tugModeRefuse(res.reason, tugState.match.tug.costs.mob[id]);
+  }
+  if (typeof tugFeelTap === "function") {
+    tugFeelTap(feelKey, !!res.ok);
   }
 }
 
@@ -1051,10 +1158,13 @@ function tugCancelQueued(index) {
 }
 
 // A player slot tap (the .tower-slot.player click; slot i is my sim slot i, the view mirrors y only): a turret (built
-// or building) becomes the selection (the dock shows its traits); an empty slot builds one (online: the pre-check,
+// or building) becomes the selection (the dock shows its traits; tapping the selected one again closes it, local only);
+// an empty slot builds one (online: the pre-check,
 // tugModeNetRefusal, then through the log) and leaves the selection as it was; rubble says how long it has left. Slots
-// past the sim's two are ignored.
-function tugSlotTap(slot) {
+// past the sim's two are ignored. from (optional) names what was tapped for the feel layer: "tab" from tugTabTap, else
+// the slot's diamond ("slot"); a selection, a sent build and an accepted build are tugFeelTap("<from>:<slot>", true), a
+// refusal that shows is false (classic's slot click passes the slot alone).
+function tugSlotTap(slot, from) {
   if (!tugModeCanAct()) {
     return;
   }
@@ -1063,8 +1173,17 @@ function tugSlotTap(slot) {
   if (!Number.isInteger(slot) || slot < 0 || slot >= mine.towers.length) {
     return;
   }
+  const feelKey = (from || "slot") + ":" + slot;
   if (mine.towers[slot]) {
-    tugState.selected = { side: "player", slot };
+    const sel = tugState.selected;
+    if (sel && sel.side === "player" && sel.slot === slot) {
+      tugDeselect(); // tapping the selected turret again closes its options; nothing goes to the sim or the net
+    } else {
+      tugState.selected = { side: "player", slot };
+    }
+    if (typeof tugFeelTap === "function") {
+      tugFeelTap(feelKey, true);
+    }
     return;
   }
   if (tugState.net) {
@@ -1072,10 +1191,16 @@ function tugSlotTap(slot) {
     if (refusal) {
       if (!refusal.silent) {
         tugModeRefuse(refusal.reason, refusal.cost);
+        if (typeof tugFeelTap === "function") {
+          tugFeelTap(feelKey, false);
+        }
       }
       return;
     }
     tugModeSend("tower", slot, ProtoSim.tugTowerPrice(match, tugState.mySide));
+    if (typeof tugFeelTap === "function") {
+      tugFeelTap(feelKey, true);
+    }
     return;
   }
   const res = ProtoSim.placeTower(match, tugState.mySide, slot);
@@ -1084,6 +1209,9 @@ function tugSlotTap(slot) {
   }
   if (!res.ok) {
     tugModeRefuse(res.reason === "rubble" ? `rubble, ${Math.ceil(mine.rubble[slot] - 1e-9)} s` : res.reason, ProtoSim.tugTowerPrice(match, tugState.mySide));
+  }
+  if (typeof tugFeelTap === "function") {
+    tugFeelTap(feelKey, !!res.ok);
   }
 }
 
@@ -1095,7 +1223,9 @@ function tugModeOwnSlot() {
 
 // Take a trait (its id) or "heal" from your selected turret's offer (ProtoSim.pickUpgrade takes the id; online it goes
 // out through the log as { slot, kind }, after the pre-check, tugModeNetRefusal). The selection stays: the dock shows
-// the new rank, or the next offer when one is pending at once.
+// the new rank, or the next offer when one is pending at once. A refusal that shows (the online pre-check's, or the
+// sim's solo) also plays the feel layer's "nope" (tugFeelTap(null, false): sound only, tugFrameTap already pressed the
+// frame).
 function tugPickOffer(kind) {
   const slot = tugModeOwnSlot();
   if (!tugModeCanAct() || slot === null || typeof kind !== "string") {
@@ -1106,6 +1236,9 @@ function tugPickOffer(kind) {
     if (refusal) {
       if (!refusal.silent) {
         tugModeRefuse(refusal.reason, refusal.cost);
+        if (typeof tugFeelTap === "function") {
+          tugFeelTap(null, false);
+        }
       }
       return;
     }
@@ -1118,19 +1251,25 @@ function tugPickOffer(kind) {
   }
   if (!res.ok) {
     tugModeRefuse(res.reason);
+    if (typeof tugFeelTap === "function") {
+      tugFeelTap(null, false);
+    }
   }
 }
 
 // A turret tab tap (tug-pixi.js, units mode; slot is my sim slot, the view mirrors y only): does what a tap on that
-// slot's diamond does (tugSlotTap): select a built or building turret, build on an empty slot, refuse rubble.
+// slot's diamond does (tugSlotTap): select a built or building turret, build on an empty slot, refuse rubble. The feel
+// layer's key is the tab's ("tab:<slot>"), so the tab is what presses.
 function tugTabTap(slot) {
-  tugSlotTap(slot);
+  tugSlotTap(slot, "tab");
 }
 
 // A frame tap (tug-pixi.js; i is 0-3, indexing tugState.dock.frames): a dim frame takes no action but says why in the
 // dock note (no level ready; Heal needs under half HP), a lit one takes its action (a trait id or "heal") through
 // tugPickOffer. A dock built for another selection than the current one (a tap landing before the next rebuild) is
-// ignored. A greyed trait frame under a ready level says nothing: the lit frames are the choices.
+// ignored. A greyed trait frame under a ready level says nothing: the lit frames are the choices. The feel layer hears
+// it: a dim frame that shows a note is tugFeelTap("frame:<i>", false), a lit frame with an action is true (before
+// tugPickOffer, whose own refusal adds the "nope" sound).
 function tugFrameTap(i) {
   const dock = tugState ? tugState.dock : null;
   const frames = dock && dock.mode === "tower" && Array.isArray(dock.frames) ? dock.frames : null;
@@ -1142,16 +1281,26 @@ function tugFrameTap(i) {
   if (!tugModeCanAct() || !selected || selected.side !== "player" || selected.slot !== dock.slot) {
     return;
   }
+  const feelKey = "frame:" + i;
   if (!frame.lit) {
+    let noted = true;
     if (!dock.ready) {
       tugModeNote(frame.kind === "heal" ? "Heal comes with a level: none ready" : "No level ready yet");
     } else if (frame.kind === "heal") {
       tugModeNote("Heal is offered under half HP");
+    } else {
+      noted = false;
+    }
+    if (noted && typeof tugFeelTap === "function") {
+      tugFeelTap(feelKey, false);
     }
     return;
   }
   if (!frame.action) {
     return;
+  }
+  if (typeof tugFeelTap === "function") {
+    tugFeelTap(feelKey, true);
   }
   tugPickOffer(frame.action);
 }
@@ -1163,9 +1312,21 @@ function tugDeselect() {
   }
 }
 
+// The dock's Back button (tug-pixi.js, tower mode): back to units mode. Always allowed, like tugDeselect.
+function tugBackTap() {
+  if (!tugState || !tugState.selected) {
+    return;
+  }
+  tugDeselect();
+  if (typeof tugFeelTap === "function") {
+    tugFeelTap("back", true);
+  }
+}
+
 // A press in the arena: the player's slots answer through their click (tugSlotTap) and the pause and quit cards are
 // their own; anywhere else on the battlefield (the gate and the enemy slots included; enemy turrets cannot be
-// selected) goes back to units mode. Tug's dock below the battlefield (from TUG_PX_DOCK.y, tug-pixi.js) is Pixi's (the
+// selected) goes back to units mode. A turret's options also close with the dock's Back button (tugBackTap) or by
+// tapping the selected turret again (tugSlotTap). Tug's dock below the battlefield (from TUG_PX_DOCK.y, tug-pixi.js) is Pixi's (the
 // tabs, the frames and the mob cards take their own taps), so a press there changes nothing.
 if (arenaDropZoneEl) {
   arenaDropZoneEl.addEventListener("pointerdown", (event) => {
@@ -1612,6 +1773,7 @@ function tugModeRestoreDialogs() {
 // Re-applies the chrome setup (classic's HUD stays hidden across a rebuild), then publishes tugState.hud (the header's
 // HUD model): your gold, the time left, and when your gold last changed for tug-pixi.js's pop. The match's first half
 // second is exempt from the pop, as classic's; the pop clears once HUD_POP_SECONDS have passed or the match is over.
+// With tug-feel.js loaded (tugFeelGoldScale defined) only a drop sets the pop: a rise is the flying coin's bump.
 // The pause dialog's line follows the same time text ("1:44 left", tugModeSetPauseLine). hold mirrors the sim's drip
 // (stepTugDrip): min(cap, floor(perMob x my living mobs in the enemy half)), so the chip shows what the next drip adds.
 function tugUpdateHud() {
@@ -1626,7 +1788,9 @@ function tugUpdateHud() {
   const prev = tugState.hud;
   const now = state.animationClock;
   let goldPopT0 = prev ? prev.goldPopT0 : null;
-  if (prev && prev.gold !== gold) {
+  // with the feel layer a rise is shown by the coin landing on the chip (tugFeelGoldScale), so only a drop pops here;
+  // without it every change pops, as before (gold is text: compare the numbers)
+  if (prev && prev.gold !== gold && !(typeof tugFeelGoldScale === "function" && Number(gold) > Number(prev.gold))) {
     goldPopT0 = now > 0.5 ? now : null;
   }
   if (goldPopT0 !== null && (tugState.over || now < goldPopT0 || now - goldPopT0 >= HUD_POP_SECONDS)) {

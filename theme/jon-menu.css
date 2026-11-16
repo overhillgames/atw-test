@@ -6,7 +6,7 @@
    across the bottom (the wood recipe of the theme's bars).
    Dock rows: Play Match + Play Online (blue, 64 tall), then a 2 x 2 of paper buttons (Difficulty,
    Records / Music, Art). One state on #menu-screen, .choosing (Solo Match, Gauntlet), swaps row 1
-   and puts one Back under it, the three gaps equal (--dock-choose-gap); Play Online has no state of its own. Design numbers are CSS px (the 420 x 760 frame
+   and puts How to Play and Back under it, the three gaps equal (--dock-choose-gap); Play Online has no state of its own. Design numbers are CSS px (the 420 x 760 frame
    mapped onto the full-bleed screen: insets from the sides, the dock from the bottom).
    Loaded last. Owns everything inside #menu-screen; the screen shell for the other screens
    (sizing, overlays, top bars) is theme/jon-screens.css. No runtime filter, and nothing here
@@ -259,9 +259,9 @@
      .choosing (after Play Match): Solo Match (#tug-match-btn) and Gauntlet, two across, head 26.
    Rows 2-3 (8 px under row 1, 2 x 44 with an 8 px gap): Difficulty, Records / Music, Art, paper,
      head 20, straight on the dock's wood (no strip of their own). While choosing the four are out of
-     the layout and the box shrinks to one 44 px row holding Back, 196 x 44, centred across it.
+     the layout and the box shrinks to one 44 px row holding How to Play and Back, side by side.
      Choosing spaces the dock evenly: row 1 sits --dock-choose-gap (30.67 px) below the dock top and
-     Back the same gap above the dock bottom, leaving that gap between them too.
+     the How to Play / Back row the same gap above the dock bottom, leaving that gap between them too.
    The tiles draw at their native 20 px (border-image-width) over a thin layout border, as the design
    draws them; the a/b drawings alternate by position (jon-chrome.css) and are pinned per button here.
    ------------------------------------------------------------ */
@@ -364,17 +364,27 @@
 .menu-screen .menu-options-entry #open-music-options-btn { grid-area: 2 / 1; }
 .menu-screen .menu-options-entry #open-art-options-btn { grid-area: 2 / 2; }
 
-/* Back: 196 x 44, centred across the one-row box while choosing; out of the layout otherwise */
-.menu-screen .menu-hero .menu-options-entry #menu-back-btn {
-  grid-area: 1 / 1 / 2 / 3;
-  justify-self: center;
-  align-self: center;
-  width: min(196px, 100%);
+/* How to Play and Back share the one-row box while choosing, two equal halves: How to Play in column 1, Back in
+   column 2 (each fills its cell, like the 2 x 2). Both are out of the layout otherwise. How to Play comes after Back
+   in the DOM, so the a/b drawings by position (jon-chrome.css) stay as they were: Back is the 5th child (paper-a),
+   How to Play the 6th (paper-b), so the two neighbours differ. */
+.menu-screen .menu-hero .menu-options-entry #open-how-to-play-btn {
+  grid-area: 1 / 1;
   height: var(--dock-small-h);
 }
 
-.menu-screen:not(.choosing) .menu-options-entry #menu-back-btn {
+.menu-screen .menu-hero .menu-options-entry #menu-back-btn {
+  grid-area: 1 / 2;
+  height: var(--dock-small-h);
+}
+
+.menu-screen:not(.choosing) .menu-options-entry :is(#menu-back-btn, #open-how-to-play-btn) {
   display: none;
+}
+
+/* the dock swap (theme/jon-feel.css) pops How to Play in with Back's step; jon-feel.css lists only the older buttons */
+#menu-screen #open-how-to-play-btn {
+  --feel-swap-i: 2;
 }
 
 /* while choosing, the box is one 44 px row, --dock-choose-gap above the screen bottom, and the four

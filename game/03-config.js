@@ -26,9 +26,13 @@ const DEFAULT_OPTIONS = {
   difficulty: "red", // 2026-10-21: the tug ladder's Normal.
   artPack: "jonCarlingLight",
   musicPack: "christopherJosephUehlein",
-  musicVolume: 40,
-  sfxVolume: 85
+  // 2026-11-09 (Baz): both sliders start at 50, and 50 is the balanced mix (the trims in 15-audio.js set what 50 plays at)
+  musicVolume: 50,
+  sfxVolume: 50,
+  volumeScale: 2 // which meaning the two saved numbers carry; loadOptions resets older saves to 50 once
 };
+// The volume numbers' meaning changed on 2026-11-09 (15-audio.js): a save written before it is reset to the defaults.
+const VOLUME_SCALE_VERSION = 2;
 const GAUNTLET_STORAGE_KEY = ATW_STORAGE_PREFIX + "lineTowerWarsGauntlet";
 // A new id resets everyone's Gauntlet progress once (2026-10-21: the old progress was earned on the old match).
 const GAUNTLET_SEASON_ID = "gauntlet-2026-10-tug";

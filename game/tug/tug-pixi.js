@@ -1,6 +1,7 @@
 // Line Tower Wars runtime, tug mode: the Pixi reconciler for a tug match (plans .plans/ltw-tug-mode.md step 4,
 // .plans/ltw-tug-ui-pass.md step 2, .plans/ltw-tug-dock-fixes.md step 2, .plans/ltw-tug-hud-pass.md step 2,
-// .plans/ltw-tug-hud-2a.md steps 3 and 4). Classic script sharing the one global scope: index.html loads it after 19-draw.js
+// .plans/ltw-tug-hud-2a.md steps 3 and 4, .plans/ltw-battle-feel-pass.md step 3, .plans/ltw-turret-select-ready-juice.md
+// step 1). Classic script sharing the one global scope: index.html loads it after 19-draw.js
 // and tug/rules.js, sim.js, bot.js, and before tug/tug-mode.js and 20-main.js.
 //
 // drawBoard (19-draw.js) hands a tug match to updatePixiTug() instead of the classic Pixi updaters. Each frame it reads
@@ -8,14 +9,20 @@
 // objects: mobs (18b's unit views, placed by attackerPosition's px / py branch), turrets on the pack's slot 0 and 1
 // diamonds (18b's tower views, morphed onto the tower sprite of the dominant trait; a building turret fades in with a
 // build bar at its foot, a destroyed one stays as its greyed, leaning sprite with a countdown and a timer bar while its
-// slot is rubble), slot marks, gates (a thin accent ring on the player's gate while it is the selection), hp and XP
-// bars, badges, the selection ring (tugState.selected: null = the gate, or { side: "player", slot }), shots, bursts,
+// slot is rubble), slot marks, gates (each a wood wall, .plans/ltw-gate-wall-trial.md: merlons on its field side, a
+// health strip with the hp along its back edge, and a gun on the gate line that turns toward the nearest enemy mob in
+// range and kicks on each shot, read from the sim's own gate.gunCooldown in tugState.match; the gate is not selectable,
+// so it has no ring), hp and XP
+// bars, badges, the selection box (tugState.selected: null = nothing, or { side: "player", slot }: an accent box with an
+// ink edge that pops in, TUG_PX_SELECT), the level-ready look (TUG_PX_READY: a breathing gold ring and a bobbing arrow
+// badge on both sides; on my turrets also a hop, and a ring burst when a level turns ready), shots, bursts,
 // gold floaters, and the dock. The dock draws tugState.dock (the v4 model tug-mode.js rebuilds every frame; nothing
 // here decides what is offered or lit) in one container on dockIconLayer, tug's own 2a "Low Dock" (TUG_PX_DOCK,
 // 0,604 420x156; classic's chrome and dock cards are hidden by tug-mode.js): first the wood (jonWoodBar on a pack with
 // the bar pieces, else a flat #5a3a1e rect with an ink stroke), then the title line (units mode: `title` centred;
 // tower mode: `title` left, `titleRight` right), then in units mode two turret tabs (tabs[]: the turret's sprite, its
-// name and line, a "! ready" pill; a tap calls tugTabTap(slot) when tappable) or in tower mode four 96x60 trait
+// name and line, a gold "! ready" pill that pulses; a tap calls tugTabTap(slot) when tappable) or in tower mode a
+// Back button (TUG_PX_BACK, 56x60 at the left; a tap calls tugBackTap()) and four 82x60 trait
 // frames (frames[]: three traits and Heal, the card tile or cardSelected while lit, the word, a rank row of pips and
 // "rank/cap" or Heal's sub, a hint while lit, muted while dim, and a white light sweeping each lit frame on the
 // animation clock), then in both modes tug's own five mob cards (dock.mobs[]: a coin badge with the cost on the card's
@@ -34,9 +41,22 @@
 // removes all of it.
 //
 // It never writes `state` or tugState; actions go through tug-mode.js (a tap on a frame calls tugFrameTap(i), which
-// checks lit; a tap on a tab calls tugTabTap(slot); a tap on a mob card calls tugQueueMob(id); a turret shot calls
+// checks lit; a tap on the Back button calls tugBackTap(); a tap on a tab calls tugTabTap(slot); a tap on a mob card calls tugQueueMob(id); a turret shot calls
 // tugOnShot). No hold, no hover, no detail panel on anything here. Animation runs on state.animationClock, so
 // everything freezes with pause (the mob card flash runs on timeouts, as classic's card flash does).
+//
+// The feel hooks (.plans/ltw-battle-feel-pass.md): tug-feel.js, which loads after this file, supplies tugFeelAttach(layer) /
+// tugFeelDetach() (its own container inside the HUD layer), tugFeelFrame(snap) (once per frame, after the floaters),
+// tugFeelPose(key) ("mob:<id>", "tab:<slot>", "frame:<i>", "back", "mark:<slot>", "slot:<slot>": { sx, sy, dx, rot }, read at
+// once because the object may be reused), tugFeelShakeOffset() ({ x, y }), tugFeelGoldScale() and tugFeelHoldScale().
+// This file only calls them: every call is guarded with typeof, so with tug-feel.js absent the scene draws exactly as
+// without it. The dock boxes (mob cards, tabs, frames) are pivoted on their centre so a pose scales and tilts them about
+// it; the player's slot marks and turret take the pose through the sprites they already own; the gold and hold chips
+// multiply their number's scale. The nudges (tug-nudge.js, .plans/ltw-how-to-play.md) hook in beside the feel layer the
+// same way, tugNudgeAttach(L.hud) / tugNudgeDetach() / tugNudgeFrame(snap), each behind typeof. While tugState.ending is set (the gate-fall hold) the gold floaters are hidden, since
+// the sim has stopped and the hits no longer age. The Pixi stage's position is the shake's: updatePixiTug sets it from
+// tugFeelShakeOffset() as its last statement (left alone when the function is absent), and teardown puts it back to 0, 0.
+//
 // Its couplings to 18b's module state, all visual: juiceClock follows the animation clock and juiceTickEffects runs
 // here (updatePixiUnits does not run in tug), so 18b's death and shot puffs time right; juiceShadowUnitLayer /
 // juiceShadowTowerLayer point at this file's shadow containers only while a view is being created; every build and
@@ -52,13 +72,56 @@ const TUG_PX_SLOTS = 2; // turret slots per side: the pack's slot 0 and 1 diamon
 const TUG_PX_SQUARE = 44; // fallback slot-mark square, frame px
 const TUG_PX_BAR_W = 40;
 const TUG_PX_BAR_H = 4;
-const TUG_PX_BLINK_SECONDS = 0.3; // a ready turret's outline and "!" blink on this half-period
 const TUG_PX_POP_SECONDS = 0.3; // morph pop, scale 1.2 -> 1
 const TUG_PX_FIRE_RISE = 0.3; // a cooldown-fraction rise above this is a shot (a Rate pick moves it less)
 const TUG_PX_GATE = { x: 150, width: 120, height: 14 };
 const TUG_PX_GOLD_RISE = 22;
 const TUG_PX_HIT_SECONDS = 0.6; // the sim keeps a hit this long (TUG_HIT_SECONDS)
-const TUG_PX_GATE_RING = 4; // the gate's selection ring sits this far outside its bar
+// The gate drawn as a wall with a gun (.plans/ltw-gate-wall-trial.md, a trial). Draw only: the gate line, the gun's
+// numbers and where its shots start are the sim's. The wall's field-facing edge sits `front` px in front of the gate
+// line and the wall runs `height` px away from the field, on x .. x + width (tugPxWallRect). Depths below count from
+// the front edge toward the back, x from the wall's left: merlons (xs, width, 0 .. depth; the gap in the middle is the
+// gun's mount), the body from the merlons to the back (wood, ink outline, corner radius), plank seams (ink at alpha,
+// from the body's front to `stop` px short of the strip), the health strip along the back (height tall, inset from each
+// side, `back` in from the back edge: an ink track at trackAlpha, the hp fraction in light wood from the left, an ink
+// outline, the hp centred on it at textSize). The gun pivots on (wall centre x, gate line), where the sim fires from: a
+// paper base (baseR, outline, an ink dot dotR) over an ink barrel (barrelL x barrelW, round ends) that rests pointing
+// into the field and turns at `turn` rad/s toward the nearest enemy mob within the gun's range (match.tug.gate.gun.range,
+// else restRange); a rise of the sim's gunCooldown above `rise` is a shot: the barrel kicks back recoilPx, returning over
+// recoilSeconds, and 18b's puff plays at the muzzle over puffSeconds.
+const TUG_PX_WALL = {
+  x: 150, width: 120, front: 7, height: 36, radius: 3, outline: 2,
+  merlons: { xs: [6, 30, 74, 98], width: 16, depth: 5 },
+  seams: { xs: [24, 48, 72, 96], width: 1, alpha: 0.3, stop: 2 },
+  strip: { height: 12, inset: 5, back: 3, radius: 3, outline: 1.5, trackAlpha: 0.6 },
+  textSize: 11,
+  gun: {
+    baseR: 7, baseOutline: 2, dotR: 2.5, barrelL: 14, barrelW: 5, turn: 12,
+    recoilPx: 3, recoilSeconds: 0.14, restRange: 160, puffSeconds: 0.2, rise: 1e-6
+  }
+};
+// The selected turret's box (.plans/ltw-turret-select-ready-juice.md): the pack's accent colour (`width` px) over a
+// wider ink stroke (`edge` more px on each side), corner `radius`. On selection it starts `popGrow` px larger on every
+// side and eases to size over `popSeconds` (juiceEaseOut).
+const TUG_PX_SELECT = { width: 3, edge: 1.5, radius: 6, popSeconds: 0.18, popGrow: 6 };
+// A turret with a level ready, all on the animation clock. ring: a gold box `out` px outside the turret's box with an
+// ink edge, growing and shrinking by up to `breathe` px every `period` s (always on, no off phase). badge: a gold pill
+// (`width` x `height`, corner `radius`, ink `outline`) with an ink up arrow (head 2 * half wide and `head` tall on a
+// stem `stemW` wide and `stem` tall), bobbing up to `bob` px every `bobPeriod` s above the turret. hop (my turrets only):
+// every `period` s the body lifts `px` px over `seconds` s, each slot `slotOffset` x its index later. burst (my turrets
+// only, when a level turns ready): a gold ring from radius r0 to r1 over `seconds`, `width` px thick fading out, with an
+// ink edge. pill: the dock tab's "! ready" pill scales up to `scale` more every `period` s.
+const TUG_PX_READY = {
+  ring: { width: 3, edge: 1.5, out: 3, breathe: 2.5, radius: 8, period: 1.2 },
+  badge: { width: 22, height: 18, radius: 9, outline: 2, bob: 3, bobPeriod: 0.9, arrow: { half: 5, head: 5, stem: 5, stemW: 3 } },
+  hop: { period: 2.4, seconds: 0.36, px: 5, slotOffset: 0.3 },
+  burst: { seconds: 0.5, r0: 14, r1: 46, width: 5, edge: 1.5 },
+  pill: { period: 1.2, scale: 0.08 }
+};
+// The dock's Back button (tower mode only): a card tile at (x, y), width x height, on the left of the frames' row. An
+// ink chevron pointing left (arrowHalfW / arrowHalfH, centred on the button's middle x at arrowCy, stroked arrowStroke
+// px), and `text` centred at textCy at textSize, scaled down to fit width - 2 * textPad. A tap calls tugBackTap().
+const TUG_PX_BACK = { x: 6, y: 630, width: 56, height: 60, arrowCy: 651, arrowHalfW: 5, arrowHalfH: 9, arrowStroke: 4, text: "Back", textCy: 676, textSize: 14, textPad: 6 };
 // The dock (.plans/ltw-tug-hud-2a.md "Geometry and look"), tug's own: classic's PACK_LAYOUT dock stays 587 x 173.
 // tug-mode.js reads TUG_PX_DOCK.y (a press above it on the arena deselects).
 const TUG_PX_DOCK = { x: 0, y: 604, width: 420, height: 156 };
@@ -78,14 +141,16 @@ const TUG_PX_TAB = {
   textDx: 52,nameCy: 651.5, nameSize: 16, lineCy: 668.5, lineSize: 14,
   pill: { text: "! ready", size: 14, height: 22, padX: 7, border: 2, radius: 11, right: 8, cy: 660 }
 };
-// tower mode: four frames (three traits + Heal), 96 x 60 centred on (xs[i], cy). Each line's centre is cy + its dy:
-// lit = word, rank row, hint; unlit = word, rank row; a frame with the word only (Open) centres it. The rank row: cap
-// pips (pipD across, pipPitch apart, ring pipRing), rowGap, then "rank/cap"; the whole row centred on the frame.
+// tower mode: four frames (three traits + Heal), 82 x 60 centred on (xs[i], cy), right of the Back button. Each line's
+// centre is cy + its dy: lit = word, rank row, hint; unlit = word, rank row; a frame with the word only (Open) centres
+// it. The rank row: cap pips (pipD across, pipPitch apart, ring pipRing), rowGap, then "rank/cap"; the whole row
+// centred on the frame, its pitch tightened so the row stays within width - 2 * rowPad. The word, the hint and Heal's
+// sub are scaled down to fit width - 2 * textPad.
 const TUG_PX_FRAME = {
-  width: 96, height: 60, cy: 660, xs: [54, 158, 262, 366],
+  width: 82, height: 60, cy: 660, xs: [109, 197, 285, 373],
   litWordDy: -18, litRowDy: 1.5, hintDy: 19.5, wordDy: -9, rowDy: 10.5,
   wordSize: 17, rowSize: 14, hintSize: 14,
-  pipD: 8, pipPitch: 11, pipRing: 1.5, rowGap: 5
+  pipD: 7, pipPitch: 10, pipRing: 1.5, rowGap: 4, textPad: 6, rowPad: 5
 };
 // The light sweeping a lit frame: a band (bandFrac of the box's width, heightFrac of its height, leaning "/" by skew
 // radians) inside the frame inset by `inset` (round mask, `radius`). Per frame i, p = mod(clock - stagger * i, period)
@@ -157,14 +222,15 @@ let tugPxWoodCache = null; // { key, bar }
 const tugPx = {
   layers: null, // the containers, one per Pixi layer, with their groups
   mobs: new Map(), // "side:id" -> { like, view, lastHp, attacking, x, y }
-  slots: new Map(), // "side:slot" -> { g, badge, bang, rubbleText, view, rubble, lastCooldown, fireT0, popT0 }
-  gates: {}, // side -> { g, text, signature }
+  slots: new Map(), // "side:slot" -> { g, badge, bang (the ready badge), rubbleText, view, rubble, lastCooldown, fireT0, popT0, selT0, wasSel, wasReady, readyT0 }
+  gates: {}, // side -> { g, text, signature, gun, barrel, angle, lastCooldown, fireT0 } (tugPxSyncGates)
   shots: [], // sprite pool, one per snapshot projectile
   floaters: [], // text pool, one per gold hit
-  dock: null, // { wood, title, titleRight, mode, tabsGroup, tabs, framesGroup, frames, mobsGroup, mobs } (tugPxBuildDock)
+  dock: null, // { wood, title, titleRight, mode, tabsGroup, tabs, framesGroup, frames, back, mobsGroup, mobs } (tugPxBuildDock)
   shimmer: null, // the shimmer band's gradient texture (tugPxShimmerTexture), made per build, destroyed in teardown
   hud: null, // { root, time, gold, goldCoin, goldW, goldCaption, caption, cells: [...] } (tugPxBuildHud)
   markSignature: "",
+  marks: new Map(), // "side:slot" -> { sprite, bx, by } the pack-marker sprites and their base scale (tugPxSyncMarks)
   lastClock: null
 };
 
@@ -271,6 +337,12 @@ function tugPxIntact() {
 // Views first, then 18b's effects in flight (their done() destroys the dying views' shadows, which sit in this file's
 // shadow container), then the containers.
 function tugPxTeardown() {
+  if (typeof tugFeelDetach === "function") {
+    tugFeelDetach(); // the feel layer's nodes die with the HUD layer below
+  }
+  if (typeof tugNudgeDetach === "function") {
+    tugNudgeDetach(); // the nudge cards die with the HUD layer below (tug-nudge.js, optional)
+  }
   for (const mob of tugPx.mobs.values()) {
     if (!mob.view.container.destroyed) {
       juiceDestroyView(mob.view);
@@ -312,7 +384,11 @@ function tugPxTeardown() {
   tugPx.dock = null;
   tugPx.hud = null;
   tugPx.markSignature = "";
+  tugPx.marks.clear();
   tugPx.lastClock = null;
+  if (pixiState.app && pixiState.app.stage) {
+    pixiState.app.stage.position.set(0, 0); // the shake's offset goes with the match
+  }
 }
 
 function tugPxBuild() {
@@ -343,7 +419,8 @@ function tugPxBuild() {
   L.towerShadows = new PIXI.Container();
   L.towerBodies = new PIXI.Container();
   L.towerOverlay = new PIXI.Container();
-  L.towers.addChild(L.towerShadows, L.towerBodies, L.towerOverlay);
+  L.gateGuns = new PIXI.Container(); // the gate guns, last on the tower layer, so mobs at a wall never cover its gun
+  L.towers.addChild(L.towerShadows, L.towerBodies, L.towerOverlay, L.gateGuns);
   pixiState.towerLayer.addChild(L.towers);
 
   L.fx = new PIXI.Container();
@@ -367,22 +444,30 @@ function tugPxBuild() {
     for (let slot = 0; slot < TUG_PX_SLOTS; slot += 1) {
       const g = new PIXI.Graphics();
       const badge = tugPxText("", 9, ink, paper, 2);
-      const bang = tugPxText("!", 16, packColourCss("gold"), ink, 3);
-      bang.anchor.set(0.5, 1);
+      const bang = tugPxCreateReadyBadge();
       const rubbleText = tugPxText("", 15, ink, paper, 3);
       badge.visible = false;
       bang.visible = false;
       rubbleText.visible = false;
       L.towerOverlay.addChild(g, badge, bang, rubbleText);
-      tugPx.slots.set(`${side}:${slot}`, { g, badge, bang, rubbleText, view: null, rubble: false, lastCooldown: null, fireT0: null, popT0: null });
+      tugPx.slots.set(`${side}:${slot}`, {
+        g, badge, bang, rubbleText, view: null, rubble: false, lastCooldown: null, fireT0: null, popT0: null,
+        selT0: null, wasSel: false, wasReady: null, readyT0: null
+      });
     }
   }
   tugPxBuildDock(L.dock);
   tugPxBuildHud(L.hud);
+  if (typeof tugFeelAttach === "function") {
+    tugFeelAttach(L.hud);
+  }
+  if (typeof tugNudgeAttach === "function") {
+    tugNudgeAttach(L.hud); // after the feel layer, so the cards sit on top (tug-nudge.js, optional)
+  }
 }
 
 // -------------------------------------------------------------------------------------------------
-// Slot marks and gates (markerLayer)
+// Slot marks and gates (markerLayer; the gate guns on towerLayer)
 // -------------------------------------------------------------------------------------------------
 
 function tugPxSlotEmpty(S, slot) {
@@ -410,6 +495,7 @@ function tugPxSyncMarks(snap) {
   for (const child of group.removeChildren()) {
     child.destroy();
   }
+  tugPx.marks.clear();
   let dashed = null;
   for (const side of TUG_PX_SIDES) {
     for (let slot = 0; slot < TUG_PX_SLOTS; slot += 1) {
@@ -418,7 +504,8 @@ function tugPxSyncMarks(snap) {
       }
       const c = tugPxSlotCentre(side, slot);
       if (pixiState.markerTexture) {
-        addFittedSprite(group, pixiState.markerTexture, c.x, c.y, BATTLEFIELD_TOWER_MARKER_SIZE, BATTLEFIELD_TOWER_MARKER_SIZE);
+        const sprite = addFittedSprite(group, pixiState.markerTexture, c.x, c.y, BATTLEFIELD_TOWER_MARKER_SIZE, BATTLEFIELD_TOWER_MARKER_SIZE);
+        tugPx.marks.set(`${side}:${slot}`, { sprite, bx: sprite.scale.x, by: sprite.scale.y }); // anchored at its centre (addFittedSprite)
       } else {
         if (!dashed) {
           dashed = new PIXI.Graphics();
@@ -430,43 +517,247 @@ function tugPxSyncMarks(snap) {
   }
 }
 
-// A wood bar across the lane at the gate's y: ink outline, the hp fraction lighter from the left, the hp centred. The
-// player's gate carries a thin accent ring while it is the selection (tugState.selected === null: units mode).
-function tugPxSyncGates(snap) {
-  const gateSelected = tugState.selected === null;
+// The player's empty-slot markers take the feel layer's "mark:<slot>" pose each frame: the base scale times (sx, sy), the
+// rotation (the sprite is anchored at its centre). Without tug-feel.js the sprites keep the scale and rotation they were
+// made with. A marker that is gone (the slot is built) has no entry, so nothing is left tilted.
+function tugPxPoseMarks() {
+  if (typeof tugFeelPose !== "function") {
+    return;
+  }
+  for (let slot = 0; slot < TUG_PX_SLOTS; slot += 1) {
+    const m = tugPx.marks.get(`player:${slot}`);
+    if (!m || m.sprite.destroyed) {
+      continue;
+    }
+    const p = tugFeelPose("mark:" + slot);
+    const sx = p.sx;
+    const sy = p.sy;
+    const rot = p.rot;
+    m.sprite.scale.set(m.bx * sx, m.by * sy);
+    m.sprite.rotation = rot;
+  }
+}
+
+// The whole wall of a view side's gate whose line is at gateY (frame px): { x, y, width, height } is its top-left and
+// size; out is +1 for the player (bottom: the wall grows down, away from the field) and -1 for the ai (top: it grows
+// up); frontY is the field-facing edge, backY the far edge. tug-feel.js reads it (behind a typeof guard) for the gate
+// flash, blast and splinters.
+function tugPxWallRect(side, gateY) {
+  const W = TUG_PX_WALL;
+  const out = side === "player" ? 1 : -1;
+  const frontY = Number(gateY) - out * W.front;
+  const backY = frontY + out * W.height;
+  return { x: W.x, y: Math.min(frontY, backY), width: W.width, height: W.height, out, frontY, backY };
+}
+
+// The part of a wall between depths d0 and d1 (px from its front edge toward its back) as { y, h }: the same drawing
+// serves both walls, the top one mirrored.
+function tugPxWallBand(R, d0, d1) {
+  const a = R.frontY + R.out * d0;
+  const b = R.frontY + R.out * d1;
+  return { y: Math.min(a, b), h: Math.abs(b - a) };
+}
+
+// A round rect whose corner radius never exceeds half its shorter side (a thin health fill stays a clean shape).
+function tugPxRoundRect(g, x, y, w, h, r) {
+  g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)));
+}
+
+// The wall's still part (TUG_PX_WALL): merlons, body, plank seams, the health strip with frac filled.
+function tugPxDrawWall(g, R, frac) {
+  const W = TUG_PX_WALL;
+  const ink = packColourNumber("ink");
+  g.clear();
+  const m = tugPxWallBand(R, 0, W.merlons.depth);
+  for (const mx of W.merlons.xs) {
+    g.rect(R.x + mx, m.y, W.merlons.width, m.h).fill({ color: TUG_PX_WOOD });
+    g.rect(R.x + mx, m.y, W.merlons.width, m.h).stroke({ width: W.outline, color: ink });
+  }
+  const body = tugPxWallBand(R, W.merlons.depth, W.height);
+  g.roundRect(R.x, body.y, R.width, body.h, W.radius).fill({ color: TUG_PX_WOOD });
+  const S = W.strip;
+  const stripFront = W.height - S.back - S.height; // the strip's field-side depth
+  const seam = tugPxWallBand(R, W.merlons.depth, stripFront - W.seams.stop);
+  if (seam.h > 0) {
+    for (const sx of W.seams.xs) {
+      g.moveTo(R.x + sx, seam.y).lineTo(R.x + sx, seam.y + seam.h);
+    }
+    g.stroke({ width: W.seams.width, color: ink, alpha: W.seams.alpha });
+  }
+  g.roundRect(R.x, body.y, R.width, body.h, W.radius).stroke({ width: W.outline, color: ink });
+  const strip = tugPxWallBand(R, stripFront, W.height - S.back);
+  const sx0 = R.x + S.inset;
+  const sw = R.width - 2 * S.inset;
+  tugPxRoundRect(g, sx0, strip.y, sw, strip.h, S.radius);
+  g.fill({ color: ink, alpha: S.trackAlpha });
+  if (frac > 0) {
+    tugPxRoundRect(g, sx0, strip.y, sw * frac, strip.h, S.radius);
+    g.fill({ color: TUG_PX_WOOD_LIGHT });
+  }
+  tugPxRoundRect(g, sx0, strip.y, sw, strip.h, S.radius);
+  g.stroke({ width: S.outline, color: ink });
+  return strip.y + strip.h / 2; // the strip's centre line, where the hp number sits
+}
+
+// A gate gun: a container at the pivot holding the barrel (drawn once along +x from the pivot, so the container's
+// rotation aims it and the barrel's x is the recoil) under the base. Colours are read once here; a pack change
+// rebuilds the scene, and these records with it.
+function tugPxCreateGateGun() {
+  const C = TUG_PX_WALL.gun;
+  const ink = packColourNumber("ink");
+  const paper = packColourNumber("paper");
+  const gun = new PIXI.Container();
+  const barrel = new PIXI.Graphics();
+  barrel.roundRect(0, -C.barrelW / 2, C.barrelL, C.barrelW, C.barrelW / 2).fill({ color: ink });
+  const base = new PIXI.Graphics();
+  base.circle(0, 0, C.baseR).fill({ color: paper });
+  base.circle(0, 0, C.baseR).stroke({ width: C.baseOutline, color: ink });
+  base.circle(0, 0, C.dotR).fill({ color: ink });
+  gun.addChild(barrel, base);
+  gun.visible = false;
+  return { gun, barrel };
+}
+
+// The renderer's guess at the gate gun's target (the sim picks the nearest live enemy mob within range of the gate
+// line's centre, along the lane only while combat.laneBand): that mob as { x, y }, or null.
+function tugPxGateGunTarget(enemySide, px, py, range, band) {
+  const units = enemySide && Array.isArray(enemySide.units) ? enemySide.units : [];
+  let best = null;
+  let bestD = Infinity;
+  for (const u of units) {
+    if (!u || !(Number(u.hp) > 0)) {
+      continue;
+    }
+    const ux = Number(u.x);
+    const uy = Number(u.y);
+    if (!Number.isFinite(ux) || !Number.isFinite(uy)) {
+      continue;
+    }
+    const d = band ? Math.abs(uy - py) : Math.hypot(ux - px, uy - py);
+    if (d <= range && d < bestD) {
+      best = { x: ux, y: uy };
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+// angle turned toward want by at most step radians, the shortest way round, kept in (-pi, pi].
+function tugPxTurnToward(angle, want, step) {
+  if (!Number.isFinite(angle)) {
+    return want;
+  }
+  const full = 2 * Math.PI;
+  let d = (want - angle) % full;
+  if (d > Math.PI) {
+    d -= full;
+  } else if (d <= -Math.PI) {
+    d += full;
+  }
+  let next = Math.abs(d) <= step ? want : angle + Math.sign(d) * Math.max(0, step);
+  next %= full;
+  if (next > Math.PI) {
+    next -= full;
+  } else if (next <= -Math.PI) {
+    next += full;
+  }
+  return next;
+}
+
+// Each gate as a wall (TUG_PX_WALL, tugPxWallRect): the still part (merlons, body, seams, the health strip and the hp,
+// no selection ring: the gate cannot be selected) redraws only when hp, maxHp or y change. The gun on the gate line (towerLayer, above the mobs) is shown while
+// match.tug.gate.gun.enabled and the gate has hp; every frame it eases toward its target on dt (so it freezes on pause)
+// and, when the sim's gate.gunCooldown for that side rises (a shot; read only from tugState.match, since the snapshot
+// does not carry it; view player = tugState.mySide), snaps onto the target, kicks back on the animation clock and puffs
+// at the muzzle.
+function tugPxSyncGates(snap, dt, clock) {
+  const W = TUG_PX_WALL;
+  const C = W.gun;
+  const match = tugState.match || null;
+  const tug = match && match.tug ? match.tug : null;
+  const gunCfg = tug && tug.gate && tug.gate.gun ? tug.gate.gun : null;
+  const gunOn = !!(gunCfg && gunCfg.enabled);
+  const rangeRaw = gunCfg ? Number(gunCfg.range) : NaN;
+  const range = Number.isFinite(rangeRaw) && rangeRaw > 0 ? rangeRaw : C.restRange;
+  const band = !!(tug && tug.combat && tug.combat.laneBand === true);
+  const mySide = tugState.mySide === "ai" ? "ai" : "player";
+  const step = C.turn * (Number(dt) > 0 ? Number(dt) : 0);
   for (const side of TUG_PX_SIDES) {
-    const G = snap[side].gate;
+    const G = snap[side] ? snap[side].gate : null;
     if (!G) {
       continue;
     }
+    const rest = side === "player" ? -Math.PI / 2 : Math.PI / 2; // straight into the field
     let rec = tugPx.gates[side];
     if (!rec) {
-      rec = { g: new PIXI.Graphics(), text: tugPxText("", 11, packColourCss("ink"), packColourCss("paper"), 3), signature: "" };
+      const made = tugPxCreateGateGun();
+      rec = {
+        g: new PIXI.Graphics(),
+        text: tugPxText("", W.textSize, packColourCss("ink"), packColourCss("paper"), 3),
+        signature: "",
+        gun: made.gun,
+        barrel: made.barrel,
+        angle: rest,
+        lastCooldown: null,
+        fireT0: null
+      };
       tugPx.layers.gateGroup.addChild(rec.g, rec.text);
+      tugPx.layers.gateGuns.addChild(rec.gun);
       tugPx.gates[side] = rec;
     }
-    const hp = Math.max(0, Math.round(G.hp));
-    const ring = side === "player" && gateSelected;
-    const signature = `${G.hp}|${G.maxHp}|${G.y}|${ring ? 1 : 0}`;
-    if (signature === rec.signature) {
+    const gateY = Number(G.y);
+    if (!Number.isFinite(gateY)) {
+      rec.gun.visible = false;
       continue;
     }
-    rec.signature = signature;
-    const { x, width, height } = TUG_PX_GATE;
-    const y0 = G.y - height / 2;
-    const frac = G.maxHp > 0 ? clamp(G.hp / G.maxHp, 0, 1) : 0;
-    rec.g.clear();
-    rec.g.rect(x, y0, width, height).fill({ color: TUG_PX_WOOD });
-    if (frac > 0) {
-      rec.g.rect(x, y0, width * frac, height).fill({ color: TUG_PX_WOOD_LIGHT });
+    const hpRaw = Number(G.hp) || 0;
+    const maxHp = Number(G.maxHp) || 0;
+    const signature = `${G.hp}|${G.maxHp}|${G.y}`;
+    if (signature !== rec.signature) {
+      rec.signature = signature;
+      const R = tugPxWallRect(side, gateY);
+      const frac = maxHp > 0 ? clamp(hpRaw / maxHp, 0, 1) : 0;
+      const textY = tugPxDrawWall(rec.g, R, frac);
+      tugPxSetText(rec.text, String(Math.max(0, Math.round(hpRaw))));
+      rec.text.position.set(R.x + R.width / 2, textY);
     }
-    rec.g.rect(x, y0, width, height).stroke({ width: 2, color: packColourNumber("ink") });
-    if (ring) {
-      const r = TUG_PX_GATE_RING;
-      rec.g.roundRect(x - r, y0 - r, width + 2 * r, height + 2 * r, r).stroke({ width: 2, color: packColourNumber("accent") });
+
+    // A shot: the sim restarts its gate cooldown at gun.rate on a shot and otherwise only counts it down.
+    const simSide = side === "player" ? mySide : (mySide === "player" ? "ai" : "player");
+    const simGate = match && match[simSide] && match[simSide].gate ? match[simSide].gate : null;
+    const cd = simGate ? Number(simGate.gunCooldown) : NaN;
+    const shot = Number.isFinite(cd) && rec.lastCooldown !== null && cd > rec.lastCooldown + C.rise;
+    rec.lastCooldown = Number.isFinite(cd) ? cd : null;
+
+    const live = gunOn && hpRaw > 0;
+    rec.gun.visible = live;
+    if (!live) {
+      rec.angle = rest;
+      rec.fireT0 = null;
+      continue;
     }
-    tugPxSetText(rec.text, String(hp));
-    rec.text.position.set(x + width / 2, G.y);
+    const px = W.x + W.width / 2;
+    const target = tugPxGateGunTarget(snap[side === "player" ? "ai" : "player"], px, gateY, range, band);
+    const want = target ? Math.atan2(target.y - gateY, target.x - px) : rest;
+    rec.angle = shot && target ? want : tugPxTurnToward(rec.angle, want, step); // a shot leaves along the barrel
+    if (shot) {
+      rec.fireT0 = clock;
+      const mx = px + Math.cos(rec.angle) * C.barrelL;
+      const my = gateY + Math.sin(rec.angle) * C.barrelL;
+      juiceFrameFx("puff", mx, my, C.puffSeconds, { z: JUICE_Z_FX, fade: true, rotation: rec.angle });
+    }
+    let kick = 0;
+    if (rec.fireT0 !== null) {
+      const u = (clock - rec.fireT0) / C.recoilSeconds;
+      if (!(u >= 0 && u < 1)) {
+        rec.fireT0 = null;
+      } else {
+        kick = C.recoilPx * (1 - juiceEaseOut(u));
+      }
+    }
+    rec.gun.position.set(px, gateY);
+    rec.gun.rotation = rec.angle;
+    rec.barrel.position.set(-kick, 0);
   }
 }
 
@@ -557,7 +848,7 @@ function tugPxSyncMobs(snap, dt, clock) {
 }
 
 // -------------------------------------------------------------------------------------------------
-// Turrets (towerLayer): 18b's tower views, construction, rubble, bars, badges, blink, selection
+// Turrets (towerLayer): 18b's tower views, construction, rubble, bars, badges, the ready look, selection
 // -------------------------------------------------------------------------------------------------
 
 // A tower view standing on the slot's diamond exactly as a classic tower (juiceCreateTowerView -> juiceTowerBase);
@@ -618,9 +909,23 @@ function tugPxPoseTurret(rec, t, clock) {
       }
     }
   }
+  if (view.owner === "player" && t.ready === true && !t.building) {
+    // a level is waiting: the body hops now and then (TUG_PX_READY.hop), each slot a little later than the last
+    const H = TUG_PX_READY.hop;
+    const p = tugPxMod(clock - view.slot * H.slotOffset, H.period);
+    if (p < H.seconds) {
+      by -= H.px * Math.sin(Math.PI * (p / H.seconds));
+    }
+  }
   juiceSetTowerTexture(view, texture);
   view.body.position.y = view.fields.offset.y + by;
-  view.body.scale.set(1, sy);
+  let px = 1; // the feel layer's press pose, for my turret only (view.owner / view.slot: the slot's side and index)
+  if (view.owner === "player" && typeof tugFeelPose === "function") {
+    const p = tugFeelPose("slot:" + view.slot);
+    px = p.sx;
+    sy *= p.sy;
+  }
+  view.body.scale.set(px, sy);
   let pop = 1;
   if (rec.popT0 !== null) {
     const u = (clock - rec.popT0) / TUG_PX_POP_SECONDS;
@@ -660,11 +965,44 @@ function tugPxDrawRubble(rec, c, footY, seconds) {
   rec.rubbleText.visible = true;
 }
 
+// The ready badge (TUG_PX_READY.badge): a container whose origin is the bottom centre of a gold pill with an ink
+// outline and an ink up arrow centred in it. Drawn once; the colours are read here (a pack change rebuilds the scene).
+function tugPxCreateReadyBadge() {
+  const B = TUG_PX_READY.badge;
+  const A = B.arrow;
+  const ink = packColourNumber("ink");
+  const box = tugPxNoEvents(new PIXI.Container());
+  const g = tugPxNoEvents(new PIXI.Graphics());
+  const half = B.outline / 2;
+  g.roundRect(-B.width / 2 + half, -B.height + half, B.width - B.outline, B.height - B.outline, B.radius - half)
+    .fill({ color: packColourNumber("gold") });
+  g.roundRect(-B.width / 2 + half, -B.height + half, B.width - B.outline, B.height - B.outline, B.radius - half)
+    .stroke({ width: B.outline, color: ink });
+  const top = -B.height / 2 - (A.head + A.stem) / 2; // the whole arrow centred in the pill
+  g.poly([0, top, A.half, top + A.head, -A.half, top + A.head]).fill({ color: ink });
+  g.rect(-A.stemW / 2, top + A.head, A.stemW, A.stem).fill({ color: ink });
+  box.addChild(g);
+  box.visible = false;
+  return box;
+}
+
+// The selected turret's box: the round rect grown by `grow` px on every side, stroked ink (wider) and then the accent
+// colour on top (TUG_PX_SELECT).
+function tugPxDrawSelect(g, boxX, boxTop, boxW, boxH, grow, accent) {
+  const S = TUG_PX_SELECT;
+  const x = boxX - grow;
+  const y = boxTop - grow;
+  const w = boxW + 2 * grow;
+  const h = boxH + 2 * grow;
+  g.roundRect(x, y, w, h, S.radius).stroke({ width: S.width + 2 * S.edge, color: packColourNumber("ink") });
+  g.roundRect(x, y, w, h, S.radius).stroke({ width: S.width, color: accent });
+}
+
 function tugPxSyncTurrets(snap, clock) {
   const gold = packColourNumber("gold");
   const accent = packColourNumber("accent");
-  const blinkOn = Math.floor(clock / TUG_PX_BLINK_SECONDS) % 2 === 0;
-  const sel = tugState.selected || null; // null = the gate; else { side, slot }
+  const ink = packColourNumber("ink");
+  const sel = tugState.selected || null; // null = no turret selected; else { side, slot }
   for (const side of TUG_PX_SIDES) {
     const S = snap[side];
     for (let slot = 0; slot < TUG_PX_SLOTS; slot += 1) {
@@ -684,6 +1022,10 @@ function tugPxSyncTurrets(snap, clock) {
         rec.lastCooldown = null;
         rec.fireT0 = null;
         rec.popT0 = null;
+        rec.wasSel = false;
+        rec.selT0 = null;
+        rec.wasReady = null;
+        rec.readyT0 = null;
         if (!(S.slotStates && S.slotStates[slot] === "rubble")) {
           // empty (or removed, which leaves no rubble): the view goes
           if (rec.view) {
@@ -740,21 +1082,44 @@ function tugPxSyncTurrets(snap, clock) {
       const boxTop = topY + 4;
       const boxH = footY + 1 - boxTop;
 
+      // The selection box pops in on the frame a turret becomes the selection: it starts popGrow px larger on every
+      // side and eases to size (a turret that is already selected when first seen pops too).
+      if (selected && !rec.wasSel) {
+        rec.selT0 = clock;
+      }
+      rec.wasSel = selected;
+      let grow = 0;
+      if (rec.selT0 !== null) {
+        const u = (clock - rec.selT0) / TUG_PX_SELECT.popSeconds;
+        if (u >= 0 && u < 1) {
+          grow = TUG_PX_SELECT.popGrow * (1 - juiceEaseOut(u));
+        } else {
+          rec.selT0 = null;
+        }
+      }
+      // A level turns ready: on my side that starts the burst. A first sight (wasReady null) never bursts.
+      const ready = !building && t.ready === true;
+      if (side === "player" && rec.wasReady === false && ready) {
+        rec.readyT0 = clock;
+      }
+      rec.wasReady = ready;
+
       if (building) {
-        // the sprite fades in (tugPxPoseTurret); an accent build bar at its foot; the selection ring as on a finished one
+        // the sprite fades in (tugPxPoseTurret); an accent build bar at its foot; the selection box as on a finished one
         tugPxBar(g, barX, hpY, building.progress, accent);
         if (selected) {
-          g.roundRect(boxX, boxTop, boxW, boxH, 6).stroke({ width: 3, color: 0xffffff });
+          tugPxDrawSelect(g, boxX, boxTop, boxW, boxH, grow, accent);
         }
         continue;
       }
 
-      // A finished turret: hp and XP bars under the foot, the ready blink, the selection, the badges.
+      // A finished turret: hp and XP bars under the foot, then (in this drawing order) the selection box, the ready
+      // ring and the ready burst, and the badges.
       const xpY = hpY + TUG_PX_BAR_H + 2;
       tugPxBar(g, barX, hpY, t.maxHp > 0 ? t.hp / t.maxHp : 0, packColourNumber("red"));
       tugPxBar(g, barX, xpY, t.xpFrac, gold);
       if (selected) {
-        g.roundRect(boxX, boxTop, boxW, boxH, 6).stroke({ width: 3, color: 0xffffff });
+        tugPxDrawSelect(g, boxX, boxTop, boxW, boxH, grow, accent);
       }
       const label = Array.isArray(t.badges) ? t.badges.join(" ") : "";
       if (label) {
@@ -762,10 +1127,32 @@ function tugPxSyncTurrets(snap, clock) {
         rec.badge.position.set(c.x, side === "player" ? topY - 9 : xpY + TUG_PX_BAR_H + 7);
         rec.badge.visible = true;
       }
-      if (t.ready && blinkOn) {
-        g.roundRect(boxX - 3, boxTop - 3, boxW + 6, boxH + 6, 8).stroke({ width: 3, color: gold });
-        rec.bang.position.set(c.x, side === "player" && label ? topY - 15 : topY - 2);
+      if (t.ready) {
+        // a level is ready: a gold ring with an ink edge that breathes, and the arrow badge bobbing above the turret
+        const R = TUG_PX_READY;
+        const b = R.ring.breathe * (0.5 + 0.5 * Math.sin((2 * Math.PI * clock) / R.ring.period));
+        const o = R.ring.out + b;
+        g.roundRect(boxX - o, boxTop - o, boxW + 2 * o, boxH + 2 * o, R.ring.radius)
+          .stroke({ width: R.ring.width + 2 * R.ring.edge, color: ink });
+        g.roundRect(boxX - o, boxTop - o, boxW + 2 * o, boxH + 2 * o, R.ring.radius)
+          .stroke({ width: R.ring.width, color: gold });
+        const baseY = side === "player" && label ? topY - 15 : topY - 2;
+        const bob = R.badge.bob * (0.5 + 0.5 * Math.sin((2 * Math.PI * clock) / R.badge.bobPeriod));
+        rec.bang.position.set(c.x, baseY - bob);
         rec.bang.visible = true;
+      }
+      if (rec.readyT0 !== null) {
+        // the burst: a gold ring with an ink edge flies out from the turret's middle and fades as it goes
+        const B = TUG_PX_READY.burst;
+        const u = (clock - rec.readyT0) / B.seconds;
+        if (u >= 0 && u < 1) {
+          const r = B.r0 + (B.r1 - B.r0) * juiceEaseOut(u);
+          const cy = (boxTop + footY) / 2;
+          g.circle(c.x, cy, r).stroke({ width: (B.width + 2 * B.edge) * (1 - u), color: ink, alpha: 1 - u });
+          g.circle(c.x, cy, r).stroke({ width: B.width * (1 - u), color: gold, alpha: 1 - u });
+        } else {
+          rec.readyT0 = null;
+        }
       }
     }
   }
@@ -847,6 +1234,13 @@ function tugPxSyncBursts(snap) {
 // "+N" where a mob the player killed died, rising 22 px over the hit's 0.6 s. The snapshot copies match.hits every
 // frame, so a hit is followed by its own age, not by object identity.
 function tugPxSyncFloaters(snap) {
+  if (tugState.ending) {
+    // the gate-fall hold: the sim has stopped, so the hits no longer age and would hang on screen
+    for (const node of tugPx.floaters) {
+      node.visible = false;
+    }
+    return;
+  }
   const hits = (snap.hits || []).filter((h) => h.kind === "gold" && h.side === "player" && h.amount > 0);
   for (let i = 0; i < hits.length; i += 1) {
     const h = hits[i];
@@ -973,11 +1367,11 @@ function tugPxShimmerTexture() {
 
 // The dock, back to front in tug's dock container: the wood, the title line (two head texts in paper: `title`, centred
 // in units mode or left-anchored in tower mode, and `titleRight`, right-anchored), the tabs group (units mode), the
-// frames group (tower mode), then the mob cards' group (both modes).
+// frames group (tower mode: the four frames and the Back button), then the mob cards' group (both modes).
 function tugPxBuildDock(layer) {
   const D = {
     wood: null, title: null, titleRight: null, mode: null,
-    tabsGroup: null, tabs: [], framesGroup: null, frames: [], mobsGroup: null, mobs: []
+    tabsGroup: null, tabs: [], framesGroup: null, frames: [], back: null, mobsGroup: null, mobs: []
   };
   const wood = tugPxBuildWood();
   D.wood = wood;
@@ -1007,6 +1401,7 @@ function tugPxBuildDock(layer) {
   TUG_PX_FRAME.xs.forEach((cx, i) => {
     D.frames.push(tugPxBuildFrame(D.framesGroup, cx, i));
   });
+  D.back = tugPxBuildBack(D.framesGroup);
   layer.addChild(D.framesGroup);
 
   D.mobsGroup = new PIXI.Container();
@@ -1044,6 +1439,10 @@ function tugPxBuildTab(group, x, i) {
   const ink = packColourCss("ink");
   const box = new PIXI.Container();
   box.visible = false;
+  const poseX = x + B.width / 2;
+  const poseY = B.y + B.height / 2;
+  box.pivot.set(poseX, poseY); // the feel pose scales and tilts the tab about its centre; children keep absolute coordinates
+  box.position.set(poseX, poseY);
   const tile = tugPxTile("card", x, B.y, B.width, B.height);
   const spriteBox = tugPxNoEvents(new PIXI.Container());
   const name = tugPxNoEvents(jonText("", { font: "head", size: B.nameSize, fill: ink }));
@@ -1058,7 +1457,7 @@ function tugPxBuildTab(group, x, i) {
   box.addChild(tile, spriteBox, name, line, pill);
   const rec = {
     box, tile, spriteBox, sprite: null, colourId: null, name, line, pill, pillG, pillText, pillKey: "",
-    hit: null, x, index: i, slot: i, on: null, active: null, textX: null, muted: null
+    hit: null, x, poseX, poseY, index: i, slot: i, on: null, active: null, textX: null, muted: null
   };
   rec.hit = addPixiCardHitArea(box, x + B.width / 2, B.y + B.height / 2, B.width, B.height, () => {
     tugTabTap(rec.slot);
@@ -1068,8 +1467,9 @@ function tugPxBuildTab(group, x, i) {
   return rec;
 }
 
-// The "! ready" pill: accent fill, ink border inside its edge, its word centred; its right edge pill.right in from the
-// tab's. Redrawn only when the word's measured width changes.
+// The "! ready" pill: gold fill, ink border inside its edge, its word centred; its right edge pill.right in from the
+// tab's. The container is pivoted on the pill's centre so it can pulse about itself (tugPxSyncTab, TUG_PX_READY.pill).
+// Redrawn only when the word's measured width changes.
 function tugPxDrawPill(rec) {
   const B = TUG_PX_TAB;
   const P = B.pill;
@@ -1085,14 +1485,16 @@ function tugPxDrawPill(rec) {
   rec.pillG.clear();
   rec.pillG
     .roundRect(x + half, y + half, w - P.border, P.height - P.border, P.radius - half)
-    .fill({ color: packColourNumber("accent") })
+    .fill({ color: packColourNumber("gold") })
     .stroke({ width: P.border, color: packColourNumber("ink") });
   rec.pillText.position.set(x + w / 2, P.cy);
+  rec.pill.pivot.set(x + w / 2, P.cy);
+  rec.pill.position.set(x + w / 2, P.cy);
 }
 
 // One tab from its model (null: hidden, not tappable). A built or building tab shows its turret's sprite (faded while
 // building); empty and rubble show none, centre the name and line in the tab, and mute the name too.
-function tugPxSyncTab(rec, t) {
+function tugPxSyncTab(rec, t, clock) {
   const B = TUG_PX_TAB;
   const on = !!t;
   if (on !== rec.on) {
@@ -1153,6 +1555,9 @@ function tugPxSyncTab(rec, t) {
   }
   if (ready) {
     tugPxDrawPill(rec);
+    const Q = TUG_PX_READY.pill;
+    const now = Number.isFinite(clock) ? clock : 0;
+    rec.pill.scale.set(1 + Q.scale * (0.5 + 0.5 * Math.sin((2 * Math.PI * now) / Q.period)));
   }
 }
 
@@ -1166,6 +1571,8 @@ function tugPxBuildFrame(group, cx, i) {
   const ink = packColourCss("ink");
   const box = new PIXI.Container();
   box.visible = false;
+  box.pivot.set(cx, cy); // the feel pose scales and tilts the frame about its centre; children keep absolute coordinates
+  box.position.set(cx, cy);
   const tile = tugPxTile("card", cx - F.width / 2, cy - F.height / 2, F.width, F.height);
 
   const bw = F.width - 2 * S.inset;
@@ -1194,7 +1601,10 @@ function tugPxBuildFrame(group, cx, i) {
   });
   hit.eventMode = "none";
   group.addChild(box);
-  return { box, tile, band, bandMask, word, pips, row, hint, hit, cx, index: i, on: null, lit: null, dim: null, layoutKey: "", rowKey: "" };
+  return {
+    box, tile, band, bandMask, word, pips, row, hint, hit, cx, poseX: cx, poseY: cy, index: i, on: null, lit: null, dim: null,
+    layoutKey: "", rowKey: "", wordFit: "", hintFit: "", rowFit: ""
+  };
 }
 
 // A frame's rank row, on cy + (lit ? litRowDy : rowDy). A trait: cap pips (earned ink; the next one accent while lit;
@@ -1211,6 +1621,14 @@ function tugPxSyncRow(fr, f, lit, dim) {
     text = tugPxStr(f.sub);
   }
   tugPxSetText(fr.row, text);
+  if (text !== fr.rowFit) {
+    fr.rowFit = text;
+    if (kind === "heal") {
+      tugPxFitWidth(fr.row, F.width - 2 * F.textPad); // Heal's sub is a free word: scaled down to fit the frame
+    } else {
+      fr.row.scale.set(1);
+    }
+  }
   const shown = text !== "";
   if (fr.row.visible !== shown) {
     fr.row.visible = shown;
@@ -1231,15 +1649,18 @@ function tugPxSyncRow(fr, f, lit, dim) {
   }
   const cap = Math.max(0, tugPxInt(f.cap));
   const rank = Math.max(0, tugPxInt(f.rank));
-  const pipsW = cap > 0 ? (cap - 1) * F.pipPitch + F.pipD : 0;
   const gap = cap > 0 ? F.rowGap : 0;
+  // the pips tighten (never below touching, pipD apart) so a long row stays within width - 2 * rowPad
+  const maxRow = F.width - 2 * F.rowPad;
+  const pitch = cap > 1 ? Math.max(F.pipD, Math.min(F.pipPitch, (maxRow - textW - gap - F.pipD) / (cap - 1))) : F.pipPitch;
+  const pipsW = cap > 0 ? (cap - 1) * pitch + F.pipD : 0;
   const x0 = fr.cx - (pipsW + gap + textW) / 2;
   const ink = packColourNumber("ink");
   const accent = packColourNumber("accent");
   const ring = packColourNumber(dim ? "muted" : "ink");
   const r = (F.pipD - F.pipRing) / 2; // the ring's centre line, so the pip measures pipD across its outer edge
   for (let i = 0; i < cap; i += 1) {
-    g.circle(x0 + F.pipD / 2 + i * F.pipPitch, y, r);
+    g.circle(x0 + F.pipD / 2 + i * pitch, y, r);
     if (i < rank) {
       g.fill({ color: ink });
     } else if (lit && i === rank) {
@@ -1249,6 +1670,38 @@ function tugPxSyncRow(fr, f, lit, dim) {
   }
   fr.row.anchor.set(0, 0.5);
   fr.row.position.set(x0 + pipsW + gap, y);
+}
+
+// The dock's Back button (TUG_PX_BACK), in the frames group: a box pivoted on the button's centre (so the feel layer's
+// "back" pose scales and tilts it about it), holding the card tile, an ink chevron pointing left, the word "Back" and a
+// tap-only hit area calling tugBackTap(). Hidden, and the hit area off, until tugPxSyncDock shows it.
+function tugPxBuildBack(group) {
+  const B = TUG_PX_BACK;
+  const cx = B.x + B.width / 2;
+  const cy = B.y + B.height / 2;
+  const ink = packColourNumber("ink");
+  const box = new PIXI.Container();
+  box.visible = false;
+  box.pivot.set(cx, cy);
+  box.position.set(cx, cy);
+  const tile = tugPxTile("card", B.x, B.y, B.width, B.height);
+  const arrow = tugPxNoEvents(new PIXI.Graphics());
+  arrow
+    .moveTo(cx + B.arrowHalfW, B.arrowCy - B.arrowHalfH)
+    .lineTo(cx - B.arrowHalfW, B.arrowCy)
+    .lineTo(cx + B.arrowHalfW, B.arrowCy + B.arrowHalfH)
+    .stroke({ width: B.arrowStroke, color: ink, cap: "round", join: "round" });
+  const label = tugPxNoEvents(jonText(B.text, { font: "head", size: B.textSize, fill: packColourCss("ink") }));
+  label.anchor.set(0.5, 0.5);
+  label.position.set(cx, B.textCy);
+  tugPxFitWidth(label, B.width - 2 * B.textPad);
+  box.addChild(tile, arrow, label);
+  const hit = addPixiCardHitArea(box, cx, cy, B.width, B.height, () => {
+    tugBackTap();
+  });
+  hit.eventMode = "none";
+  group.addChild(box);
+  return { box, hit, poseX: cx, poseY: cy, on: null };
 }
 
 // The light sweeping a lit frame (TUG_PX_SHIMMER), on the animation clock so it freezes with pause. Hidden while the
@@ -1301,7 +1754,12 @@ function tugPxSyncFrame(fr, f, clock) {
     fr.dim = dim;
     fr.word.style.fill = packColourCss(dim ? "muted" : "ink");
   }
-  tugPxSetText(fr.word, tugPxStr(f.name));
+  const wordText = tugPxStr(f.name);
+  tugPxSetText(fr.word, wordText);
+  if (wordText !== fr.wordFit) {
+    fr.wordFit = wordText;
+    tugPxFitWidth(fr.word, F.width - 2 * F.textPad); // only text that would overflow shrinks
+  }
   const hasRow = f.kind === "trait" || f.kind === "heal";
   const layoutKey = `${lit ? 1 : 0}|${hasRow ? 1 : 0}`;
   if (layoutKey !== fr.layoutKey) {
@@ -1311,11 +1769,32 @@ function tugPxSyncFrame(fr, f, clock) {
   }
   const hint = lit ? tugPxStr(f.hint) : "";
   tugPxSetText(fr.hint, hint);
+  if (hint !== fr.hintFit) {
+    fr.hintFit = hint;
+    tugPxFitWidth(fr.hint, F.width - 2 * F.textPad);
+  }
   if (fr.hint.visible !== (hint !== "")) {
     fr.hint.visible = hint !== "";
   }
   tugPxSyncRow(fr, f, lit, dim);
   tugPxSyncShimmer(fr, lit, clock);
+}
+
+// The feel layer's pose for a dock element (tugFeelPose(key): { sx, sy, dx, rot }): scale, a sideways offset from the
+// element's centre, and a tilt about it (the box is pivoted there). The fields are read at once, as the contract asks.
+// Without tug-feel.js the box stays as built (scale 1, at its centre, no rotation).
+function tugPxApplyPose(box, key, x, y) {
+  if (typeof tugFeelPose !== "function") {
+    return;
+  }
+  const p = tugFeelPose(key);
+  const sx = p.sx;
+  const sy = p.sy;
+  const dx = p.dx;
+  const rot = p.rot;
+  box.scale.set(sx, sy);
+  box.position.set(x + dx, y);
+  box.rotation = rot;
 }
 
 // Draws tugState.dock, model v4 (missing: an empty, centred title, no tabs, no frames). Units mode: the centred title
@@ -1335,7 +1814,8 @@ function tugPxSyncDock(dock, clock) {
     D.tabsGroup.visible = showTabs;
   }
   D.tabs.forEach((rec, i) => {
-    tugPxSyncTab(rec, showTabs ? dock.tabs[i] || null : null);
+    tugPxSyncTab(rec, showTabs ? dock.tabs[i] || null : null, clock);
+    tugPxApplyPose(rec.box, "tab:" + rec.slot, rec.poseX, rec.poseY);
   });
 
   const showFrames = !!dock && mode === "tower" && Array.isArray(dock.frames);
@@ -1344,7 +1824,15 @@ function tugPxSyncDock(dock, clock) {
   }
   D.frames.forEach((fr, i) => {
     tugPxSyncFrame(fr, showFrames ? dock.frames[i] || null : null, clock);
+    tugPxApplyPose(fr.box, "frame:" + fr.index, fr.poseX, fr.poseY);
   });
+  const back = D.back;
+  if (back.on !== showFrames) {
+    back.on = showFrames;
+    back.box.visible = showFrames;
+    back.hit.eventMode = showFrames ? "static" : "none";
+  }
+  tugPxApplyPose(back.box, "back", back.poseX, back.poseY);
 
   const mobs = dock && Array.isArray(dock.mobs) ? dock.mobs : null;
   D.mobs.forEach((card, i) => {
@@ -1353,6 +1841,7 @@ function tugPxSyncDock(dock, clock) {
       m = mobs.find((item) => item && item.id === card.id) || null;
     }
     tugPxSyncMob(card, m, !!dock);
+    tugPxApplyPose(card.box, "mob:" + card.id, card.poseX, card.poseY);
   });
 }
 
@@ -1380,6 +1869,8 @@ function tugPxBuildMob(group, id, i) {
   const cx = left + M.width / 2;
   const cy = M.y + M.height / 2;
   const box = new PIXI.Container();
+  box.pivot.set(cx, cy); // the feel pose scales and tilts the card about its centre; children keep absolute coordinates
+  box.position.set(cx, cy);
   const tile = tugPxTile("card", left, M.y, M.width, M.height);
   box.addChild(tile);
   const cfg = (attackerSpriteConfig && attackerSpriteConfig[id]) || {};
@@ -1408,7 +1899,7 @@ function tugPxBuildMob(group, id, i) {
   pill.visible = false;
   box.addChild(role, flash, coin, cost, pill);
   const rec = {
-    id, box, tile, sprite, coin, cost, role, flash, pill, pillG, pillText, pillKey: "", hit: null, left,
+    id, box, tile, sprite, coin, cost, role, flash, pill, pillG, pillText, pillKey: "", hit: null, left, poseX: cx, poseY: cy,
     poor: null, blocked: null, count: null, active: null, flashTimeouts: null
   };
   rec.hit = addPixiCardHitArea(box, cx, cy, M.width, M.height, () => {
@@ -1697,12 +2188,17 @@ function tugPxSyncHud(hud) {
       s = 1 + HUD_POP_SCALE * (1 - hudEaseOutElastic(p));
     }
   }
-  if (H.gold.scale.x !== s) {
-    H.gold.scale.set(s);
+  const bump = typeof tugFeelGoldScale === "function" ? tugFeelGoldScale() : 1; // the feel layer's coin-landing bump
+  const total = s * bump;
+  if (H.gold.scale.x !== total) {
+    H.gold.scale.set(total);
   }
-  // the pair (coin, gap, number) centred on the chip, from the number's unscaled width (the pop leaves it in place)
+  if (H.goldCoin.scale.x !== bump) {
+    H.goldCoin.scale.set(bump);
+  }
+  // the pair (coin, gap, number) centred on the chip, from the number's unscaled width (the pop and the bump leave it in place)
   const G = TUG_PX_GOLD;
-  const goldW = s > 0 ? Math.abs(H.gold.width / s) : 0;
+  const goldW = total > 0 ? Math.abs(H.gold.width / total) : 0;
   if (goldW !== H.goldW) {
     H.goldW = goldW;
     const left = G.cx - (G.coinD + G.gap + goldW) / 2;
@@ -1715,6 +2211,12 @@ function tugPxSyncHud(hud) {
   const holdFill = packColourCss(hold > 0 ? "ink" : "muted");
   if (H.hold.style.fill !== holdFill) {
     H.hold.style.fill = holdFill;
+  }
+  if (typeof tugFeelHoldScale === "function") {
+    const holdScale = tugFeelHoldScale();
+    if (H.hold.scale.x !== holdScale) {
+      H.hold.scale.set(holdScale);
+    }
   }
 
   const dock = tugState.dock;
@@ -1753,18 +2255,29 @@ function updatePixiTug() {
   juiceClock = clock; // 18b's effects start at juiceClock
 
   tugPxSyncMarks(snap);
-  tugPxSyncGates(snap);
+  tugPxPoseMarks();
+  tugPxSyncGates(snap, dt, clock);
   tugPxSyncMobs(snap, dt, clock);
   tugPxSyncTurrets(snap, clock);
   tugPxSyncShots(snap);
   tugPxSyncBursts(snap);
   tugPxSyncFloaters(snap);
+  if (typeof tugFeelFrame === "function") {
+    tugFeelFrame(snap);
+  }
+  if (typeof tugNudgeFrame === "function") {
+    tugNudgeFrame(snap); // tug-nudge.js, optional
+  }
   tugPxSyncDock(tugState.dock || null, clock);
   juiceTickEffects(clock);
 
   tugUpdateHud();
   tugPxSyncHud(tugState.hud || null);
   tugUpdateCardStates();
+  if (typeof tugFeelShakeOffset === "function") {
+    const o = tugFeelShakeOffset(); // the shake: the whole Pixi picture moves; teardown puts the stage back to 0, 0
+    pixiState.app.stage.position.set(o.x, o.y);
+  }
 }
 
 function tugPixiDestroy() {

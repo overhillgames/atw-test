@@ -200,6 +200,13 @@ function loadOptions() {
     if (!MUSIC_PACK_OPTIONS.some((option) => option.id === gameOptions.musicPack)) {
       gameOptions.musicPack = DEFAULT_OPTIONS.musicPack;
     }
+    // a save from before the sliders' meaning changed (2026-11-09) carried 40 / 85 or the player's own old numbers:
+    // both go back to 50 once; the next save writes the new scale's mark
+    if (parsed.volumeScale !== VOLUME_SCALE_VERSION) {
+      gameOptions.musicVolume = DEFAULT_OPTIONS.musicVolume;
+      gameOptions.sfxVolume = DEFAULT_OPTIONS.sfxVolume;
+    }
+    gameOptions.volumeScale = VOLUME_SCALE_VERSION;
     gameOptions.musicVolume = clamp(Number(gameOptions.musicVolume), 0, 100);
     gameOptions.sfxVolume = clamp(Number(gameOptions.sfxVolume), 0, 100);
     delete gameOptions.view3d;

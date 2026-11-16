@@ -42,9 +42,11 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="theme/jon-chrome.css" />
   <link rel="stylesheet" href="theme/jon-screens.css" />
+  <link rel="stylesheet" href="theme/jon-howto.css" />
   <link rel="stylesheet" href="theme/jon-menu.css" />
   <link rel="stylesheet" href="theme/jon-dialogs.css" />
   <link rel="stylesheet" href="theme/jon-battle.css" />
+  <link rel="stylesheet" href="theme/jon-feel.css" />
 </head>
 <body>
   <section class="loading-animatic" id="loading-animatic" aria-label="Loading sequence">
@@ -86,6 +88,7 @@
           <button id="open-music-options-btn" class="secondary" type="button">Music</button>
           <button id="open-art-options-btn" class="secondary" type="button">Art</button>
           <button id="menu-back-btn" class="secondary menu-choice" type="button">Back</button>
+          <button id="open-how-to-play-btn" class="secondary menu-choice" type="button">How to Play</button>
         </div>
       </div>
     </section>
@@ -142,12 +145,12 @@
             <label class="volume-control" for="music-volume-slider">
               <span>Music</span>
               <input id="music-volume-slider" type="range" min="0" max="100" step="1" />
-              <output id="music-volume-value" for="music-volume-slider">40%</output>
+              <output id="music-volume-value" for="music-volume-slider">50%</output>
             </label>
             <label class="volume-control" for="sfx-volume-slider">
               <span>Sound effects</span>
               <input id="sfx-volume-slider" type="range" min="0" max="100" step="1" />
-              <output id="sfx-volume-value" for="sfx-volume-slider">85%</output>
+              <output id="sfx-volume-value" for="sfx-volume-slider">50%</output>
             </label>
           </div>
         </section>
@@ -233,6 +236,19 @@
         </section>
       </div>
       <div class="jon-backbar"><button id="records-back-btn" class="secondary" type="button">Back</button></div>
+    </section>
+
+    <section class="screen records-screen how-to-play-screen hidden" id="how-to-play-screen" aria-label="How to Play">
+      <header class="jon-topbar"><h1>How to Play</h1></header>
+      <div class="jon-content">
+        <div class="howto-pages" id="howto-pages"></div>
+        <div class="howto-pager">
+          <button id="howto-prev-btn" class="secondary" type="button">Prev</button>
+          <div class="howto-dots" id="howto-dots"></div>
+          <button id="howto-next-btn" type="button">Next</button>
+        </div>
+      </div>
+      <div class="jon-backbar"><button id="how-to-play-back-btn" class="secondary" type="button">Back</button></div>
     </section>
 
     <section class="screen game-screen hidden" id="game-screen" aria-label="Game screen">
@@ -388,6 +404,8 @@
   <script src="game/07-options.js"></script>
   <script src="game/08-gauntlet.js"></script>
   <script src="game/09-menu.js"></script>
+  <script src="game/09a-menu-feel.js"></script>
+  <script src="game/09b-how-to-play.js"></script>
   <script src="game/10-match.js"></script>
   <script src="game/11-cards.js"></script>
   <script src="game/12-rounds.js"></script>
@@ -404,6 +422,9 @@
   <script src="game/tug/sim.js"></script>
   <script src="game/tug/bot.js"></script>
   <script src="game/tug/tug-pixi.js"></script>
+  <script src="game/tug/tug-sfx.js"></script>
+  <script src="game/tug/tug-feel.js"></script>
+  <script src="game/tug/tug-nudge.js"></script>
   <script src="game/tug/tug-mode.js"></script>
   <script src="game/tug/tug-net.js"></script>
   <script src="game/tug/tug-log.js"></script>

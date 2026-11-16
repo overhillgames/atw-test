@@ -212,6 +212,7 @@ function refreshGauntletUI() {
     gauntletStartBtnEl.textContent = `Engage \u00b7 Stage ${stageIndex + 1}`;
   }
   requestAnimationFrame(() => focusGauntletViewport(stageIndex));
+  if (typeof menuFeelGauntletRefreshed === "function") { menuFeelGauntletRefreshed(); }
 }
 
 function advanceGauntletAfterVictory(stageIndex) {

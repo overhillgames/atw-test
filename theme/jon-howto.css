@@ -1,0 +1,266 @@
+/* ============================================================
+   JON THEME: How to Play
+   The How to Play screen's own layout (plan .plans/ltw-how-to-play.md step 1). The section carries the
+   records screen's class as well (index.html), so the shell, the wood top bar, the Back area, the
+   panel frame, the panel title, the buttons, the head font and the entrance motion all come from
+   jon-chrome.css, jon-screens.css and jon-feel.css unchanged; this file only adds what is new:
+   the panels area, the art rows, the lines, the unit rows and the pager row (Prev, dots, Next).
+   www/game/09b-how-to-play.js builds the panels each time the screen opens and shows one at a time.
+   Loaded right after jon-screens.css. Every rule is scoped to .how-to-play-screen. No runtime
+   filter, no transform on hover; the one motion is the shown panel rising in (jon-feel.css's
+   jon-panel-in keyframes, at its --feel-page-ms).
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   The column: the panels area takes the height the pager leaves, so the panel frame is the same
+   size on every page and the pager stays put under it. Taller content scrolls inside .jon-content
+   (jon-screens.css). The panels area pans vertically only, so a sideways swipe reaches the script.
+   ------------------------------------------------------------ */
+
+.how-to-play-screen .jon-content > .howto-pages {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.how-to-play-screen .howto-pages > .howto-page {
+  flex: 1 0 auto;
+  min-width: 0;
+  margin: 0;
+  animation: jon-panel-in var(--feel-page-ms, 240ms) var(--jon-ease) backwards;
+}
+
+/* ------------------------------------------------------------
+   Art rows: frame 0 of a creep sheet (09b sets the image, the sheet's size and the frame's aspect
+   inline), the turret stills, the drawn coins
+   ------------------------------------------------------------ */
+
+.how-to-play-screen .howto-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  margin: 12px 0 0;
+}
+
+.how-to-play-screen .howto-creep {
+  display: block;
+  flex: none;
+  height: 48px;
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+  background-position: left center;
+}
+
+.how-to-play-screen .howto-art-goal .howto-creep {
+  height: 72px;
+}
+
+/* (0,3,0) outranks jon-screens.css's head font on every span of the screen */
+.screen.how-to-play-screen .howto-vs {
+  align-self: center;
+  color: var(--jon-ink);
+  font-family: var(--jon-font-title);
+  font-size: 26px;
+  line-height: 1;
+}
+
+.how-to-play-screen .howto-art-coins {
+  align-items: center;
+  gap: 6px;
+}
+
+.how-to-play-screen .howto-coin {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--jon-ink);
+  border-radius: 50%;
+  background: var(--jon-gold);
+}
+
+.how-to-play-screen .howto-art-towers {
+  gap: 6px;
+}
+
+.how-to-play-screen .howto-tower {
+  display: block;
+  flex: 0 1 auto;
+  width: auto;
+  height: 60px;
+  max-width: 19%;
+  object-fit: contain;
+}
+
+/* ------------------------------------------------------------
+   Lines: head 18 / 22 in ink, 8 px apart, no bullets
+   ------------------------------------------------------------ */
+
+.how-to-play-screen .howto-lines {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.how-to-play-screen .howto-lines > li {
+  margin: 0;
+  color: var(--jon-ink);
+  font-family: var(--jon-font-head);
+  font-size: 18px;
+  line-height: 22px;
+}
+
+/* ------------------------------------------------------------
+   Units: one row per unit, the sprite in a 64 px cell, then the name and its cost on one line and
+   what it does under them (a little smaller, so the tallest page fits a 420 x 760 screen)
+   ------------------------------------------------------------ */
+
+.how-to-play-screen .howto-units {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+
+.how-to-play-screen .howto-unit {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.how-to-play-screen .howto-unit-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+}
+
+.how-to-play-screen .howto-unit-art > .howto-creep {
+  height: 40px;
+}
+
+.how-to-play-screen .howto-unit-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  text-align: left;
+}
+
+.how-to-play-screen .howto-unit-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.how-to-play-screen .howto-unit-name {
+  color: var(--jon-ink);
+  font-size: 19px;
+  line-height: 20px;
+}
+
+.how-to-play-screen .howto-unit-cost {
+  color: var(--jon-muted);
+  font-size: 16px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.how-to-play-screen .howto-unit-line {
+  color: var(--jon-ink);
+  font-size: 15px;
+  line-height: 18px;
+}
+
+/* ------------------------------------------------------------
+   Pager: Prev (paper) at the left, the dots in the middle, Next (blue) at the right, under the
+   panel. Prev and Next are layout-bordered at 4 px with the 20 px drawing kept, like the Back area's
+   Back. (0,3,1) outranks jon-chrome.css's button rule (0,2,1).
+   ------------------------------------------------------------ */
+
+.how-to-play-screen .howto-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.screen.how-to-play-screen .howto-pager > button {
+  box-sizing: border-box;
+  flex: none;
+  width: 104px;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  border-width: 4px;
+  font-size: 20px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* at an end of the pages the button is invisible but keeps its width, so the dots do not shift */
+.screen.how-to-play-screen .howto-pager > button.howto-gone {
+  visibility: hidden;
+}
+
+.how-to-play-screen .howto-dots {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* a dot is a 28 px tap target drawing a 14 px ink ring; the current page's is filled with ink. (0,4,0)
+   outranks jon-chrome.css's button rule, so the paper or blue button drawing is switched off */
+.screen.how-to-play-screen .howto-dots > .howto-dot {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-image: none;
+  border-radius: 50%;
+  background: none;
+}
+
+.screen.how-to-play-screen .howto-dots > .howto-dot::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--jon-ink);
+  border-radius: 50%;
+  background: var(--jon-paper);
+}
+
+.screen.how-to-play-screen .howto-dots > .howto-dot.is-current::before {
+  background: var(--jon-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how-to-play-screen .howto-pages > .howto-page {
+    animation: none;
+  }
+}

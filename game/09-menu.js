@@ -53,7 +53,7 @@ function setSfxVolume(volume) {
   gameOptions.sfxVolume = clamp(Number(volume), 0, 100);
   updateSfxVolume();
   if (gauntletVictoryAudioEl) {
-    gauntletVictoryAudioEl.volume = getVolumeScale(gameOptions.sfxVolume);
+    gauntletVictoryAudioEl.volume = getSfxElementLevel();
   }
   saveOptions();
   refreshMusicOptionsUI();
@@ -142,6 +142,7 @@ function setScreen(screen) {
   musicOptionsScreenEl.classList.toggle("hidden", screen !== "musicOptions");
   artOptionsScreenEl.classList.toggle("hidden", screen !== "artOptions");
   recordsScreenEl.classList.toggle("hidden", screen !== "records");
+  if (typeof howToPlayScreenSync === "function") { howToPlayScreenSync(screen); } // 09b-how-to-play.js: the "howToPlay" screen
   gameScreenEl.classList.toggle("hidden", screen !== "game");
   refreshMenuUI();
   refreshOptionsUI();
@@ -162,6 +163,7 @@ function setScreen(screen) {
     });
   }
   syncMusicPlaybackForScreen();
+  if (typeof menuFeelScreenChanged === "function") { menuFeelScreenChanged(previousScreen, screen); }
 }
 
 function dismissLoadingAnimatic() {
@@ -233,7 +235,7 @@ function tryPlayLoadingAnimaticWithSound() {
     return;
   }
   loadingAnimaticVideoEl.muted = loadingAnimaticMutedFallback;
-  loadingAnimaticVideoEl.volume = getVolumeScale(gameOptions.sfxVolume);
+  loadingAnimaticVideoEl.volume = getSfxElementLevel();
   const playPromise = loadingAnimaticVideoEl.play();
   if (!playPromise || typeof playPromise.catch !== "function") {
     return;
@@ -262,7 +264,7 @@ function initLoadingAnimatic() {
     dismissLoadingAnimatic();
     return;
   }
-  loadingAnimaticVideoEl.volume = getVolumeScale(gameOptions.sfxVolume);
+  loadingAnimaticVideoEl.volume = getSfxElementLevel();
   loadingAnimaticVideoEl.addEventListener("loadedmetadata", syncLoadingAnimaticAspect);
   loadingAnimaticVideoEl.addEventListener("timeupdate", updateLoadingAnimaticFade);
   loadingAnimaticVideoEl.addEventListener("ended", advanceLoadingAnimatic);

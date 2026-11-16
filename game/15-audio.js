@@ -38,12 +38,34 @@ function getVolumeScale(value) {
   return clamp(Number(value) || 0, 0, 100) / 100;
 }
 
+// What the two volume sliders mean (Baz, 2026-11-09): both start at 50% and 50% is the balanced mix. At 50% the music
+// plays at 0.4 of its file level and the sound-effect bus at 0.85, which is where the old defaults (40 and 85) sat; 100%
+// is twice that, so the sound effects now have room to go up. Measured 2026-11-09: the music files average about -20 dB
+// and peak near -5 dB, so at 50% the music averages about -28 dB.
+const MUSIC_VOLUME_TRIM = 0.8;
+const SFX_VOLUME_TRIM = 1.7;
+
+// The music element's volume (a media element takes 0 to 1).
+function getMusicLevel() {
+  return Math.min(1, getVolumeScale(gameOptions.musicVolume) * MUSIC_VOLUME_TRIM);
+}
+
+// The sound-effect bus's gain (a WebAudio gain: it may pass 1).
+function getSfxLevel() {
+  return getVolumeScale(gameOptions.sfxVolume) * SFX_VOLUME_TRIM;
+}
+
+// The same level for sound effects played by a media element (the Gauntlet victory sting, the intro video), capped at 1.
+function getSfxElementLevel() {
+  return Math.min(1, getSfxLevel());
+}
+
 function ensureSfxMasterGain() {
   if (!audioCtx || sfxMasterGain) {
     return sfxMasterGain;
   }
   sfxMasterGain = audioCtx.createGain();
-  sfxMasterGain.gain.value = getVolumeScale(gameOptions.sfxVolume);
+  sfxMasterGain.gain.value = getSfxLevel();
   sfxMasterGain.connect(audioCtx.destination);
   return sfxMasterGain;
 }
@@ -57,7 +79,7 @@ function updateSfxVolume() {
   if (!sfxMasterGain || !audioCtx) {
     return;
   }
-  sfxMasterGain.gain.setTargetAtTime(getVolumeScale(gameOptions.sfxVolume), audioCtx.currentTime, 0.02);
+  sfxMasterGain.gain.setTargetAtTime(getSfxLevel(), audioCtx.currentTime, 0.02);
 }
 
 function ensureGauntletVictoryAudioElement() {
@@ -73,7 +95,7 @@ function playGauntletVictorySfx() {
   const audio = ensureGauntletVictoryAudioElement();
   audio.pause();
   audio.currentTime = 0;
-  audio.volume = getVolumeScale(gameOptions.sfxVolume);
+  audio.volume = getSfxElementLevel();
   audio.play().catch(() => {});
 }
 
@@ -81,7 +103,7 @@ function updateMusicVolume() {
   if (!musicAudioEl) {
     return;
   }
-  musicAudioEl.volume = getVolumeScale(gameOptions.musicVolume);
+  musicAudioEl.volume = getMusicLevel();
 }
 
 function getSelectedMusicPack() {

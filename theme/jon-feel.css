@@ -1,0 +1,404 @@
+/* ============================================================
+   JON THEME: feel
+   All the menu motion: the press squash, the refusal shake, the paper-style screen change, the title
+   screen's idle (the logo sways, the figures lean, Play Match beckons), the dock rows popping in when
+   they swap, the Gauntlet markers (bounce, pop, stamp) and the online search card's entrance.
+   Loaded last (after theme/jon-battle.css), so where a rule here repeats or outranks a rule in the
+   other theme files it wins; each override says which rule it beats and why.
+   www/game/09a-menu-feel.js sets the one-shot classes: feel-press (a press), feel-nope (a refusal),
+   feel-swap (on #menu-screen while the dock rows swap) and feel-stamp (with the inline --feel-skip,
+   on a Gauntlet stage just cleared). Without that script the idle loops and entrances still run.
+   Every amount is a variable in the tuning block below. Motion uses opacity and the individual
+   scale, rotate and translate properties (transform only for the refusal shake), never a layout
+   property, and every one-shot animation ends at rest (scale 1, no offset), so hit targets never move.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   Tuning: every amount in this file
+   ------------------------------------------------------------ */
+
+:root {
+  /* press: squash to this, overshoot to that, back to 1 */
+  --feel-press-scale: 0.94;
+  --feel-press-over: 1.03;
+  --feel-press-ms: 200ms;
+
+  /* refusal: the first swing's width and the shake's length */
+  --feel-nope-px: 5px;
+  --feel-nope-ms: 280ms;
+
+  /* screen change: the parts' move, the screen's own fade, how far a panel rises, the panel stagger */
+  --feel-page-ms: 240ms;
+  --feel-page-fade-ms: 160ms;
+  --feel-page-rise: 16px;
+  --feel-page-stagger: 40ms;
+
+  /* title idle: the logo's lift and extra tilt, when it starts (after the title lands) and one sway */
+  --feel-title-lift: 3px;
+  --feel-title-tilt: 0.9deg;
+  --feel-title-delay: 1.5s;
+  --feel-title-sway-ms: 5.2s;
+
+  /* the figures' lean: the angle and the whole cycle (the lean itself is about a seventh of it) */
+  --feel-lean: 3deg;
+  --feel-lean-cycle: 7s;
+
+  /* Play Match beckons: the pulse size, the cycle and the wait before the first pulse */
+  --feel-beckon: 1.035;
+  --feel-beckon-cycle: 3.6s;
+  --feel-beckon-delay: 2.4s;
+
+  /* dock swap: each button's pop-in, where it starts from, and the step between positions */
+  --feel-swap-ms: 200ms;
+  --feel-swap-scale: 0.9;
+  --feel-swap-drop: 6px;
+  --feel-swap-stagger: 40ms;
+
+  /* Gauntlet markers: the current stage's bounce, the selected stage's pop */
+  --feel-marker-bounce: 1.08;
+  --feel-marker-bounce-ms: 1.6s;
+  --feel-marker-pop: 1.25;
+  --feel-marker-pop-ms: 260ms;
+
+  /* the stamp of a cleared stage, and its ink ring */
+  --feel-stamp-ms: 420ms;
+  --feel-stamp-scale: 2.2;
+  --feel-stamp-tilt: -12deg;
+  --feel-ring-scale: 2.2;
+  --feel-ring-ms: 500ms;
+  --feel-ring-delay: 180ms;
+
+  /* the online search card: the wash's fade, the card's scale-in */
+  --feel-wash-ms: 140ms;
+  --feel-card-ms: 200ms;
+  --feel-card-scale: 0.94;
+}
+
+/* ------------------------------------------------------------
+   Press and refusal (any button, option card or Gauntlet marker; 09a-menu-feel.js picks them)
+   ------------------------------------------------------------ */
+
+/* squash, overshoot, rest. Uses the scale property, so it composes with a Gauntlet marker's
+   translate: -50% -50% placement and the dark figure's transform, and ends on scale 1. */
+@keyframes jon-press {
+  0% { scale: 1; }
+  35% { scale: var(--feel-press-scale); }
+  70% { scale: var(--feel-press-over); }
+  100% { scale: 1; }
+}
+
+/* three swings dying out, back to centre. Uses transform, so a marker's positioning translate is
+   left alone (no refusal target has a transform of its own: locked option cards, pending markers). */
+@keyframes jon-nope {
+  0% { transform: translateX(0); }
+  18% { transform: translateX(calc(var(--feel-nope-px) * -1)); }
+  45% { transform: translateX(calc(var(--feel-nope-px) * 0.6)); }
+  72% { transform: translateX(calc(var(--feel-nope-px) * -0.3)); }
+  100% { transform: translateX(0); }
+}
+
+/* the press must play over whatever the element already runs: a selected option card's jon-snap
+   (jon-chrome.css), Play Match's beckon, a marker's bounce or pop (below), which all sit on more
+   specific selectors. !important is the only way a one-class rule beats them all, so it is used.
+   When the class goes, the element's own animation starts again from its beginning. */
+.feel-press {
+  animation: jon-press var(--feel-press-ms) ease-out !important;
+}
+
+/* the refusal wins the same way, and comes later so it beats a lone press at equal weight */
+.feel-nope {
+  animation: jon-nope var(--feel-nope-ms) ease-in-out !important;
+}
+
+/* pressed and refused at once (the click lands while the press is still on): both play, because
+   one moves scale and the other transform. The press keeps running from where it was, since an
+   animation that keeps its name in the new list is not restarted. (0,2,0) beats the two above. */
+.feel-press.feel-nope {
+  animation:
+    jon-press var(--feel-press-ms) ease-out,
+    jon-nope var(--feel-nope-ms) ease-in-out !important;
+}
+
+/* ------------------------------------------------------------
+   Screen change: the options, records and Gauntlet screens. The screen only fades; its parts move.
+   Every part below sits inside a screen that is display: none while hidden (style.css .hidden), so
+   its entrance restarts each time the screen is shown and never otherwise. Only the panels move,
+   never the rows inside them (the art and music rows are rebuilt by innerHTML on every pick).
+   ------------------------------------------------------------ */
+
+@keyframes jon-page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes jon-bar-down {
+  from { translate: 0 -100%; }
+  to { translate: 0 0; }
+}
+
+@keyframes jon-bar-up {
+  from { translate: 0 100%; }
+  to { translate: 0 0; }
+}
+
+@keyframes jon-panel-in {
+  from { opacity: 0; translate: 0 var(--feel-page-rise); }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* the Back area and the Gauntlet's Engage bar start one bar-height below the screen. The screen clips
+   them there: left visible (jon-screens.css), that overhang made the page behind (.app-shell,
+   overflow-y: auto) scrollable for the length of the slide, a scrollbar appeared and went, and the
+   whole screen jolted left and back (Baz, 2026-11-09). hidden is the fallback where clip is unknown.
+   (0,2,0) outranks jon-screens.css's shell rule (0,1,0). The screens scroll inside .jon-content and
+   the map window, never themselves, so nothing else is cut. */
+.screen:is(.options-screen, .records-screen, .gauntlet-screen) {
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* replaces jon-screens.css's last rule (jon-screen-in, a 180 ms rise and fade): the same selector,
+   so this later file wins. The screen itself only fades now. */
+.screen:not(.hidden):not(#game-screen):not(.menu-screen) {
+  animation: jon-page-in var(--feel-page-fade-ms) ease-out;
+}
+
+/* the top bar slides down from above its own height (no rule animates it elsewhere) */
+.screen:is(.options-screen, .records-screen, .gauntlet-screen) > .jon-topbar {
+  animation: jon-bar-down var(--feel-page-ms) var(--jon-ease) backwards;
+}
+
+/* the Back area and the Gauntlet's Engage bar slide up from below */
+.screen:is(.options-screen, .records-screen) > .jon-backbar,
+.screen.gauntlet-screen > .gauntlet-controls {
+  animation: jon-bar-up var(--feel-page-ms) var(--jon-ease) backwards;
+}
+
+/* each panel rises and fades, 40 ms apart for the first six (later ones share the sixth's delay).
+   Only a .panel that is a direct child of the scroll area or of Records' grid; the records-grid
+   wrapper itself is not a panel and does not move. */
+.screen:is(.options-screen, .records-screen) :is(.jon-content, .records-grid) > .panel {
+  --feel-i: 5;
+  animation: jon-panel-in var(--feel-page-ms) var(--jon-ease) calc(var(--feel-i) * var(--feel-page-stagger)) backwards;
+}
+
+.screen:is(.options-screen, .records-screen) :is(.jon-content, .records-grid) > .panel:nth-child(1) { --feel-i: 0; }
+.screen:is(.options-screen, .records-screen) :is(.jon-content, .records-grid) > .panel:nth-child(2) { --feel-i: 1; }
+.screen:is(.options-screen, .records-screen) :is(.jon-content, .records-grid) > .panel:nth-child(3) { --feel-i: 2; }
+.screen:is(.options-screen, .records-screen) :is(.jon-content, .records-grid) > .panel:nth-child(4) { --feel-i: 3; }
+.screen:is(.options-screen, .records-screen) :is(.jon-content, .records-grid) > .panel:nth-child(5) { --feel-i: 4; }
+
+/* the Gauntlet's map window fades in (opacity only, so 08-gauntlet.js's scroll measurement is untouched) */
+.screen.gauntlet-screen > .gauntlet-map-viewport {
+  animation: jon-page-in var(--feel-page-ms) var(--jon-ease) backwards;
+}
+
+/* ------------------------------------------------------------
+   Title idle: the logo sways, the figures lean at each other, Play Match beckons
+   ------------------------------------------------------------ */
+
+/* from the lockup's resting -2deg (jon-menu.css) to a little more upright and a little higher */
+@keyframes jon-title-sway {
+  from { rotate: -2deg; translate: 0 0; }
+  to { rotate: calc(-2deg + var(--feel-title-tilt)); translate: 0 calc(var(--feel-title-lift) * -1); }
+}
+
+/* one lean of about a second in the middle of the cycle, flat the rest of the time.
+   --feel-lean-sign is +1 for the wizard (leans right) and -1 for the sorcerer (leans left). */
+@keyframes jon-lean {
+  0%, 40%, 55%, 100% { rotate: 0deg; }
+  44%, 50% { rotate: calc(var(--feel-lean) * var(--feel-lean-sign, 1)); }
+}
+
+/* two quick pulses at the start of the cycle, then still */
+@keyframes jon-beckon {
+  0%, 10%, 20%, 100% { scale: 1; }
+  5%, 15% { scale: var(--feel-beckon); }
+}
+
+/* the lockup has no animation of its own (only its two lines do, with jon-title-in), so this sway
+   adds to their entrance. The delay keeps it still until the second line has landed (300 ms + 1 s);
+   the static rotate: -2deg from jon-menu.css holds through the delay, and the sway starts there.
+   #menu-screen (1,1,0) outranks jon-menu.css's .menu-screen .title-lockup (0,2,0). */
+#menu-screen .title-lockup {
+  animation: jon-title-sway var(--feel-title-sway-ms) ease-in-out var(--feel-title-delay) infinite alternate;
+}
+
+/* the lean rotates about the soles (the drawn soles sit --feet above the frame's bottom, jon-menu.css).
+   The list repeats jon-bob exactly as jon-menu.css runs it (1.2s steps(2, jump-none) infinite),
+   because this shorthand replaces that list. Rotate composes with the bob's translate and with the
+   sorcerer's transform: scaleX(-1) (style.css), which only flips around the vertical centre line.
+   (1,1,0) outranks jon-menu.css's .menu-screen .menu-figure (0,2,0). */
+#menu-screen .menu-figure {
+  --feel-lean-sign: 1;
+  transform-origin: 50% calc(100% - var(--feet));
+  animation:
+    jon-bob 1.2s steps(2, jump-none) infinite,
+    jon-lean var(--feel-lean-cycle) ease-in-out infinite;
+}
+
+/* the sorcerer leans the other way, half a cycle later. Rotate is applied after his scaleX(-1), so
+   a negative angle tips him left on screen, toward the wizard. His bob keeps jon-menu.css's -0.6s
+   offset: the shorthand above outranks that rule's animation-delay, so the offset is repeated here,
+   first in the list to match jon-bob. (1,1,0), later than the rule above, so this delay wins. */
+#menu-screen .menu-figure-dark {
+  --feel-lean-sign: -1;
+  animation-delay: -0.6s, calc(var(--feel-lean-cycle) / 2);
+}
+
+/* Play Match beckons while the title pair shows. The first pulse comes 2.4 s after the screen shows
+   or after Back brings the pair back (the rule starts matching again). Kept at (1,2,0) so the dock
+   swap below, at (1,2,1), outranks it. Nothing else animates this button. */
+.menu-screen:not(.choosing) #open-play-btn {
+  animation: jon-beckon var(--feel-beckon-cycle) ease-in-out var(--feel-beckon-delay) infinite;
+}
+
+/* ------------------------------------------------------------
+   Dock swap: while #menu-screen has .feel-swap, the buttons that just appeared pop in
+   ------------------------------------------------------------ */
+
+@keyframes jon-btn-in {
+  from { opacity: 0; scale: var(--feel-swap-scale); translate: 0 var(--feel-swap-drop); }
+  to { opacity: 1; scale: 1; translate: 0 0; }
+}
+
+/* (1,2,1): outranks the beckon above (1,2,0). Each button waits its position in its row times the
+   step (--feel-swap-i, set below). The hidden buttons match too but are display: none, so they never
+   run. Ends at rest; 09a-menu-feel.js removes the class after 320 ms, by when the last button
+   (position 3: 120 ms + 200 ms) has finished. */
+#menu-screen.feel-swap :is(.menu-actions, .menu-options-entry) > button {
+  animation: jon-btn-in var(--feel-swap-ms) var(--jon-ease) calc(var(--feel-swap-i, 0) * var(--feel-swap-stagger)) backwards;
+}
+
+/* positions by row, counting only the buttons each state shows: row 1 is Play Match, Play Online
+   (or Solo Match, Gauntlet); the 2 x 2 is Difficulty, Records, Music, Art; Back follows row 1's two */
+#menu-screen :is(#open-play-btn, #tug-match-btn, #open-difficulty-options-btn) { --feel-swap-i: 0; }
+#menu-screen :is(#open-online-btn, #open-gauntlet-btn, #open-records-btn) { --feel-swap-i: 1; }
+#menu-screen :is(#open-music-options-btn, #menu-back-btn) { --feel-swap-i: 2; }
+#menu-screen #open-art-options-btn { --feel-swap-i: 3; }
+
+/* ------------------------------------------------------------
+   Gauntlet markers: the current stage bounces, a pick pops, a cleared stage stamps.
+   Markers are placed by style.css with translate: -50% -50%; everything here uses scale and rotate,
+   which compose with it, so the marker never leaves its point on the road.
+   The markers are rebuilt by innerHTML on every map refresh (a pick, a screen show), so the pop
+   plays on each pick and the bounce restarts with it.
+   ------------------------------------------------------------ */
+
+@keyframes jon-marker-bounce {
+  0%, 100% { scale: 1; }
+  50% { scale: var(--feel-marker-bounce); }
+}
+
+@keyframes jon-marker-pop {
+  from { scale: var(--feel-marker-pop); }
+  to { scale: 1; }
+}
+
+/* drops in big and tilted, lands a little small, overshoots, settles at rest */
+@keyframes jon-stamp {
+  0% { opacity: 0; scale: var(--feel-stamp-scale); rotate: var(--feel-stamp-tilt); animation-timing-function: ease-in; }
+  55% { opacity: 1; scale: 0.92; rotate: 0deg; animation-timing-function: ease-out; }
+  80% { scale: 1.04; animation-timing-function: ease-in-out; }
+  100% { opacity: 1; scale: 1; rotate: 0deg; }
+}
+
+/* the ink ring: from the marker's edge to 2.2 times its size, fading out */
+@keyframes jon-stamp-ring {
+  from { opacity: 0.85; scale: 1; }
+  to { opacity: 0; scale: var(--feel-ring-scale); }
+}
+
+/* no marker rule animates elsewhere; these sit at jon-screens.css's marker weight (0,3,0) */
+.gauntlet-screen .gauntlet-marker.current {
+  animation: jon-marker-bounce var(--feel-marker-bounce-ms) ease-in-out infinite;
+}
+
+.gauntlet-screen .gauntlet-marker.selected {
+  animation: jon-marker-pop var(--feel-marker-pop-ms) var(--jon-ease);
+}
+
+/* both: the pop, then the bounce once the pop is done. (0,4,0) beats the two above. */
+.gauntlet-screen .gauntlet-marker.selected.current {
+  animation:
+    jon-marker-pop var(--feel-marker-pop-ms) var(--jon-ease),
+    jon-marker-bounce var(--feel-marker-bounce-ms) ease-in-out var(--feel-marker-pop-ms) infinite;
+}
+
+/* the stamp. --feel-skip (inline, negative, set by 09a-menu-feel.js) is how far into the stamp the
+   marker already is, because a redraw rebuilds the marker and would otherwise start it over.
+   (1,3,0) via #gauntlet-marker-layer beats the selected and current rules above (up to (0,4,0)). */
+.gauntlet-screen #gauntlet-marker-layer .gauntlet-marker.feel-stamp {
+  animation: jon-stamp var(--feel-stamp-ms) linear var(--feel-skip, 0ms) backwards;
+}
+
+/* the ring is the marker's ::before (.complete markers use ::after for the check badge, which is
+   left alone). It sits just outside the 2 px ink ring (box-shadow, jon-screens.css), is invisible
+   at rest, and shows only while its animation runs. It inherits --feel-skip from the marker. */
+.gauntlet-screen #gauntlet-marker-layer .gauntlet-marker.feel-stamp::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  box-sizing: border-box;
+  border: 2px solid var(--jon-ink);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: jon-stamp-ring var(--feel-ring-ms) ease-out calc(var(--feel-ring-delay) + var(--feel-skip, 0ms));
+}
+
+/* ------------------------------------------------------------
+   The online search card (#matchmaking-overlay, built by tug-net.js and lobby.js)
+   ------------------------------------------------------------ */
+
+@keyframes jon-card-in {
+  from { opacity: 0; scale: var(--feel-card-scale); }
+  to { opacity: 1; scale: 1; }
+}
+
+/* the wash fades in each time .hidden comes off (jon-dialogs.css makes .hidden display: none, which
+   resets it); the card fades with it. Nothing else animates the overlay. */
+#matchmaking-overlay {
+  animation: jon-page-in var(--feel-wash-ms) ease-out;
+}
+
+/* the card scales in about its centre. It is placed by left / top (jon-dialogs.css) with no
+   transform, so the scale property moves nothing at rest. The spinner's jon-dialog-spin runs on
+   its own element and is untouched. (1,1,0), the same as jon-dialogs.css's card rule, which does
+   not set an animation. */
+#matchmaking-overlay .matchmaking-card {
+  animation: jon-card-in var(--feel-card-ms) var(--jon-ease) backwards;
+}
+
+/* ------------------------------------------------------------
+   Reduced motion: the endless loops stop (title sway, lean, beckon, marker bounce). The one-shot
+   answers (press, refusal, screen change, swap, pop, stamp, card) stay. Each rule repeats the
+   selector it switches off, later in the file, so it wins.
+   ------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  #menu-screen .title-lockup {
+    animation: none;
+  }
+
+  /* back to jon-menu.css's own bob, with the sorcerer's -0.6s offset */
+  #menu-screen .menu-figure {
+    animation: jon-bob 1.2s steps(2, jump-none) infinite;
+  }
+
+  #menu-screen .menu-figure-dark {
+    animation-delay: -0.6s;
+  }
+
+  .menu-screen:not(.choosing) #open-play-btn {
+    animation: none;
+  }
+
+  .gauntlet-screen .gauntlet-marker.current {
+    animation: none;
+  }
+
+  .gauntlet-screen .gauntlet-marker.selected.current {
+    animation: jon-marker-pop var(--feel-marker-pop-ms) var(--jon-ease);
+  }
+}
