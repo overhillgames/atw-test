@@ -304,6 +304,22 @@
   border-image-source: var(--jon-btn-blue-b);
 }
 
+/* Tower Slots (#open-slots-btn, after Play Online) is a third button in the root row: the dock has no room for a
+   second row, so the root row is three across at head 20 (the 2-column grid would wrap it under the dock). Choosing
+   shows only Solo Match and Gauntlet, so this does not apply there. Its drawing is blue-a by position (jon-chrome.css),
+   which differs from Play Online's blue-b beside it. The dock swap pops it in third (the dock swap's step 2). */
+.menu-screen:not(.choosing) .menu-actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.menu-screen:not(.choosing) .menu-hero .menu-actions button {
+  font-size: 20px;
+}
+
+#menu-screen #open-slots-btn {
+  --feel-swap-i: 2;
+}
+
 /* while choosing, row 1 moves to --dock-choose-gap below the dock top (its bottom edge is the dock
    height less that gap and its own height) */
 .menu-screen.choosing .menu-actions {

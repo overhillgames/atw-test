@@ -1,0 +1,26 @@
+{
+  "source": "concepts/sheet-7",
+  "files": {
+    "engine.js": {
+      "sha256": "e4957e8cfdca46fd6abb139c04b63fb3016d0bd4f6351bbb74454575d5a65a40",
+      "bytes": 147964
+    },
+    "rules-slots.js": {
+      "sha256": "927cee6ed6a0be560d7a57a04b5b1107509e1677fc9abbd37022041a9b8ada76",
+      "bytes": 213236
+    },
+    "slots-view.js": {
+      "sha256": "6167250b39cf7ff7dd875d3b30a22784fdf4d7b98beaf0badfa383e311637f9d",
+      "bytes": 212667
+    },
+    "slots-dock.js": {
+      "sha256": "e03936af82636fc181db6f496891b996808484397a24834d59783a6152c80188",
+      "bytes": 74008
+    },
+    "gauntlet-kit.js": {
+      "sha256": "2eb343c3b714c85955ee3ecc732728c36f2e7b91e7f8b4204cce42e6fc8f3cca",
+      "bytes": 36610,
+      "source": "concepts/sheet-2"
+    }
+  }
+}

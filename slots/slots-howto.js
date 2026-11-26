@@ -1,0 +1,360 @@
+/* Tower slots inside the game: slots-howto.js, the "How to Play" screen (plan .plans/ltw-tower-slots-full-ui.md, step 5).
+   Registers the screen id 'howto' in TWC.slotsScreens (see the header of slots-app.js). Loaded after slots-app.js and before
+   slots-music.js.
+
+   A classic script on the one global TWC. Nothing here runs at load: no DOM, no drawing, nothing mounted. Deterministic: no system
+   random, no wall clock, no network. The one animation clock (s.t) advances in step, never in draw. Nothing acts in capture mode
+   (TWC.capture true). The screen changes only from a pointer handler ('down' on Back, Next, Menu or Done). It writes no store
+   key and never reads the Rival's dock.
+
+   THE SCREEN. Five pages, one panel each over the dimmed field: a short heading, a small drawing in a picture box at the top of
+   the panel, then three or four short lines. At the bottom five page dots (the page you are on is the big gold one) and two
+   buttons: Back on the left (page 1: "Menu", leaves to the menu) and Next on the right (page 5: "Done", leaves to the menu).
+   The panel has the same height on every page so the buttons never move. The page to open comes from app.params.page (1 to 5,
+   anything else means 1), so a capture tool can open a page directly with app.go('howto', { page: n }).
+
+   WORDS AND NUMBERS. Every number on a page is read from the rules in force (app.rules(), the Round three rules object), never
+   typed here. TWC.slotsHowto.pages(R) returns the five pages built from a rules object R: [{ heading, lines: [string] }].
+   Two numbers are implicit in the rules and so appear as words: energy gains one point each time its interval passes (R.energy
+   has start, every and cap), and the Garrison card adds one guard.
+
+   TARGETS. targets(s) -> [{ id: 'back' | 'next', label, rect, dim: false }]; both rects are 126 x 44, inside 360 x 640.
+
+   THE DRAWINGS (each stays inside its 264 x 108 box, clipped to it; every one is built from the engine's own helpers):
+     1 the goal      two gates (TWC.draw.gate) with a track between them tinted by the rules' zones, the line's knot pushed into
+                     their zone, a push arrow from each side
+     2 your cards    three cards (card face, TWC.slotsView.kit.cardIcon and kit.rim, a gold cost badge) over the energy row as
+                     the dock draws it (bolt icon, number, TWC.draw.bar pips)
+     3 lock, re-roll three small cards, the middle one locked (kit.padlock closed, a gold ring), the others with an open padlock,
+                     and the dock's Re-roll button (TWC.draw.button) with its price
+     4 guards        your gate, a row of guard shields (filled for the guards you start with, outlines for the posts still free),
+                     the dashed raid line across the track, the knot past it, and an arrow from the guards to the line
+     5 big, shield   a small Brute, an arrow and the big Brute in its purple flame (kit.flame, kit.cardIcon big) with the two
+                     costs, and a gate under its shield dome (TWC.draw.gate with barrier) with the "+" amount */
+(function (g) {
+  'use strict';
+  const TWC = (g.TWC = g.TWC || {});
+  TWC.slotsScreens = TWC.slotsScreens || {};
+
+  const PAGE_COUNT = 5;
+
+  // the panel's measures (logical units, 360 x 640)
+  const PAD_TOP = 22, PAD_BOTTOM = 22, HEAD_H = 34, HEAD_SIZE = 20, HEAD_GAP = 6;
+  const BOX_W = 264, BOX_H = 108, BOX_GAP = 12;
+  const LINE_SIZE = 15, LINE_H = 20, PARA_GAP = 8;
+  const DOTS_GAP = 10, DOTS_H = 10, DOTS_SPACE = 10, BTN_H = 44, BTN_W = 264;
+
+  /* ------------------------------------------------------------------ small helpers */
+
+  function isFn(v) { return typeof v === 'function'; }
+  function num(v, d) { return typeof v === 'number' && Number.isFinite(v) ? v : d; }
+  function clamp(v, lo, hi) { v = num(v, lo); return v < lo ? lo : v > hi ? hi : v; }
+  function obj(v) { return v && typeof v === 'object' ? v : {}; }
+  function UI() { return TWC.slotsUI; }
+  function kit() { return TWC.slotsView && TWC.slotsView.kit ? TWC.slotsView.kit : null; }
+  function copyRect(r) { return { x: r.x, y: r.y, w: r.w, h: r.h }; }
+
+  // a number as text: at most one decimal; '?' when the rules did not carry it (nothing is typed in as a stand-in)
+  function fmt(n) {
+    if (typeof n !== 'number' || !Number.isFinite(n)) return '?';
+    return String(Math.round(n * 10) / 10);
+  }
+  function clock(secs) {
+    if (typeof secs !== 'number' || !Number.isFinite(secs)) return '?';
+    const s = Math.max(0, Math.floor(secs + 1e-6));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  function secs(n) { return fmt(n) + (n === 1 ? ' second' : ' seconds'); }
+  function times(n) { return n === 2 ? 'twice' : fmt(n) + ' times'; }
+  function cardName(id) {
+    const K = kit();
+    return K && isFn(K.cardName) ? K.cardName(id) : String(id);
+  }
+  function andList(list) {
+    if (list.length <= 1) return list.join('');
+    return list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+  }
+
+  /* ------------------------------------------------------------------ the words */
+
+  // The five pages from a rules object R (the Round three rules): [{ heading, lines: [string] }].
+  function pages(R) {
+    R = obj(R);
+    const C = obj(R.cards), E = obj(R.energy), P = obj(R.post), S = obj(R.slots), late = obj(R.late);
+    const O = R.over && typeof R.over === 'object' ? R.over : null;
+    const bar = obj(C.barricade), gs = obj(C.gshield);
+
+    const goal = [
+      'Two gates, one lane, and a line that both armies push.',
+      'Push the line into their zone and your tower fires on their gate.',
+      'Break their gate (' + fmt(R.gateHp) + ' HP) to win, or have more HP when the clock runs out at ' + clock(R.timeCap) + '.',
+      (num(late.mult, 2) === 2 ? 'Damage doubles' : 'Damage is x' + fmt(late.mult)) + ' late, from ' + clock(late.at) + '.',
+    ];
+
+    const cards = [
+      'You hold ' + fmt(S.n) + ' cards, and each one has a cost in energy.',
+      'You start with ' + fmt(E.start) + ' energy and get 1 more every ' + fmt(E.every) + ' seconds, up to ' + fmt(E.cap) + '.',
+      'Tap a card to play it.',
+      'When every card you have not locked is gone, new cards come in for free.',
+    ];
+
+    const reroll = num(S.flat, 0) > 0
+      ? 'Re-roll costs ' + fmt(S.flat) + ' energy, however many cards you hold.'
+      : 'Re-roll costs ' + fmt(S.each) + ' energy for each card you hold.';
+    const lock = [
+      'Tap a card\'s padlock to keep it. You can lock one card at a time, and it is free.',
+      reroll,
+      'Re-roll swaps every card you have not locked.',
+      'Tap the padlock again to let the card go.',
+    ];
+
+    const guards = [
+      'Guards stand at your gate. You start with ' + fmt(P.start) + ' and can have up to ' + fmt(P.max) + '; ' + cardName('garrison') + ' adds one.',
+      'When the line crosses your raid line, they all rush out. Each one pushes ' + fmt(P.push) +
+        (num(P.dps, 0) > 0 ? ' and hits for ' + fmt(P.dps) + ' a second.' : '.'),
+      bar.raid
+        ? cardName('barricade') + ' only works while you are being raided. It holds the line for ' + secs(bar.time) + ', so lock it for the next raid.'
+        : cardName('barricade') + ' holds the line for ' + secs(bar.time) + '.',
+    ];
+
+    const big = [];
+    if (O) {
+      big.push('A card you can pay for ' + times(num(O.mult, 2)) + ' over plays its big version, and costs ' + times(num(O.mult, 2)) + ' as much.');
+      big.push('Cards with a big version: ' + andList(Object.keys(obj(O.cards)).map(cardName)) + '.');
+    } else big.push('This version has no big cards.');
+    big.push(cardName('gshield') + ' adds ' + fmt(gs.hp) + ' over your gate. It takes fire first.');
+    big.push('If time runs out, a shield still standing counts too.');
+
+    return [
+      { heading: 'The goal', lines: goal },
+      { heading: 'Your cards', lines: cards },
+      { heading: 'Lock and Re-roll', lines: lock },
+      { heading: 'Guards and raids', lines: guards },
+      { heading: 'Big cards and the shield', lines: big },
+    ];
+  }
+
+  /* ------------------------------------------------------------------ the drawings (local box coordinates: 0..264 by 0..108) */
+
+  // a flat arrow from x0 to x1 at height y, 16 tall at the head
+  function arrow(ctx, th, x0, x1, y, key) {
+    const d = x1 >= x0 ? 1 : -1, hx = x1 - d * 8;
+    TWC.shape.poly(ctx, th, [x0, y - 3, hx, y - 3, hx, y - 8, x1, y, hx, y + 8, hx, y + 3, x0, y + 3], key, { lw: 0.8 });
+  }
+  // the lane track between two gates: tinted by the rules' zones, x0 to x0 + w, h tall
+  function track(ctx, th, R, x0, y, w, h) {
+    const z = Array.isArray(R.zones) ? R.zones : [], lane = num(R.lane, 0);
+    const zl = lane > 0 ? clamp(num(z[0], 0) / lane, 0, 1) : 0, zr = lane > 0 ? clamp(num(z[1], 0) / lane, 0, 1) : 1;
+    TWC.shape.rrect(ctx, th, x0, y, w, h, h / 2, 'panelDark', { lw: 1 });
+    ctx.save();
+    TWC.path.begin(ctx); TWC.path.rrect(ctx, x0, y, w, h, h / 2); ctx.clip();
+    ctx.fillStyle = TWC.rgba(TWC.col(th, 'you'), 0.5); ctx.fillRect(x0, y, w * zl, h);
+    ctx.fillStyle = TWC.rgba(TWC.col(th, 'foe'), 0.5); ctx.fillRect(x0 + w * zr, y, w * (1 - zr), h);
+    ctx.restore();
+    TWC.shape.rrect(ctx, th, x0, y, w, h, h / 2, 'panelDark', { lw: 1, noFill: true });
+    return { x: (lane2) => x0 + w * clamp(lane2 / (lane > 0 ? lane : 1), 0, 1), zl: x0 + w * zl, zr: x0 + w * zr };
+  }
+  function knot(ctx, th, x, y) { TWC.shape.circle(ctx, th, x, y, 7, 'gold', { lw: 1 }); }
+  // a card face with its picture, cost badge (optional) and rarity rim
+  function face(ctx, th, K, id, r, t, cost, named) {
+    TWC.shape.rrect(ctx, th, r.x, r.y, r.w, r.h, 8, 'panel', { lw: 1 });
+    K.cardIcon(ctx, id, r.x + r.w / 2, r.y + r.h * (named ? 0.42 : 0.5), Math.min(r.w, r.h) * (named ? 0.5 : 0.62), th, 'you');
+    if (named) TWC.draw.text(ctx, th, K.cardName(id), r.x + r.w / 2, r.y + r.h - 9, { size: 11, weight: 900, colourKey: 'ink', maxW: r.w - 6, glow: false });
+    K.rim(ctx, r, K.rarity(id), t, th, 8);
+    if (cost !== null) {
+      TWC.shape.circle(ctx, th, r.x + 8, r.y + 8, 9, 'gold', { lw: 1 });
+      TWC.draw.text(ctx, th, fmt(cost), r.x + 8, r.y + 8.5, { size: 12, weight: 900, colourKey: 'white', outline: true, maxW: 14, glow: false });
+    }
+  }
+  function costOf(R, id) { const c = obj(obj(R.cards)[id]).cost; return typeof c === 'number' ? c : null; }
+
+  const DRAW = [
+    // 1 the goal: your gate, a track with the zones and the line pushed into their zone, their gate
+    function goal(ctx, th, R, t) {
+      const gw = num(R.gateHp, 0), o = { w: 80, h: 28, phase: t };
+      TWC.draw.gate(ctx, th, 46, 56, 'you', gw, gw, o);
+      TWC.draw.gate(ctx, th, 218, 56, 'foe', gw, gw, o);
+      const tr = track(ctx, th, R, 86, 48, 92, 16);
+      const kx = tr.x(70) + Math.sin(t * 2) * 3;
+      arrow(ctx, th, 94 + Math.sin(t * 5) * 2, 126 + Math.sin(t * 5) * 2, 30, 'you');
+      arrow(ctx, th, 170 - Math.sin(t * 5) * 2, 138 - Math.sin(t * 5) * 2, 30, 'foe');
+      knot(ctx, th, kx, 56);
+      TWC.draw.text(ctx, th, 'Yours', (86 + tr.zl) / 2, 82, { size: 11, weight: 900, colourKey: 'ink', maxW: 40, glow: false });
+      TWC.draw.text(ctx, th, 'Theirs', (tr.zr + 178) / 2, 82, { size: 11, weight: 900, colourKey: 'ink', maxW: 40, glow: false });
+    },
+    // 2 your cards: three cards with their costs over the energy row as the dock draws it
+    function cards(ctx, th, R, t, K) {
+      const ids = ['brute', 'chargers', 'spark'];
+      ids.forEach((id, i) => face(ctx, th, K, id, { x: 25 + i * 76, y: 4, w: 62, h: 70 }, t, costOf(R, id), true));
+      const E = obj(R.energy), n = Math.max(1, Math.min(16, Math.round(num(E.cap, 1)))), x0 = 56, span = 192, gap = 2, pw = (span - gap * (n - 1)) / n;
+      TWC.draw.icon(ctx, th, 'bolt', 18, 92, 8);
+      TWC.draw.text(ctx, th, fmt(E.start), 30, 92.5, { size: 16, weight: 900, colourKey: 'ink', align: 'left', maxW: 20, glow: false });
+      for (let i = 0; i < n; i++) TWC.draw.bar(ctx, th, x0 + i * (pw + gap), 85, pw, 14, clamp(num(E.start, 0) - i, 0, 1), 'spark');
+    },
+    // 3 lock and re-roll: the middle card locked, the others free, and the Re-roll button with its price
+    function lock(ctx, th, R, t, K) {
+      const ids = ['brute', 'giant', 'chargers'];
+      ids.forEach((id, i) => {
+        const r = { x: 8 + i * 56, y: 34, w: 48, h: 62 }, locked = i === 1;
+        if (locked) TWC.shape.rrect(ctx, th, r.x - 4, r.y - 4, r.w + 8, r.h + 8, 11, 'gold', { lw: 1 });
+        face(ctx, th, K, id, r, t, null, false);
+        K.padlock(ctx, r.x + r.w / 2, 18, 20, locked, th);
+      });
+      const S = obj(R.slots), price = num(S.flat, 0) > 0 ? S.flat : S.each;
+      TWC.draw.button(ctx, th, 176, 42, 84, 44, 'Re-roll ' + fmt(price), { colourKey: 'you', size: 14, pressed: 0, dim: 0, pulse: 0 });
+    },
+    // 4 guards and raids: your gate, its guard shields, the raid line, the knot past it, the guards rushing out
+    function guards(ctx, th, R, t) {
+      const P = obj(R.post), gw = num(R.gateHp, 0);
+      TWC.draw.gate(ctx, th, 44, 40, 'you', gw, gw, { w: 80, h: 28, phase: t });
+      const tr = track(ctx, th, R, 84, 32, 166, 16);
+      const kx = tr.x(32) + Math.sin(t * 2) * 2;
+      // the raid line: dashed, across the track at the edge of your zone
+      TWC.path.begin(ctx);
+      for (let y = 22; y < 56; y += 7) TWC.path.seg(ctx, tr.zl, y, tr.zl, y + 4);
+      ctx.strokeStyle = TWC.col(th, 'ink'); ctx.lineWidth = 2; ctx.stroke();
+      TWC.draw.text(ctx, th, 'raid line', tr.zl, 68, { size: 11, weight: 900, colourKey: 'ink', maxW: 60, glow: false });
+      // their push toward your gate, from the far end
+      arrow(ctx, th, 248 + Math.sin(t * 5) * 2, 196 + Math.sin(t * 5) * 2, 14, 'foe');
+      knot(ctx, th, kx, 40);
+      // the posts: filled shields for the guards you start with, plain outlines for the free posts
+      const max = Math.max(1, Math.min(6, Math.round(num(P.max, 1)))), start = Math.round(num(P.start, 0));
+      for (let i = 0; i < max; i++) {
+        const cx = 44 + (i - (max - 1) / 2) * 22, k = 0.75;
+        const pts = [-13, -2, 13, -2, 13, 8, 0, 19, -13, 8].map((v, j) => (j % 2 ? 86 + v * k : cx + v * k));
+        TWC.shape.poly(ctx, th, pts, i < start ? 'you' : 'panelDark', { lw: 0.8 });
+      }
+      ctx.save();
+      ctx.translate(96, 82); ctx.rotate(-0.65);
+      arrow(ctx, th, 0 + Math.sin(t * 5) * 2, 56 + Math.sin(t * 5) * 2, 0, 'you');
+      ctx.restore();
+    },
+    // 5 big cards and the shield: small Brute to its big version in the purple flame, and a gate under its shield dome
+    function big(ctx, th, R, t, K) {
+      const O = R.over && typeof R.over === 'object' ? R.over : null, mult = O ? num(O.mult, 1) : 1, c = costOf(R, 'brute');
+      K.cardIcon(ctx, 'brute', 28, 56, 28, th, 'you');
+      arrow(ctx, th, 52, 74 + Math.sin(t * 5) * 2, 56, 'gold');
+      K.flame(ctx, 106, 58, 24, t, th, 1, 0);
+      K.cardIcon(ctx, 'brute', 106, 56, 40, th, 'you', true);
+      if (c !== null) {
+        TWC.draw.pill(ctx, th, 28, 96, fmt(c), { size: 11, colourKey: 'gold' });
+        TWC.draw.pill(ctx, th, 106, 96, fmt(c * mult), { size: 11, colourKey: 'gold' });
+      }
+      const gw = num(R.gateHp, 0), gs = obj(obj(R.cards).gshield);
+      TWC.draw.gate(ctx, th, 200, 60, 'you', gw, gw, { w: 80, h: 28, phase: t, barrier: 1 });
+      TWC.draw.pill(ctx, th, 200, 96, '+' + fmt(gs.hp), { size: 11, colourKey: K.SHIELD_KEY });
+    },
+  ];
+
+  /* ------------------------------------------------------------------ the screen */
+
+  // the panel's height: the same on every page (the tallest body decides)
+  function bodyOf(lines) {
+    const U = UI();
+    let h = 0, n = 0;
+    const out = lines.map((text) => {
+      const rows = U.wrap(null, null, text, BOX_W, { size: LINE_SIZE, weight: 800 });
+      const e = { rows, h: rows.length * LINE_H };
+      h += e.h + (n ? PARA_GAP : 0);
+      n += 1;
+      return e;
+    });
+    return { rows: out, h };
+  }
+  function metricsOf(list) {
+    const bodies = list.map((p) => bodyOf(p.lines));
+    const tallest = bodies.reduce((a, b) => Math.max(a, b.h), 0);
+    const h = PAD_TOP + HEAD_H + HEAD_GAP + BOX_H + BOX_GAP + tallest + DOTS_GAP + DOTS_H + DOTS_SPACE + BTN_H + PAD_BOTTOM;
+    return { bodies, tallest, h };
+  }
+
+  function make(app) {
+    function layout(s) {
+      const U = UI(), M = s.ui.metrics, page = s.ui.page, body = M.bodies[page - 1];
+      const P = { x: U.PANEL.x, y: Math.max(16, Math.round((U.H - M.h) / 2)), w: U.PANEL.w, h: Math.min(U.H - 32, M.h) };
+      const ix = P.x + (P.w - BOX_W) / 2;
+      const headY = P.y + PAD_TOP + HEAD_H / 2;
+      const box = { x: ix, y: P.y + PAD_TOP + HEAD_H + HEAD_GAP, w: BOX_W, h: BOX_H };
+      let y = box.y + BOX_H + BOX_GAP;
+      const lines = body.rows.map((e, i) => { const l = { rows: e.rows, y }; y += e.h + (i < body.rows.length - 1 ? PARA_GAP : 0); return l; });
+      const btnY = P.y + P.h - PAD_BOTTOM - BTN_H;
+      const col = U.column({ x: U.CX, y: btnY, items: [{ size: 'small', w: BTN_W, h: BTN_H, half: true }, { size: 'small', w: BTN_W, h: BTN_H, half: true }] });
+      const first = page === 1, last = page === PAGE_COUNT;
+      const buttons = [
+        { id: 'back', label: first ? 'Menu' : 'Back', colour: 'iron', rect: col.rects[0] },
+        { id: 'next', label: last ? 'Done' : 'Next', colour: last ? 'hp' : 'you', rect: col.rects[1] },
+      ];
+      const dots = [];
+      for (let i = 0; i < PAGE_COUNT; i++) dots.push({ x: U.CX + (i - (PAGE_COUNT - 1) / 2) * 18, y: btnY - DOTS_SPACE - DOTS_H / 2, on: i === page - 1 });
+      return { panel: P, headY, box, lines, buttons, dots, heading: s.ui.pages[page - 1].heading };
+    }
+
+    return {
+      id: 'slots-howto', title: 'How to Play', length: 0,
+      create(seed) {
+        const U = UI(), sd = Math.max(1, Math.round(num(seed, 1)));
+        const list = pages(app.rules());
+        const want = Math.round(Number(app.params && app.params.page));
+        const s = { t: 0, seed: sd, field: U.field(sd), ui: {}, press: null };
+        s.ui.R = app.rules() || {};
+        s.ui.pages = list;
+        s.ui.metrics = metricsOf(list);
+        s.ui.page = Number.isFinite(want) ? clamp(want, 1, PAGE_COUNT) : 1;
+        return s;
+      },
+      step(s, dt) {
+        if (!s) return;
+        dt = clamp(dt, 0, 0.25);
+        s.t += dt;
+        UI().stepField(s.field, dt);
+      },
+      draw(ctx, s, th) {
+        const U = UI(), K = kit();
+        th = U.theme(th);
+        const L = layout(s);
+        ctx.save();
+        U.drawField(ctx, th, s.field);
+        U.panel(ctx, th, L.panel);
+        U.title(ctx, th, L.heading, L.headY, { size: HEAD_SIZE, maxW: BOX_W });
+        // the picture box: the field's green, the drawing clipped to it
+        TWC.shape.rrect(ctx, th, L.box.x, L.box.y, L.box.w, L.box.h, 12, 'bg', { lw: 1 });
+        if (K && s.ui.R) {
+          ctx.save();
+          TWC.path.begin(ctx); TWC.path.rrect(ctx, L.box.x, L.box.y, L.box.w, L.box.h, 12); ctx.clip();
+          ctx.translate(L.box.x, L.box.y);
+          DRAW[s.ui.page - 1](ctx, th, s.ui.R, s.t, K);
+          ctx.restore();
+        }
+        for (const l of L.lines) {
+          l.rows.forEach((row, i) => {
+            TWC.draw.text(ctx, th, row, U.CX, l.y + LINE_H * (i + 0.5), { size: LINE_SIZE, weight: 800, colourKey: 'ink', maxW: BOX_W, glow: false });
+          });
+        }
+        for (const d of L.dots) TWC.shape.circle(ctx, th, d.x, d.y, d.on ? 5 : 3.5, d.on ? 'gold' : 'panelDark', { lw: 1 });
+        for (const b of L.buttons) {
+          const pr = s.press && s.press.id === b.id ? U.pressK(s.t, s.press.t0, 0.15) : 0;
+          U.button(ctx, th, { rect: b.rect, label: b.label, colour: b.colour, size: 'small', pressed: pr }, s.t);
+        }
+        ctx.restore();
+      },
+      onPointer(s, type, x, y) {
+        if (!s || type !== 'down' || TWC.capture === true) return;
+        const b = UI().hit(layout(s).buttons, num(x, -1), num(y, -1));
+        if (!b) return;
+        s.press = { id: b.id, t0: s.t };
+        if (b.id === 'back') {
+          if (s.ui.page > 1) s.ui.page -= 1;
+          else app.go('menu');
+        } else if (s.ui.page < PAGE_COUNT) s.ui.page += 1;
+        else app.go('menu');
+      },
+      targets(s) {
+        return layout(s).buttons.map((b) => ({ id: b.id, label: b.label, rect: copyRect(b.rect), dim: false }));
+      },
+      layout,
+    };
+  }
+
+  TWC.slotsScreens.howto = { title: 'How to Play', back: 'menu', make };
+  TWC.slotsHowto = { pages };
+})(globalThis);

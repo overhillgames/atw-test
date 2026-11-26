@@ -78,6 +78,7 @@
         <div class="menu-actions">
           <button id="open-play-btn" type="button">Play Match</button>
           <button id="open-online-btn" type="button">Play Online</button>
+          <button id="open-slots-btn" type="button">Tower Slots</button>
           <button id="tug-match-btn" class="menu-choice" type="button">Solo Match</button>
           <button id="open-gauntlet-btn" class="menu-choice" type="button">Gauntlet</button>
         </div>
@@ -444,6 +445,7 @@
       const fallbackActions = {
         "open-play-btn": () => window.openPlayChoice?.(),
         "open-online-btn": () => window.tugNetPlayOnline?.(),
+        "open-slots-btn": () => { window.location.href = "slots/index.html"; },
         "menu-back-btn": () => window.closePlayChoice?.(),
         "open-gauntlet-btn": () => window.setScreen?.("gauntlet"),
         "open-records-btn": () => window.setScreen?.("records"),

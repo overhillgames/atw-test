@@ -1,0 +1,960 @@
+/* Tower slots: round three (concept sheet 7): slots-dock.js, the one dock (Three slots) and the four tabs as playable modes
+   (round three's plan .plans/ltw-sheet-7-round-3.md, step 5, "The dock and the modes (slots-dock.js)"; round two's plan was
+   .plans/ltw-sheet-7-round-2.md and round one's .plans/ltw-concept-sheet-7.md). Adapted from sheet 6's deal-dock.js, keeping only its
+   slots dock. A classic script: nothing runs at load except reading the rules and building the four mode objects; it needs
+   engine.js, rules-slots.js and slots-view.js loaded first (if TWC.slotsView or TWC.slots is missing it registers nothing). Nothing
+   here touches the DOM.
+
+   The four tabs, in the page's order: round3 "Round three" (shown first), round3b "Softer wall", round2 "Round two" and base "Base"
+   (the two versions before round three). Round one's other four tabs (Defence, Charge, Surge re-roll, Overcharge) are gone from this
+   file with everything only they drew: the Surge timer ring, the Charge mark with its glow and "Guards +2" tag, the Trap's armed mark
+   and "Trap armed" tag, and the hidden-play handling (a hidden card in your hand, the "hidden" count on the result card). On every
+   tab dockOf().trap is false, surge 0 and charge 0, and no play is hidden (rules-slots.js, PAGE NOTES).
+   Round three's two tabs differ from Round two only in their rules (rules-slots.js, PAGE NOTES, ROUND THREE): guards that hit
+   (R.post.dps > 0; the guards' strike on the field is the view's, and nothing here reacts to guardHit), a fractional guard push on
+   Softer wall (R.post.push 1.5), the smaller Giant, and the Barricade that works only when you are raided
+   (R.cards.barricade.raid): outside a raid its option carries needs: 'raid' and playable: false, and whyNot says 'raid'.
+
+   The match, the Rival, the start screen with the Rival picker, the hint bubble, the refusal ring, the result card and capture
+   auto-play belong to the shared session (TWC.slotsView.session). This file supplies, once for all four tabs:
+     FACTS        the measured lines each tab shows (top of the file; source: the lab header, tools\slots-sim.mjs, as round three's
+                  build step 1 left it)
+     the dock     three card buttons (picture, name, a words line read from the rules, the rarity rim, a cost badge, the gold wipe
+                  rising while you cannot afford the card, an "On 6 s" tag while its buff still runs), each held card with a
+                  padlock tab on its top-left corner (open; closed and gold on the locked card, which also gets a gold frame), the
+                  energy row as pips, the Re-roll button with its price. On a deal or a Re-roll only the unlocked cards flip in.
+                  Unit cards (both tabs) show their numbers: Brute and Giant "Push 3" in the left half of the words line and
+                  "HP 45" in the right half (R.units); Chargers "2 x yank 4"; Spark keeps its words. Round two (R.over): a card
+                  with a big version fills a second time, in crystal, between its cost and option.bigAt; once option.big its
+                  picture sits on the purple flame (kit.flame, the field's own), it shows a "BIG" tag and the doubled cost on a
+                  crystal badge, and every number that changes reads "normal->big" in crystal ("Push 3->6", "HP 45->70",
+                  "2 x yank 4->8", "Zap 5->8 for 25->50"; the page draws a real arrow and times sign).
+                  The dimmed Barricade (rules with cards.barricade.raid, round three): while its option has needs: 'raid' (the line
+                  is not past your raid line) the card is dimmed as any card you cannot play (no gold fill: it is not waiting for
+                  energy) and a "When raided" tag pill sits under its middle (wider than "BIG", 10 px). Its padlock stays live, so
+                  it can be locked while dimmed. The tick the line is past your raid line it is drawn as any playable card.
+     the Rival    in layout.rivalBox, from TWC.slots.publicView(s.m) only: card backs for what it holds, its energy, its Gate shield
+                  if any, its last card as a chip (from the public cardPlayed events; a big play gets "Big" and a small flame). It
+                  never calls dockOf(s.m, 1) and never reads s.m.sides[1]: its lock is never shown.
+     input        acts on 'down' only. A touch on a padlock tab sends one { type: 'lock', slot } and never plays the card; a touch on
+                  the rest of a card sends one play (refused: a shake and the reason "Need 4", "Army full", and on round three a
+                  dimmed Barricade "Only when raided"); a Re-roll tap is always sent and the rules decide (refused: "Need 1"); a
+                  touch on the field, an empty frame or the gaps sends nothing. One tap is one action and nothing rewards a faster tap.
+     hints        at most three per tab, each at most twice: "Tap a card to play it"; the rule hint (rules whose Barricade works
+                  only when raided, round three: "Lock it for the next raid" on the padlock of a dimmed, unlocked Barricade, shown
+                  only while one is held; else rules without big versions, Base: "Lock a card to keep it" on a padlock; else rules
+                  with them, round two: "Wait and it turns big" on a held card that has a big version and is not big yet); "Get the
+                  line into the red zone".
+     stats        on the result card: the cards you played by kind (rares and big plays marked), and the Rival's.
+   Every animation clock is set in cfg.step from s.fresh and the state; drawDock only reads them against s.t and draws nothing
+   random. Every number on a card or in the page text is read from the rules in force (s.m.R, the dock, or the tab's rules at
+   load), never typed in; numbers may be fractions (a guard pushes 1.5) and go through fmt (kit.fmtN), never rounded. Only FACTS
+   holds measured numbers. Nothing in the drawing or the text is keyed on a tab id: what differs between the tabs comes from their
+   rules (R.over, R.line.guardMode, R.pool, R.post.push / dps, R.cards.barricade.reset / raid / half). The rule text of a tab whose
+   Barricade works only when raided says what differs from the post-guard tab without that rule (Round two), read from both tabs'
+   rules at load (a different Gate shield amount included). The first "What the bots found" line of a tab whose rules in force differ
+   from the rules its figures were measured with (FACTS was) says the figures are from the older rules and names each difference.
+
+   TWC.slotsModes[id] = { id, name, verb, runnable, status, targets(state) -> { card(id), option(i), lock(i), reroll, again, play,
+                          style(id) }, text: { rule, thumb, win, found, weak }, parts(state) } for round3, round3b, round2 and base.
+   targets: card(id) is the play point of the card button that card sits on now (null when it is not one of your dock's options);
+   option(i) the same point for slot i (an empty slot is still a frame); lock(i) the centre of slot i's padlock touch area (null
+   while the slot is empty: an empty slot has no tab); reroll the Re-roll button; again null until the match is over; play the
+   start screen's Play button; style(id) the picker chip.
+   parts(state) (an extra beside the contract, for check.mjs): the dock's geometry and each card's face as drawDock draws them now,
+   computed by the same functions drawDock uses, so a check can read what is on screen without seeing it: { cards [3], reroll,
+   energy, ocTag }. A held card's part carries face { nameDy, words [{ id, text, x, dy, maxW, size }] } (id 'push', 'hp', 'yank',
+   'zap' or 'words'; size the font size it is drawn at), flame (the big picture's flame, or null), needs (the option's needs, 'raid'
+   on a dimmed Barricade, else null), dim (how dimmed drawDock draws it while the match runs, 0 = playable) and tag ({ text, key,
+   rect, size } or null: "BIG", "When raided" or the running seconds).
+
+   THE DOCK'S LAYOUT (logical 360 x 640; dock { 0, 500, 360, 140 }, the session's panel { 6, 506, 348, 128 })
+     cards        x 12, 126, 240; y 510; 108 x 76 (a 4 px lip: the face is 72 tall). Face: the padlock tab top-left, the cost badge
+                  top-right (centre x + 97, y 521, r 11; big r 12), the picture on a tinted disc at (x + 63, 530) r 13 (big: no disc,
+                  the picture at 26 px on kit.flame sized 0.6 x 26: the flame spans about x + 47 to x + 79 and y 505 to 544, clear of
+                  the tab (to x + 41), the badge (from x + 85) and the name), the name at y 554 (12 px), the words line at y 568 (10 px).
+                  A card's tag (the running buff "On 6 s", "BIG", or "When raided") is a pill under its middle, y 576 to 588, its
+                  text at 10 px ("BIG" 34 wide, "On 6 s" 46, "When raided" its estimated width plus 12, about 77).
+     words line   the band x + 4 to x + 104 (inside the rim). One string: centred, at most 100 wide. Two stats (Brute, Giant): each
+                  centred in its half (48 wide, 4 apart) when both fit at 10 px; else the band is split in proportion to their
+                  widths and both are drawn at the same size (at least 9 px); if even that would go under 9 px (round two's big
+                  Giant, "Push 7->14" and "HP 100->160"), the two stats stack on two rows at y 561 and 571, each centred and at most
+                  100 wide, and the name moves up to y 550. Widths come from an estimate of the page font's advances (Segoe UI
+                  Bold and Black, Windows' system-ui at weight 800, plus 3%; the table below); TWC.draw.text's maxW still shrinks
+                  the real text if a font runs wider.
+     padlock tab  drawn x + 3 to x + 41, y 503 to 538; its touch area x - 2 to x + 44, y 500 to 541 (46 x 41). A card's play area
+                  is its rect padded 2 px, minus its tab's touch area; the play point is the card's centre (x + 54, 548).
+     energy row   the bolt at x 21 and the number at x 31 (y 612); pips x 52 to 234 on both tabs, y 604 to 620; the Overclock tag
+                  under the pips, left at x 52, y 628 (at most 70 wide)
+     Re-roll      x 242, y 590, 106 x 44 (touch area padded 2 px: y 588 to 636; the cards' play areas end at y 588)
+     The Rival    rivalBox { 4, 38, 96, 64 }: three card backs at y 42, its energy beside them, its energy bar at y 62 (shorter, with
+                  a shield pill beside it, while it has a Gate shield), its last card chip y 71 to 98 (a big play: a flame 0.45 x the
+                  icon behind its icon, y 70 to 94) */
+(function (g) {
+  'use strict';
+  const TWC = (g.TWC = g.TWC || {});
+
+  /* ------------------------------------------------------------------ FACTS: what the bots measured, per tab
+     Source: the lab header (tools\slots-sim.mjs), which stays authoritative, as round three's build step 1 (2026-11-26) left it; the
+     MEASURED block of rules-slots.js's header is a copy of it. base from "WHERE IT ENDS (2026-11-24, after build step 1)", THE
+     ANSWERS 2 and STILL FAILING (unchanged since round one); round2 from "WHERE ROUND TWO ENDS", THE ANSWERS 6 (ROUND TWO), STILL
+     FAILING (ROUND TWO) and CHANGES's "ROUND TWO, BUILD STEP 1"; round3 and round3b from "WHERE ROUND THREE ENDS" (with the rows
+     under it: cards, card reads, the waits, the Rival picker), THE ANSWERS 7 (ROUND THREE), STILL FAILING (ROUND THREE) and CHANGES's
+     "ROUND THREE" and "ROUND THREE, BUILD STEP 1" (which re-read rareLock 56.8 and rallyKeep 55.9 on Round three on 4,000 fresh seeds
+     each: both over the 54% line; nothing was changed in response). Bot matches only (600 a row; the mirrors and the first-timer
+     rows 1,200); none of it is final. Every round3 and round3b figure was measured with round3's guards hitting for 1 a second and a
+     Gate shield of +10 (the rules in commit f98f42c); CHANGES's "ROUND THREE, TWEAKS BY HAND (2026-11-26): NOT MEASURED"
+     raised them to 2 and +20 and measured nothing (round3b's shield too). The round three page was played by hand on 2026-11-26 with
+     its first numbers (which tab was not said); nobody has played the new numbers by hand.
+       byHand      true where the tab has been played by hand (Base in round one, Round two after round two); not a measurement
+       was         the rules the figures were measured with, where they may differ from the rules in force: { dps, shield } =
+                   R.post.dps and R.cards.gshield.hp at the time. foundOf compares them with the tab's rules at load and, where any
+                   differs, its first line says the figures are from the older rules and names each change (only the ones that
+                   differ, numbers through fmt); with no was, or no difference, the line is as before. Update was (or drop it)
+                   when the tab is measured again.
+       wasNote     one more sentence for that first line, said only while a was differs (round3: the lab's earlier stall
+                   warning for guards hitting for 2 on this wall)
+       met / of    the lab's targets met on this tab (T1 to T7 as they apply; round three's tabs T1 to T11)
+       vsMix       the first-timer bot against Mix, the default Rival (T5; equal to styles.mix)
+       vsBest      the first-timer bot against Best bot (equal to styles.adaptive)
+       length      median match length, seconds (Best bot mirrors)       raids   raids a match (T1)
+       depth       median raid depth, lanes past the raid line             energy  Best bot's energy held: [average, peak]
+       skips       lock-skips a match, one side (Base: every lock is one; round two: 2.78 of its 3.44 locks). Round three's tabs
+                   have none: the lab header gives only their locks a match (4.25 and 4.29, the dimmed Barricade among them), not
+                   how many are lock-skips, so their weak lines carry no lock line
+       found4      the tab's own fourth "What the bots found" line
+       weak        the tab's own "What is still weak" lines (with skips, the lock line is built from skips and vsBest and comes
+                   first; at most three lines in all)
+       styles      the first-timer's score against each Rival style (the Rival picker row; mix = T5, adaptive = vsBest) */
+  const FACTS = {
+    lab: { rows: 600, mirrors: 1200 },
+    round3: {
+      was: { dps: 1, shield: 10 },
+      wasNote: 'When the lab tried guards hitting for 2 on this wall before, 22 to 32% of matches reached the time cap.',
+      met: 9, of: 11, vsMix: 43.8, vsBest: 17.5, length: 77.6, raids: 11.16, depth: 0.6, energy: [2.7, 7.1],
+      found4: 'The Barricade is best at 4 s: a Best bot that never takes it scores 50.9 (55.3 at 2 s, 53.4 at 3 s), and at cost 2 a bot that never takes it scores 57. For Mix and the first-timer it cuts raids that reach 16 lanes or more from 10% to 8%. Guards that hit bring the winner\'s margin down to 39.8 HP of 75 (Round two 50.6); with guards that only push it is 46.4, and 10.4% of raids go 16 lanes or more (8% here).',
+      weak: [
+        'The line bounces on the raid line: half of all raids get no deeper than 0.6 lanes and last 0.6 s, so the guards run out and back a lot. There are 11.16 raids a match (Base 6.88), and 14% of matches between two Best bots reach the time cap.',
+        'Garrison is now essential: a Best bot that never takes it scores 32.9%, and 77% of sides end a match with all four guards. The side that plays more Giants wins about two matches in three (66%). Waiting for a big Brute or a big Giant is a coin flip (50.5% either way).',
+        'Spark, Chargers and Tower upgrade do nothing for the bots: Best bot never plays any of them (it scores better never taking Spark). Two simple scripts beat Best bot about 56 to 57 times in 100: one locks any rare it holds and drops the Barricade, the other keeps Rally locked until 6 or more push is at the line. Best bot uses neither.',
+      ],
+      styles: { mix: 43.8, reactor: 45, planner: 55, rareHunter: 98, coinFlip: 53, armyOnly: 87, buffsOnly: 77, firstCard: 55, adaptive: 17.5 },
+    },
+    round3b: {
+      was: { dps: 2, shield: 10 },
+      met: 10, of: 11, vsMix: 43.2, vsBest: 16.2, length: 73.3, raids: 9.60, depth: 1.5, energy: [2.7, 7.0],
+      found4: 'The Barricade is worth holding here: a Best bot that never takes it scores 47.3, and keeping one locked for the next raid is about free (a bot that never keeps one scores 51.0, one that always does 49.6). This wall gives the smallest winner\'s margin of the four tabs, 37.8 HP of 75 (Round two 50.6), with 10% of raids reaching 16 lanes or more.',
+      weak: [
+        'The line still bounces on the raid line, a little less than on Round three: a typical raid gets 1.5 lanes in (0.6 there). There are 9.60 raids a match (Base 6.88), and 7% of matches between two Best bots reach the time cap.',
+        'Garrison is essential here too: a Best bot that never takes it scores 29.3%. The side that plays more Giants wins about two matches in three (65%). Waiting for a big Brute or a big Giant is about a coin flip (50.4% and 51.2%).',
+        'Spark, Chargers and Tower upgrade do nothing for the bots: Best bot never plays any of them (it scores better never taking Spark), so the big Spark and the big Chargers never show up either.',
+      ],
+      styles: { mix: 43.2, reactor: 45, planner: 54, rareHunter: 98, coinFlip: 51, armyOnly: 88, buffsOnly: 77, firstCard: 56, adaptive: 16.2 },
+    },
+    round2: {
+      byHand: true,
+      met: 7, of: 7, vsMix: 44.8, vsBest: 14.0, length: 54.1, raids: 6.60, depth: 1.4, energy: [2.7, 6.9], skips: 2.78,
+      found4: 'Best bot plays every Brute big and almost every Giant big (0.50 of 0.51 a match), but none of its Sparks. Barricade costs 1 here: at 2, every way the bots used it lost 5 to 10 points; at 1 it is neutral. A larger re-read found that a big Giant with 140 HP is already worth waiting for (a bot that never waits for it scores 45.6%); 160 HP was kept for now.',
+      weak: [
+        'Four guards are a wall for an ordinary raid: against all four, half of all raids are turned back within 0.5 lanes, and 58% of sides end a match with four. So a raid either bounces or goes very deep behind a big unit: 19% reach 16 lanes or more (5% on Base). Matches are shorter and more lopsided than on Base: 54.1 s against 67.6 s, and the winner ends 50.6 HP ahead (of 75) against 39.7.',
+        'Garrison, Gate shield and Barricade are worth nothing to the bots: never taking any one of them scores 51 to 53% against Best bot. The Giant decides too much: a bot that never takes it scores 34%, and the side that plays more rares wins 65% of matches, about two in three. Best bot never plays Chargers or Tower upgrade, and nobody waits for a big Spark.',
+      ],
+      styles: { mix: 44.8, reactor: 45, planner: 53, rareHunter: 95, coinFlip: 57, armyOnly: 84, buffsOnly: 75, firstCard: 54, adaptive: 14.0 },
+    },
+    base: {
+      byHand: true,
+      met: 2, of: 3, vsMix: 46.3, vsBest: 12.8, length: 67.6, raids: 6.88, depth: 3.8, energy: [2.2, 5.4], skips: 2.44,
+      found4: 'Best bot now plays Overclock as soon as it can pay for it: the hunt found that this beats the old Best bot 58% of the time, and with it Base\'s raids fell from 7.28 to 6.88 a match. Best bot pays to re-roll only 0.89 times a match.',
+      weak: [
+        'Comebacks come a little too easily: a side 30% of its gate behind at 0:45 still wins 36% of matches, just over the lab\'s 15 to 35% band (36% on sheet 6 as played, too).',
+        'Overclock is close to a must-take card, and Chargers, Giant and Spark do almost nothing for Best bot on these costs.',
+      ],
+      styles: { mix: 46.3, reactor: 49, planner: 66, rareHunter: 100, coinFlip: 50, armyOnly: 88, buffsOnly: 78, firstCard: 51, adaptive: 12.8 },
+    },
+  };
+
+  if (!TWC.slotsView || !TWC.slots) return;
+  const V = TWC.slotsView, K = V.kit, L = V.layout, SL = TWC.slots;
+
+  /* ------------------------------------------------------------------ the four tabs, in the page's order */
+  const SYSTEM_IDS = ['round3', 'round3b', 'round2', 'base'];
+  const TAB = { round3: 'Round three', round3b: 'Softer wall', round2: 'Round two', base: 'Base' };
+  const VERB = {
+    round3: 'Hold a Barricade for the next raid', round3b: 'Hold a Barricade for the next raid',
+    round2: 'Wait for a card to turn big', base: 'Lock a card and re-roll the rest',
+  };
+  const START_SUB = {
+    round3: 'Barricade only works when you are raided', round3b: 'Barricade only works when you are raided',
+    round2: 'Wait, and a card turns big', base: 'Tap a padlock to keep that card',
+  };
+  const STYLE_IDS = ['mix', 'reactor', 'planner', 'rareHunter', 'coinFlip', 'armyOnly', 'buffsOnly', 'firstCard', 'adaptive'];
+  const POOL = ['brute', 'chargers', 'rally', 'march', 'upgrade', 'overclock', 'giant', 'spark', 'garrison', 'gshield', 'barricade'];
+  const SHORT = {
+    brute: 'Brute', chargers: 'Chargers', rally: 'Rally', march: 'March', upgrade: 'Upgrade', overclock: 'Overclock', giant: 'Giant', spark: 'Spark',
+    garrison: 'Garrison', gshield: 'Shield', barricade: 'Barricade',
+  };
+  const TINT = {
+    brute: 'bone', giant: 'bone', chargers: 'youLight', rally: 'cardArt', march: 'cardArt', upgrade: 'stone', overclock: 'ice', spark: 'youDark',
+    garrison: 'youLight', gshield: 'frost', barricade: 'cardArt',
+  };
+  const ARROW = '→', TIMES = '×';
+
+  /* ------------------------------------------------------------------ layout (see the header) */
+  const SLOT_R = [{ x: 12, y: 510, w: 108, h: 76 }, { x: 126, y: 510, w: 108, h: 76 }, { x: 240, y: 510, w: 108, h: 76 }];
+  const TAB_R = SLOT_R.map((r) => ({ x: r.x + 3, y: 503, w: 38, h: 35 }));        // the padlock tab as drawn
+  const LOCK_HIT = SLOT_R.map((r) => ({ x: r.x - 2, y: 500, w: 46, h: 41 }));      // its touch area (at least 44 x 40)
+  const CARD_PAD = 2;                                                              // a card's touch area: its rect padded this much
+  const PIC_DX = 63, PIC_Y = 20, NAME_Y = 44, WORDS_Y = 58;                         // the face, from the card's x and face top
+  const ICON = 21, BIG_ICON = 26, FLAME_K = 0.6;                                   // picture sizes; the big picture's flame = 0.6 x its size
+  const BAND = { x0: 4, x1: 104, gap: 4 };                                         // the words line's band, from the card's x
+  const WORDS_PX = 10, MIN_PX = 9;                                                 // the words line's size, and the least a stat may shrink to
+  const STACK = { name: 40, rows: [51, 61] };                                      // two stats on two rows (from the face top)
+  const CARD_TAG = { y: 576, h: 12, px: 10 };                                      // a card's tag pill ("On 6 s", "BIG", "When raided"), under its middle
+  const RAID_TAG = 'When raided';                                                  // the dimmed Barricade's tag (round three)
+  const REROLL = { x: 242, y: 590, w: 106, h: 44 };
+  const RR_PAD = 2;
+  const EROW = { iconX: 21, numX: 31, pipX: 52, pipEnd: 234, pipY: 604, pipH: 16, gap: 2, tagY: 628 };
+  const OC_TAG_W = 70;
+  const RB = L.rivalBox;                                                           // { 4, 38, 96, 64 }
+  const LIP = 4;
+  const FLIP_GAP = 0.08;                                                           // seconds between the cards of one deal flipping in
+  const FLIP_DUR = 0.28;
+  const AUTO_RING = 0.7;                                                           // the gold ring across the row after a free deal
+  const RIVAL_FADE = 3.4;
+  // Advance widths in em of the page font at weight 800 (the larger of Segoe UI Bold and Black, read from the font files), for
+  // laying out the words line; any other character counts 0.6 em. Lower case a..z, then upper case A..Z.
+  const EM_LOWER = [0.56, 0.64, 0.5, 0.64, 0.56, 0.43, 0.64, 0.62, 0.31, 0.31, 0.59, 0.31, 0.95, 0.63, 0.63, 0.64, 0.64, 0.44, 0.48, 0.42, 0.63, 0.59, 0.85, 0.62, 0.57, 0.51];
+  const EM_UPPER = [0.75, 0.69, 0.63, 0.76, 0.55, 0.54, 0.73, 0.8, 0.35, 0.51, 0.69, 0.54, 0.99, 0.81, 0.77, 0.66, 0.77, 0.68, 0.57, 0.64, 0.74, 0.7, 1.05, 0.7, 0.65, 0.64];
+  const EM_OTHER = { ' ': 0.28, '1': 0.58, '4': 0.62, '+': 0.71, '.': 0.32, ',': 0.32, ':': 0.32, [ARROW]: 0.86, [TIMES]: 0.71 };
+
+  /* ------------------------------------------------------------------ small helpers */
+  function num(v, d) { return typeof v === 'number' && Number.isFinite(v) ? v : d; }
+  function fmt(v) { return K.fmtN(v); }
+  function fmt2(v) { return String(Math.round(num(v, 0) * 100) / 100); }
+  function pub(s) { return SL.publicView(s.m); }
+  function dockOf(s) { return SL.dockOf(s.m, 0); }
+  function padR(r, px, py) { return { x: r.x - px, y: r.y - py, w: r.w + 2 * px, h: r.h + 2 * py }; }
+  function clockOf(secs) { const n = Math.round(num(secs, 0)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); }
+  function ease(k) { return TWC.ease.outCubic(K.c01(k)); }
+  function shown(dk) { return (dk.slots || [null, null, null]).slice(0, 3); }
+  function optAt(dk, slot) { return (dk.options || []).find((o) => o.slot === slot) || null; }
+  function playPt(i) { return SLOT_R[i] ? K.centre(SLOT_R[i]) : null; }
+  const FLY_TO = { x: (EROW.pipX + EROW.pipEnd) / 2, y: EROW.pipY + EROW.pipH / 2 };
+  // The estimated width of a string at px (see EM_*), plus 3% for other fonts and rounding.
+  function estW(str, px) {
+    let em = 0;
+    for (const ch of String(str)) {
+      const c = ch.charCodeAt(0);
+      if (c >= 97 && c <= 122) em += EM_LOWER[c - 97];
+      else if (c >= 65 && c <= 90) em += EM_UPPER[c - 65];
+      else em += num(EM_OTHER[ch], 0.6);
+    }
+    return em * px * 1.03;
+  }
+  // "3" when the normal and big numbers are the same, else "3->6"
+  function arrow(a, b) { return b === undefined || b === a ? fmt(a) : fmt(a) + ARROW + fmt(b); }
+  // The big version of a card under these rules, or null (R.over is null on Base).
+  function bigOf(R, c) { return R.over && R.over.cards && R.over.cards[c] ? R.over.cards[c] : null; }
+
+  // What a card's words line says, read from the match's rules: [{ id, text }] (two stats for Brute and Giant, else one). big: the
+  // card is big now, so each number that changes reads "normal->big".
+  function statsOf(R, c, big) {
+    const C = R.cards[c] || {}, U = R.units || {}, B = big ? bigOf(R, c) : null;
+    switch (c) {
+      case 'brute': case 'giant': {
+        const u = U[c] || {}, bu = B && B.unit ? B.unit : null;
+        return [{ id: 'push', text: 'Push ' + arrow(u.push, bu ? num(bu.push, u.push) : undefined) },
+          { id: 'hp', text: 'HP ' + arrow(u.hp, bu ? num(bu.hp, u.hp) : undefined) }];
+      }
+      case 'chargers':
+        return [{ id: 'yank', text: arrow(C.count, B ? num(B.count, C.count) : undefined) + ' ' + TIMES + ' yank ' + arrow(C.yank, B ? num(B.yank, C.yank) : undefined) }];
+      case 'spark': {
+        if (!B) return [{ id: 'zap', text: 'Zap ' + fmt(C.chain) + ' biggest' }];
+        const dmg = num(B.dmg, C.dmg);
+        return [{ id: 'zap', text: 'Zap ' + arrow(C.chain, num(B.chain, C.chain)) + (dmg !== C.dmg ? ' for ' + arrow(C.dmg, dmg) : ' biggest') }];
+      }
+      case 'rally': return [{ id: 'words', text: 'Push x' + fmt(C.mode === 'double' ? 2 : num(C.dps, 2)) + ' for ' + fmt(C.time) + ' s' }];
+      case 'march': return [{ id: 'words', text: 'Army x' + fmt(C.walk) + ' speed' }];
+      case 'upgrade': return [{ id: 'words', text: '+1 tower dart' }];
+      case 'overclock': return [{ id: 'words', text: C.mode === 'time' ? 'x' + fmt(C.mult) + ' energy ' + fmt(C.time) + ' s' : 'Next ' + fmt(C.next) + ' sooner' }];
+      case 'garrison': return [{ id: 'words', text: '+1 guard' }];
+      case 'gshield': return [{ id: 'words', text: '+' + fmt(C.hp) + ' gate shield' }];
+      case 'barricade': return [{ id: 'words', text: 'Line holds ' + fmt(C.time) + ' s' }];
+      default: return [{ id: 'words', text: '' }];
+    }
+  }
+  // The face's text layout (see the header, "words line"): { nameDy, words [{ id, text, x (from the card's x), dy (from the face
+  // top), maxW, size }] }. Pure.
+  function faceOf(R, c, big) {
+    const st = statsOf(R, c, big), band = BAND.x1 - BAND.x0, mid = (BAND.x0 + BAND.x1) / 2;
+    const item = (s, x, dy, maxW) => ({ id: s.id, text: s.text, x, dy, maxW, size: Math.min(WORDS_PX, WORDS_PX * maxW / Math.max(1, estW(s.text, WORDS_PX))) });
+    if (st.length === 1) return { nameDy: NAME_Y, words: [item(st[0], mid, WORDS_Y, band)] };
+    const [a, b] = st, wa = estW(a.text, WORDS_PX), wb = estW(b.text, WORDS_PX), room = band - BAND.gap;
+    if (wa <= room / 2 && wb <= room / 2) {
+      return { nameDy: NAME_Y, words: [item(a, BAND.x0 + room / 4, WORDS_Y, room / 2), item(b, BAND.x1 - room / 4, WORDS_Y, room / 2)] };
+    }
+    if (WORDS_PX * room / (wa + wb) >= MIN_PX) {
+      const la = room * wa / (wa + wb), lb = room - la;
+      return { nameDy: NAME_Y, words: [item(a, BAND.x0 + la / 2, WORDS_Y, la), item(b, BAND.x1 - lb / 2, WORDS_Y, lb)] };
+    }
+    return { nameDy: STACK.name, words: [item(a, mid, STACK.rows[0], band), item(b, mid, STACK.rows[1], band)] };
+  }
+  // The running tag: seconds left of a timed buff (Rally, Quick march, Barricade, Overclock).
+  function runWord(o) {
+    const v = num(o && o.running, 0);
+    return v > 0 ? 'On ' + Math.ceil(v - 1e-6) + ' s' : '';
+  }
+  function reasonOf(s, c) {
+    const why = SL.whyNot(s.m, 0, c);
+    if (why === 'energy') { const o = (dockOf(s).options || []).find((x) => x.card === c); return 'Need ' + fmt(o ? o.cost : s.m.R.cards[c].cost); }
+    if (why === 'full') return 'Army full';
+    if (why === 'raid') return 'Only when raided';      // round three: a Barricade outside a raid (reported before 'energy')
+    if (why === 'notOffered' || why === 'card') return 'Not held';
+    return 'Not now';
+  }
+
+  /* ------------------------------------------------------------------ parts: the dock's geometry and faces now (drawDock draws these) */
+  // One source for what is on screen: drawDock draws from it and check.mjs reads it. Pure: reads s.m (dockOf for side 0, publicView
+  // and the match's rules) and nothing else.
+  function parts(s) {
+    const m = s.m, R = m.R, dk = dockOf(s), energy = num(dk.energy, 0);
+    const cap = Math.max(1, Math.round(num(dk.cap, R.energy.cap)));
+    const span = EROW.pipEnd - EROW.pipX, pw = (span - EROW.gap * (cap - 1)) / cap;
+    const lock = num(dk.lock, -1), slots = shown(dk);
+    const cards = [];
+    for (let i = 0; i < 3; i++) {
+      const c = slots[i], r = SLOT_R[i];
+      if (!c) { cards.push({ slot: i, card: null, rect: r, play: null, lockHit: null, tab: null, locked: false, big: false, fill: 0, fill2: 0, tag: null, face: null, flame: null, needs: null, dim: 0 }); continue; }
+      const o = optAt(dk, i), cost = o ? num(o.cost, 0) : num(R.cards[c].cost, 0);
+      const short = !!o && !o.playable && SL.whyNot(m, 0, c) === 'energy';
+      const hasBig = !!o && o.bigAt !== undefined, big = hasBig && !!o.big;
+      // round three: a Barricade outside a raid (needs: 'raid') is dimmed with no gold fill and tagged "When raided"
+      const needs = o && typeof o.needs === 'string' ? o.needs : null, raid = needs === 'raid';
+      let fill2 = 0;
+      if (hasBig) fill2 = big ? 1 : energy >= cost - 1e-9 ? K.c01((energy - cost) / Math.max(1e-9, num(o.bigAt, cost * 2) - cost)) : 0;
+      const fill = short ? K.c01(energy / Math.max(1, cost)) : 0;
+      const run = o ? runWord(o) : '';
+      const tagText = big ? 'BIG' : raid ? RAID_TAG : run;
+      const tw = big ? 34 : raid ? Math.ceil(estW(RAID_TAG, CARD_TAG.px)) + 12 : 46;
+      cards.push({
+        slot: i, card: c, rect: r, play: padR(r, CARD_PAD, CARD_PAD), lockHit: dk.lockable ? LOCK_HIT[i] : null, tab: dk.lockable ? TAB_R[i] : null,
+        locked: lock === i, big, bigAt: hasBig ? o.bigAt : null, cost, fill, fill2, needs,
+        dim: !o ? 0.6 : o.playable ? 0 : fill > 0 ? 0.55 : 0.75,
+        tag: tagText ? { text: tagText, key: big ? 'crystal' : raid ? 'stoneDark' : 'hp', size: CARD_TAG.px, rect: { x: r.x + r.w / 2 - tw / 2, y: CARD_TAG.y, w: tw, h: CARD_TAG.h } } : null,
+        face: faceOf(R, c, big),
+        flame: big ? { x: r.x + PIC_DX, dy: PIC_Y, size: FLAME_K * BIG_ICON } : null,
+      });
+    }
+    const out = {
+      cards,
+      reroll: { rect: REROLL, touch: padR(REROLL, RR_PAD, RR_PAD), cost: num(dk.rerollCost, 0), label: 'Re-roll ' + fmt(num(dk.rerollCost, 0)), can: !!dk.canReroll && !m.over },
+      energy: { number: { x: EROW.iconX - 8, y: EROW.pipY, w: EROW.pipX - 2 - (EROW.iconX - 8), h: EROW.pipH }, pips: { x: EROW.pipX, y: EROW.pipY, w: span, h: EROW.pipH }, cap, pw },
+      ocTag: null,
+    };
+    const oc = num(pub(s).sides[0].buffs.oc, 0);
+    if (oc > 0) out.ocTag = { rect: { x: EROW.pipX, y: EROW.tagY - 5, w: OC_TAG_W, h: 10 }, text: 'x' + fmt(R.cards.overclock.mult) + ' ' + Math.ceil(oc - 1e-6) + ' s' };
+    return out;
+  }
+
+  /* ------------------------------------------------------------------ per-match state (s.ui only) */
+  function init(s) {
+    const dk = dockOf(s);
+    s.ui = {
+      ok: true,
+      prev: shown(dk),          // the cards shown per slot on the last step (where a played card was)
+      gone: null,               // { card, slot, t, big }: the card you just played, leaving as a ghost
+      fillT: [-9, -9, -9],      // when each slot last got a new card (a pop, or the start of its flip)
+      flip: [false, false, false],   // that slot's card came from a Re-roll or a free deal: it flips in (a locked card never does)
+      autoT: -9,                // when the free deal last came (the gold ring across the row)
+      rareT: [-9, -9, -9],      // when a rare last arrived in each slot (the flourish)
+      lockT: -9, lockSlot: -1,  // your last lock tap (the tab pops)
+      rerollT: -9, ocT: -9,
+      plays: 0,                 // cards you have played this match
+      rivalT: -99, rivalRerollT: -99, rivalLast: null, rivalBig: false,
+      nopeSlot: -1, nopeBtn: null, nopeLock: -1,
+      ruleT: 0,                 // seconds the rule hint's condition has held (it stops after a while)
+    };
+  }
+
+  /* ------------------------------------------------------------------ step: every clock advances here */
+  function flourish(s, slot, card) {
+    if (K.rarity(card, s.m) !== 'rare') return;
+    const r = SLOT_R[slot];
+    if (!r) return;
+    s.ui.rareT[slot] = s.t;
+    TWC.fx.ring(s.fx, r.x + r.w / 2, r.y + r.h / 2, 58, 'gold');
+    TWC.fx.burst(s.fx, r.x + r.w / 2, r.y + r.h / 2, 'star', 9);
+    // "Rare!" rises out of the dock; kept left of x 280 so it never crosses the "You" pill (x 301 to 343, y 472 to 496)
+    TWC.fx.text(s.fx, Math.min(r.x + r.w / 2, 280), r.y + 12, 'Rare!', 'gold', { size: 14, life: 0.9 });
+  }
+  function step(s, dt) {
+    const U = s.ui;
+    if (!U || !U.ok) return;
+    const dk = dockOf(s);
+    for (const e of s.fresh) {
+      if (!e) continue;
+      if (e.side === 0) {
+        if (e.type === 'cardPlayed') {
+          const card = typeof e.card === 'string' ? e.card : null;
+          const slot = card ? U.prev.indexOf(card) : -1, r = SLOT_R[slot];
+          U.gone = card ? { card, slot, t: s.t, big: !!e.big } : null;
+          U.plays += 1;
+          if (r) { TWC.fx.ring(s.fx, r.x + r.w / 2, r.y + r.h / 2, 50, e.big ? 'crystal' : 'gold'); TWC.fx.burst(s.fx, r.x + r.w / 2, r.y + r.h / 2 - 6, 'star', 6); }
+        } else if (e.type === 'deal' && Array.isArray(e.cards)) {
+          // a Re-roll or a free deal: only the unlocked cards flip in, one after another; the locked card (kept) stays still. The start
+          // deal pops. Purely a look: the cards are in your hand (and playable) on this tick.
+          const flip = e.why === 'auto' || e.why === 'reroll';
+          if (e.why === 'auto') U.autoT = s.t;
+          let n = 0;
+          e.cards.forEach((c, i) => {
+            if (i > 2 || e.kept === i || !c) return;
+            U.fillT[i] = s.t + (flip ? FLIP_GAP * n++ : 0); U.flip[i] = flip;
+            flourish(s, i, c);
+          });
+        } else if (e.type === 'reroll') {
+          U.rerollT = s.t; TWC.fx.ring(s.fx, REROLL.x + REROLL.w / 2, REROLL.y + REROLL.h / 2, 40, 'gold');
+        } else if (e.type === 'lock') {
+          U.lockT = s.t; U.lockSlot = num(e.slot, -1);
+          const t = TAB_R[U.lockSlot];
+          if (t) TWC.fx.ring(s.fx, t.x + t.w / 2, t.y + t.h / 2, 28, 'gold');
+        } else if (e.type === 'buff' && e.card === 'overclock') {
+          U.ocT = s.t;
+          TWC.fx.ring(s.fx, FLY_TO.x, FLY_TO.y, 60, 'gold');
+        }
+      } else if (e.side === 1) {
+        // public events only (the session never hands this file the Rival's private ones)
+        if (e.type === 'cardPlayed' && typeof e.card === 'string') {
+          U.rivalLast = e.card; U.rivalBig = !!e.big; U.rivalT = s.t;
+          TWC.fx.ring(s.fx, RB.x + RB.w / 2, RB.y + RB.h - 18, 40, 'foe');
+        } else if (e.type === 'reroll') U.rivalRerollT = s.t;
+      }
+    }
+    U.prev = shown(dk);
+    if (s.started && !s.m.over && ruleWanted(s, dk)) U.ruleT += dt;
+  }
+
+  /* ------------------------------------------------------------------ input (on 'down' only: one tap, one input) */
+  // What a point touches: the Re-roll button, a held card's padlock tab, the rest of a card that is one of your options, or null.
+  function hitAt(s, x, y) {
+    const dk = dockOf(s);
+    if (K.inRect(x, y, padR(REROLL, RR_PAD, RR_PAD))) return { id: 'reroll' };
+    if (dk.lockable) {
+      for (let k = 0; k < 3; k++) if (dk.slots[k] && K.inRect(x, y, LOCK_HIT[k])) return { id: 'lock' + k, lock: k, rect: TAB_R[k] };
+    }
+    for (const o of dk.options || []) {
+      const r = SLOT_R[o.slot];
+      if (r && K.inRect(x, y, padR(r, CARD_PAD, CARD_PAD)) && !(dk.lockable && K.inRect(x, y, LOCK_HIT[o.slot]))) return { id: o.card, card: o.card, slot: o.slot, rect: r };
+    }
+    return null;
+  }
+  function onPointer(s, type, x, y) {
+    const U = s.ui;
+    if (!U || !U.ok) return;
+    if (type === 'down') {
+      const h = hitAt(s, x, y);
+      s.ptr.id = h && h.id ? h.id : null;
+      if (!h) return;
+      U.nopeSlot = -1; U.nopeBtn = null; U.nopeLock = -1;
+      if (h.id === 'reroll') {
+        const dk = dockOf(s);
+        if (!V.send(s, { type: 'reroll' })) { U.nopeBtn = 'reroll'; V.nope(s, REROLL, 'Need ' + fmt(dk.rerollCost)); }
+        return;
+      }
+      if (h.lock !== undefined) {
+        if (!V.send(s, { type: 'lock', slot: h.lock })) { U.nopeLock = h.lock; V.nope(s, h.rect, 'Not now'); }
+        return;
+      }
+      if (!V.send(s, { type: 'play', card: h.card })) { U.nopeSlot = h.slot; V.nope(s, h.rect, reasonOf(s, h.card)); }
+    } else if (type === 'move') {
+      if (s.ptr.down && s.ptr.id) { const h = hitAt(s, x, y); if (!h || h.id !== s.ptr.id) s.ptr.id = null; }   // slid off: let go
+    } else if (type === 'up') {
+      s.ptr.id = null;
+    }
+  }
+
+  /* ------------------------------------------------------------------ hints (at most three per tab, each at most twice) */
+  const RULE_HINT_FOR = 30;                         // seconds the rule hint may be offered (room for two showings), then it stops
+  // The rule hint follows the rules in force: with a Barricade that works only when raided (round three) it is about locking a
+  // dimmed one for the next raid; else with big versions (round two) about waiting for one; else (Base) about the lock.
+  function raidOnly(R) { return !!(R.cards.barricade && R.cards.barricade.raid); }
+  function dimmedOpt(dk) { return (dk.options || []).find((o) => o.needs === 'raid' && o.slot !== num(dk.lock, -1)) || null; }
+  function waitOpt(dk) { return (dk.options || []).find((o) => o.bigAt !== undefined && !o.big) || null; }
+  function ruleWanted(s, dk) {
+    if (num(s.ui.plays, 0) < 1) return false;
+    if (raidOnly(s.m.R)) return !!dk.lockable && !!dimmedOpt(dk);
+    if (s.m.R.over) return !!waitOpt(dk);
+    return num(dk.lock, -1) < 0 && shown(dk).filter(Boolean).length >= 2 && s.mt >= 6;
+  }
+  function ruleHint(s, dk) {
+    if (!ruleWanted(s, dk) || num(s.ui.ruleT, 0) > RULE_HINT_FOR) return null;
+    if (raidOnly(s.m.R)) {
+      const o = dimmedOpt(dk);
+      return o ? { id: 'rule', text: 'Lock it for the next raid', sub: 'Barricade only works when raided', target: K.centre(LOCK_HIT[o.slot]) } : null;
+    }
+    if (s.m.R.over) {
+      const o = waitOpt(dk);
+      return o ? { id: 'rule', text: 'Wait and it turns big', sub: 'Big ' + K.cardName(o.card) + ' at ' + fmt(o.bigAt) + ' energy', target: playPt(o.slot) } : null;
+    }
+    const k = shown(dk).findIndex(Boolean);
+    return k < 0 ? null : { id: 'rule', text: 'Lock a card to keep it', sub: 'Tap its padlock: a Re-roll leaves it', target: K.centre(LOCK_HIT[k]) };
+  }
+  function hints(s) {
+    const dk = dockOf(s), P = pub(s), me = P.sides[0];
+    const can = (dk.options || []).filter((o) => o.playable);
+    if (num(s.ui.plays, 0) === 0 && can.length) {
+      return { id: 'play', text: 'Tap a card to play it', sub: 'Energy pays for it', target: playPt(can[0].slot), hand: true };
+    }
+    const rh = ruleHint(s, dk);
+    if (rh) return rh;
+    if (P.zone !== 1 && num(me.raids, 0) === 0 && num(s.ui.plays, 0) >= 2 && s.mt >= 15 && can.length) {
+      const pick = ['chargers', 'giant', 'brute', 'rally', 'spark'].map((c) => can.find((o) => o.card === c)).find(Boolean) || can[0];
+      return { id: 'zone', text: 'Get the line into the red zone', sub: 'Then your tower fires on their gate', target: playPt(pick.slot) };
+    }
+    return null;
+  }
+
+  /* ------------------------------------------------------------------ stats (the result card) */
+  function stats(s) {
+    const list = (side) => {
+      const n = {}, big = {};
+      for (const e of s.m.events) {
+        if (!e || e.type !== 'cardPlayed' || e.side !== side || e.blank || typeof e.card !== 'string') continue;
+        n[e.card] = (n[e.card] || 0) + 1;
+        if (e.big) big[e.card] = (big[e.card] || 0) + 1;
+      }
+      const out = [];
+      for (const c of POOL) {
+        if (!n[c]) continue;
+        const marks = [];
+        if (side === 0 && K.rarity(c, s.m) === 'rare') marks.push('rare');
+        if (big[c]) marks.push(big[c] + ' big');
+        out.push(SHORT[c] + ' ' + n[c] + (marks.length ? ' (' + marks.join(', ') + ')' : ''));
+      }
+      return out.length ? out.join(', ') : 'nothing';
+    };
+    return ['You played: ' + list(0), 'Rival played: ' + list(1)];
+  }
+
+  /* ------------------------------------------------------------------ drawing: one card button */
+  // part: one of parts(s).cards (or the ghost of a played card); o: { press 0..1, dim 0..1, alpha, scale, dx, rareK, popK }
+  function drawCardBtn(ctx, th, s, part, o) {
+    const DR = TWC.draw, r = part.rect, card = part.card, lip = th.flat ? 0 : LIP, press = K.c01(num(o.press, 0));
+    const top = r.y + lip * press, fh = r.h - lip, cx = r.x + r.w / 2, big = !!part.big;
+    const face = { x: r.x, y: top, w: r.w, h: fh };
+    const rar = K.rarity(card, s.m), sc = num(o.scale, 1);
+    const F = part.face || faceOf(s.m.R, card, big);
+    ctx.save();
+    ctx.globalAlpha *= K.c01(num(o.alpha, 1));
+    ctx.translate(cx + num(o.dx, 0), r.y + r.h / 2); ctx.scale(sc, sc); ctx.translate(-cx, -(r.y + r.h / 2));
+    if (part.locked) {                                // the locked card: a gold frame round the whole button
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, r.x - 3, r.y - 3, r.w + 6, r.h + 6, 14);
+      ctx.strokeStyle = TWC.rgba(th.c.ink, 0.8); ctx.lineWidth = 6; ctx.stroke();
+      ctx.strokeStyle = TWC.col(th, 'gold'); ctx.lineWidth = 3.5; ctx.stroke();
+    }
+    if (o.rareK > 0) {                                // a rare just arrived: a gold halo that fades
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, r.x - 5, top - 5, r.w + 10, fh + 10, 15);
+      ctx.strokeStyle = TWC.rgba(TWC.col(th, 'gold'), K.c01(o.rareK)); ctx.lineWidth = 6; ctx.stroke();
+    }
+    if (lip) TWC.shape.rrect(ctx, th, r.x, r.y + lip, r.w, fh, 11, 'panelDark', { lw: 0.8 });
+    TWC.shape.rrect(ctx, th, face.x, face.y, face.w, face.h, 11, 'panel', { lw: 0.8 });
+    // the picture: on a tinted disc, or (big) bigger and on the purple flame, the field's own; then the name and the words line
+    const px = r.x + PIC_DX, py = top + PIC_Y;
+    if (big) {
+      K.flame(ctx, px, py, FLAME_K * BIG_ICON, s.t, th, 1, part.slot);
+      K.cardIcon(ctx, card, px, py, BIG_ICON, th, 'you', true);
+    } else {
+      TWC.shape.circle(ctx, th, px, py, 13, TINT[card] || 'panelDark', { lw: 0.6 });
+      K.cardIcon(ctx, card, px, py, ICON, th, 'you', false);
+    }
+    DR.text(ctx, th, K.cardName(card), cx, top + F.nameDy, { size: 12, weight: 900, colourKey: 'ink', role: 'head', maxW: r.w - 12, glow: false });
+    for (const w of F.words) {
+      DR.text(ctx, th, w.text, r.x + w.x, top + w.dy, { size: w.size, weight: 800, colourKey: big ? 'crystal' : 'ink', outline: big ? 'ink' : false, alpha: big ? 1 : 0.82, maxW: w.maxW, glow: false });
+    }
+    // not playable now: dim (a running buff is never a reason: a replay adds time)
+    const dim = K.c01(num(o.dim, 0));
+    if (dim > 0) {
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, face.x, face.y, face.w, face.h, 11);
+      ctx.fillStyle = TWC.rgba(th.c.dark, 0.42 * dim); ctx.fill();
+    }
+    // the gold wipe rises as your energy nears the cost; with big versions a second fill in crystal rises from the cost to bigAt
+    const fill = K.c01(part.fill), fill2 = K.c01(part.fill2);
+    if (fill > 0.002 || fill2 > 0.002) {
+      ctx.save();
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, face.x, face.y, face.w, face.h, 11); ctx.clip();
+      for (const [f, key] of [[fill, 'gold'], [fill2, 'crystal']]) {
+        if (f <= 0.002) continue;
+        const h = fh * f;
+        ctx.fillStyle = TWC.rgba(TWC.col(th, key), 0.4); ctx.fillRect(face.x, face.y + fh - h, face.w, h);
+        ctx.fillStyle = TWC.col(th, key); ctx.fillRect(face.x, face.y + fh - h, face.w, 2);
+      }
+      ctx.restore();
+    }
+    K.rim(ctx, face, rar, s.t, th, 11);
+    if (o.popK > 0) {                                 // a fresh card: a white flash
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, face.x, face.y, face.w, face.h, 11);
+      ctx.fillStyle = TWC.rgba(TWC.col(th, 'white'), 0.5 * K.c01(o.popK)); ctx.fill();
+    }
+    // the cost badge (big: the doubled cost on a crystal badge)
+    const bx = r.x + r.w - 11, by = top + 11;
+    TWC.shape.circle(ctx, th, bx, by, big ? 12 : 11, big ? 'crystal' : 'spark', { lw: 0.8 });
+    DR.text(ctx, th, fmt(part.cost), bx, by + 0.5, { size: 13, weight: 900, colourKey: 'ink', maxW: big ? 18 : 16, glow: false });
+    // the tag under the card's middle: "BIG", "When raided" (a dimmed Barricade; drawn after the dim, so it reads at full
+    // strength), or the seconds its buff still runs
+    if (part.tag) {
+      const t = part.tag.rect, ty = t.y + (top - r.y);
+      TWC.shape.rrect(ctx, th, t.x, ty, t.w, t.h, t.h / 2, part.tag.key, { lw: 0.7 });
+      DR.text(ctx, th, part.tag.text, t.x + t.w / 2, ty + t.h / 2 + 0.5, { size: num(part.tag.size, CARD_TAG.px), weight: 900, colourKey: 'white', outline: true, maxW: t.w - 6 });
+    }
+    ctx.restore();
+  }
+  // The padlock tab on a held card's top-left corner: open on an unlocked card, closed and gold on the locked one.
+  function drawTab(ctx, th, s, k, locked) {
+    const U = s.ui, t = TAB_R[k], held = s.ptr.down && s.ptr.id === 'lock' + k;
+    const pk = U.lockSlot === k ? K.pressK(s, U.lockT, 0.3) : 0;
+    const dx = U.nopeLock === k ? K.shakeX(s) : 0, dy = held ? 1.5 : 0, sc = 1 + 0.12 * pk;
+    const cx = t.x + t.w / 2 + dx, cy = t.y + t.h / 2 + dy;
+    ctx.save();
+    ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
+    TWC.shape.rrect(ctx, th, t.x + dx, t.y + dy, t.w, t.h, 9, locked ? 'gold' : 'panelDark', { stroke: 'ink', lw: 0.9 });
+    K.padlock(ctx, cx, cy, 21, locked, th);
+    ctx.restore();
+  }
+  function drawFrame(ctx, th, r) {
+    ctx.save();
+    TWC.path.begin(ctx); TWC.path.rrect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2 - (th.flat ? 0 : LIP), 11);
+    ctx.fillStyle = TWC.rgba(TWC.col(th, 'panelDark'), 0.55); ctx.fill();
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = TWC.rgba(th.c.ink, 0.35); ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+  }
+  // The card you just played, leaving: it grows and fades where it was (only over a slot that shows nothing now).
+  function drawGone(ctx, th, s, cards) {
+    const G = s.ui.gone;
+    if (!G || G.slot < 0 || !SLOT_R[G.slot] || cards[G.slot]) return;
+    const k = (s.t - G.t) / 0.35;
+    if (k < 0 || k >= 1) return;
+    const R = s.m.R, part = { slot: G.slot, card: G.card, rect: SLOT_R[G.slot], locked: false, big: G.big, fill: 0, fill2: 0, tag: null,
+      cost: num(R.cards[G.card] && R.cards[G.card].cost, 0) * (G.big && R.over ? num(R.over.mult, 1) : 1) };
+    drawCardBtn(ctx, th, s, part, { press: 1 - k, alpha: 1 - k, scale: 1 + 0.12 * ease(k) });
+  }
+
+  /* ------------------------------------------------------------------ drawing: the dock */
+  function drawSlots(ctx, th, s, dk, P) {
+    const U = s.ui, over = !!s.m.over;
+    // a card of a Re-roll or a free deal waits (drawn as nothing) until its turn to flip in; your played card shows as its ghost meanwhile
+    const waits = (i) => U.flip[i] && s.t < U.fillT[i];
+    const cards = shown(dk).map((c, i) => (waits(i) ? null : c));
+    for (const r of SLOT_R) drawFrame(ctx, th, r);
+    drawGone(ctx, th, s, cards);
+    for (let i = 0; i < 3; i++) {
+      const part = P.cards[i];
+      if (!cards[i] || !part.card) continue;
+      const o = optAt(dk, i), held = s.ptr.down && s.ptr.id === part.card && !!o;
+      const opts = {
+        press: held ? 1 : 0,
+        dim: over || !o ? 0.6 : num(part.dim, 0),       // parts(): 0 playable, 0.55 short of energy, 0.75 otherwise (a dimmed Barricade)
+        dx: U.nopeSlot === i ? K.shakeX(s) : 0,
+        rareK: 1 - K.c01((s.t - U.rareT[i]) / 1.1),
+      };
+      const fk = (s.t - U.fillT[i]) / (U.flip[i] ? FLIP_DUR : 0.3);
+      if (fk >= 0 && fk < 1 && !U.flip[i]) { opts.scale = 0.86 + 0.14 * TWC.ease.outBack(K.c01(fk)); opts.popK = 1 - fk; }
+      if (U.flip[i] && fk >= 0 && fk < 1) {            // a flip: the card widens from a thin edge about its own middle
+        const mid = SLOT_R[i].x + SLOT_R[i].w / 2;
+        opts.popK = 1 - fk;
+        ctx.save();
+        ctx.translate(mid, 0); ctx.scale(0.12 + 0.88 * ease(fk), 1); ctx.translate(-mid, 0);
+        drawCardBtn(ctx, th, s, part, opts);
+        ctx.restore();
+      } else drawCardBtn(ctx, th, s, part, opts);
+    }
+    // the padlock tabs, over their own cards only (a held card that is showing; an empty slot has none)
+    for (let i = 0; i < 3; i++) if (cards[i] && P.cards[i].tab) drawTab(ctx, th, s, i, P.cards[i].locked);
+    const rk = (s.t - U.autoT) / AUTO_RING;              // after a free deal: a gold ring across the row
+    if (rk >= 0 && rk < 1) {
+      const e = ease(rk), x0 = SLOT_R[0].x, x1 = SLOT_R[2].x + SLOT_R[2].w, y0 = SLOT_R[0].y, y1 = SLOT_R[0].y + SLOT_R[0].h, grow = 3 + 3 * e;
+      ctx.save();
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, x0 - grow, y0 - grow, x1 - x0 + 2 * grow, y1 - y0 + 2 * grow, 14 + grow);
+      ctx.strokeStyle = TWC.rgba(TWC.col(th, 'gold'), 1 - rk); ctx.lineWidth = 5 * (1 - 0.5 * rk); ctx.stroke();
+      ctx.restore();
+    }
+    drawEnergy(ctx, th, s, dk, P);
+    drawReroll(ctx, th, s, P);
+  }
+  function drawEnergy(ctx, th, s, dk, P) {
+    const DR = TWC.draw, E = P.energy, energy = num(dk.energy, 0), cap = E.cap, pw = E.pw, cy = EROW.pipY + EROW.pipH / 2;
+    const span = E.pips.w, oc = P.ocTag !== null, pulse = 0.55 + 0.25 * Math.sin(s.t * 6);
+    if (oc) {                                          // Overclock: the bar glows gold with the seconds left under it
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, EROW.pipX - 5, EROW.pipY - 4, span + 10, EROW.pipH + 8, 9);
+      ctx.strokeStyle = TWC.rgba(TWC.col(th, 'gold'), K.c01(pulse + 0.4 * K.pressK(s, s.ui.ocT, 0.8))); ctx.lineWidth = 4; ctx.stroke();
+      DR.text(ctx, th, P.ocTag.text, P.ocTag.rect.x, EROW.tagY + 0.5, { size: 10, weight: 900, colourKey: 'gold', outline: true, align: 'left', maxW: OC_TAG_W });
+    }
+    DR.icon(ctx, th, 'bolt', EROW.iconX, cy, 8);
+    DR.text(ctx, th, String(Math.floor(energy + 1e-6)), EROW.numX, cy + 0.5, { size: 18, weight: 900, colourKey: 'ink', align: 'left', maxW: 20, glow: false });
+    for (let i = 0; i < cap; i++) DR.bar(ctx, th, EROW.pipX + i * (pw + EROW.gap), EROW.pipY, pw, EROW.pipH, K.c01(energy - i), oc ? 'gold' : 'spark');
+  }
+  function drawReroll(ctx, th, s, P) {
+    const U = s.ui, DR = TWC.draw, b = REROLL, rr = P.reroll;
+    const held = s.ptr.down && s.ptr.id === 'reroll', pk = K.pressK(s, U.rerollT, 0.3);
+    ctx.save();
+    ctx.translate(U.nopeBtn === 'reroll' ? K.shakeX(s) : 0, 0);
+    DR.button(ctx, th, b.x, b.y, b.w, b.h, rr.label, { colourKey: 'you', pressed: Math.max(held ? 1 : 0, pk), dim: rr.can ? 0 : 0.55, size: 15 });
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------ drawing: the Rival readout (publicView only) */
+  function cardBack(ctx, th, x, y, w, h, on) {
+    if (!on) {
+      ctx.save();
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, x, y, w, h, 3);
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = TWC.rgba(th.c.ink, 0.3); ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    TWC.shape.rrect(ctx, th, x, y, w, h, 3, 'foe', { lw: 0.6 });
+    TWC.shape.poly(ctx, th, [x + w / 2, y + 3, x + w - 3, y + h / 2, x + w / 2, y + h - 3, x + 3, y + h / 2], 'foeLight', { noStroke: true });
+  }
+  function drawRival(ctx, th, s) {
+    const U = s.ui, DR = TWC.draw, foe = pub(s).sides[1], x = RB.x, y = RB.y;
+    TWC.shape.rrect(ctx, th, x, y, RB.w, RB.h, 10, 'panel', { stroke: 'foe', lw: 0.8 });
+    const rk = K.pressK(s, U.rivalRerollT, 0.4);    // a re-roll is public: its backs flip
+    const by = y + 4, bw = 13, bh = 17;
+    const held = Math.max(0, Math.min(3, num(foe.held, 0)));
+    for (let i = 0; i < 3; i++) {
+      ctx.save();
+      if (rk > 0) { const cx = x + 6 + i * 15 + bw / 2; ctx.translate(cx, 0); ctx.scale(Math.max(0.15, Math.abs(Math.cos(rk * Math.PI))), 1); ctx.translate(-cx, 0); }
+      cardBack(ctx, th, x + 6 + i * 15, by, bw, bh, i < held);
+      ctx.restore();
+    }
+    DR.icon(ctx, th, 'bolt', x + 59, by + bh / 2, 5);
+    DR.text(ctx, th, String(Math.floor(num(foe.energy, 0) + 1e-6)), x + 66, by + bh / 2 + 0.5, { size: 13, weight: 900, colourKey: 'ink', align: 'left', maxW: 22, glow: false });
+    // its energy bar, shorter with a shield pill beside it while it has a Gate shield (public)
+    const sh = num(foe.shield, 0), barY = by + bh + 3, frac = K.c01(num(foe.energy, 0) / Math.max(1, num(foe.cap, 10)));
+    if (sh > 0) {
+      DR.bar(ctx, th, x + 6, barY, 46, 6, frac, 'spark');
+      const p = { x: x + 55, y: barY - 3, w: 37, h: 12 };
+      TWC.shape.rrect(ctx, th, p.x, p.y, p.w, p.h, 6, K.SHIELD_KEY, { lw: 0.6 });
+      DR.icon(ctx, th, 'shield', p.x + 8, p.y + p.h / 2, 2.6);
+      DR.text(ctx, th, '+' + fmt(Math.round(sh)), p.x + 15, p.y + p.h / 2 + 0.5, { size: 10, weight: 900, colourKey: 'white', outline: true, align: 'left', maxW: p.w - 17 });
+    } else DR.bar(ctx, th, x + 6, barY, RB.w - 12, 6, frac, 'spark');
+    // its last card: a chip with the rarity rim that pops when it plays, then stays dimmer (a big play: "Big" and a small flame)
+    const chY = y + 33, chH = RB.y + RB.h - 4 - chY, chip = { x: x + 4, y: chY, w: RB.w - 8, h: chH };
+    const fromPub = foe.last && POOL.includes(foe.last.what) ? foe.last.what : null;
+    const last = U.rivalLast || fromPub;
+    if (!last) {
+      TWC.shape.rrect(ctx, th, chip.x, chip.y, chip.w, chip.h, 8, 'panelDark', { lw: 0.6 });
+      DR.text(ctx, th, 'last card', chip.x + chip.w / 2, chip.y + chip.h / 2 + 0.5, { size: 10, weight: 800, colourKey: 'ink', alpha: 0.45, maxW: chip.w - 10, glow: false });
+      return;
+    }
+    const big = !!U.rivalLast && U.rivalBig;
+    const pk = K.pressK(s, U.rivalT, 0.35), age = s.t - U.rivalT, bright = U.rivalT > -50 && age < RIVAL_FADE;
+    const ccx = chip.x + chip.w / 2, ccy = chip.y + chip.h / 2, isz = Math.min(22, chip.h - 4);
+    ctx.save();
+    ctx.translate(ccx, ccy); ctx.scale(1 + 0.1 * pk, 1 + 0.1 * pk); ctx.translate(-ccx, -ccy);
+    TWC.shape.rrect(ctx, th, chip.x, chip.y, chip.w, chip.h, 8, bright ? 'panel' : 'panelDark', { lw: 0.6 });
+    if (big) K.flame(ctx, chip.x + 13, ccy, 0.45 * isz, s.t, th, bright ? 1 : 0.6, 7);
+    K.cardIcon(ctx, last, chip.x + 13, ccy, isz, th, 'foe', big);
+    // the name from x + 25 to 3 px inside the rim (60 wide), so the longest, "Big Chargers", keeps at least 9 px
+    DR.text(ctx, th, (big ? 'Big ' : '') + SHORT[last], chip.x + 25, ccy + 0.5, { size: 11, weight: 900, colourKey: 'ink', role: 'head', align: 'left', maxW: chip.w - 28, glow: false });
+    K.rim(ctx, chip, K.rarity(last, s.m), s.t, th, 8);
+    if (pk > 0) {
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, chip.x, chip.y, chip.w, chip.h, 8);
+      ctx.fillStyle = TWC.rgba(TWC.col(th, 'white'), 0.55 * pk); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawDock(ctx, s, th) {
+    if (!s.ui || !s.ui.ok) return;
+    const dk = dockOf(s);
+    drawSlots(ctx, th, s, dk, parts(s));
+    drawRival(ctx, th, s);
+  }
+
+  /* ------------------------------------------------------------------ targets (the check's tap scripts; the capture tool) */
+  function targets(s) {
+    const dk = s && s.m ? dockOf(s) : null;
+    const pk = s && s.m ? V.picker(s) : null;
+    return {
+      card(id) {
+        const o = dk ? (dk.options || []).find((x) => x.card === id) : null;
+        return o ? playPt(o.slot) : null;
+      },
+      option: playPt,
+      lock(i) { return dk && dk.lockable && LOCK_HIT[i] && dk.slots && dk.slots[i] ? K.centre(LOCK_HIT[i]) : null; },
+      reroll: K.centre(REROLL),
+      again: s && s.m && s.m.over ? K.centre(L.again) : null,
+      play: K.centre(L.play),
+      style(id) {
+        const c = pk && Array.isArray(pk.chips) ? pk.chips.find((x) => x.id === id) : null;
+        return c ? K.centre(c.rect) : null;
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------------ the page text, read from each tab's rules at load */
+  function sec(v) { const n = num(v, 0); return fmt(n) + (n === 1 ? ' second' : ' seconds'); }
+  function times(n) { return n === 2 ? 'twice' : fmt(n) + ' times'; }
+  function thousands(n) { return String(Math.round(num(n, 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function andList(a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || ''; }
+  function sharedRule(R) {
+    return 'On every tab, Re-roll costs a flat ' + fmt(R.slots.flat) + ' energy and swaps every card you have not locked. Tap a card\'s padlock to lock it (one card at a time, free; tap again to free it): ' +
+      'a Re-roll and the new deal leave it where it is, and new cards come the moment every unlocked slot is empty.';
+  }
+  const COUNT_WORD = ['no', 'one', 'two', 'three', 'four', 'five'];
+  // A tab whose Barricade works only when raided (round three): what differs from ref, the post-guard tab without that rule (Round
+  // two), every number read from the two tabs' rules. Each change is said only when the rules differ (the guards, the Barricade, the
+  // Gate shield's amount, the Giant, in that order).
+  function raidRuleOf(R, ref, refName) {
+    const P = R.post, RP = ref.post, B = R.cards.barricade, RB = ref.cards.barricade, ch = [];
+    const pushDiff = num(P.push, 0) !== num(RP.push, 0), dps = num(P.dps, 0);
+    if (dps > 0 || pushDiff) {
+      ch.push('your guards ' + (pushDiff ? 'push ' + fmt(P.push) + ' each instead of ' + fmt(RP.push) + (dps > 0 ? ' and also hit' : '') : 'also hit') +
+        (dps > 0 ? ' while they are out, each one dealing ' + fmt(dps) + ' damage a second to the Rival\'s biggest unit at the line' : ''));
+    }
+    ch.push('Barricade can be played only when you are raided (while the line is past your raid line) and holds the line for ' + sec(B.time) +
+      (num(RB.time, 0) !== num(B.time, 0) ? ' (' + fmt(RB.time) + ' on ' + refName + ')' : '') + (B.half ? ', on your own half only' : ''));
+    const GS = R.cards.gshield, RGS = ref.cards.gshield;
+    if (GS && RGS && num(GS.hp, 0) !== num(RGS.hp, 0)) ch.push('Gate shield adds ' + fmt(GS.hp) + ' instead of ' + fmt(RGS.hp));
+    const G = R.units.giant, RG = ref.units.giant, BG = bigOf(R, 'giant'), RBG = bigOf(ref, 'giant');
+    const bu = BG && BG.unit ? BG.unit : null, rbu = RBG && RBG.unit ? RBG.unit : null;
+    const same = (a, b) => (!a && !b) || (!!a && !!b && a.push === b.push && a.hp === b.hp);
+    if (!same(G, RG) || !same(bu, rbu)) {
+      const smaller = G.push <= RG.push && G.hp <= RG.hp && (!bu || !rbu || (bu.push <= rbu.push && bu.hp <= rbu.hp));
+      ch.push('the Giant is ' + (smaller ? 'smaller' : 'changed') + ' (push ' + fmt(G.push) + ', HP ' + fmt(G.hp) + (bu ? '; a big Giant push ' + fmt(bu.push) + ', HP ' + fmt(bu.hp) : '') + ')');
+    }
+    const list = ch.length > 1 ? ch.slice(0, -1).join('; ') + '; and ' + ch[ch.length - 1] : ch[0];
+    return refName + ' with ' + (COUNT_WORD[ch.length] || fmt(ch.length)) + ' change' + (ch.length === 1 ? '' : 's') + ': ' + list + '.';
+  }
+  function ruleOf(R, ref, refName) {
+    const Ln = R.line, P = R.post;
+    let own;
+    if (R.cards.barricade && R.cards.barricade.raid && ref) {
+      own = raidRuleOf(R, ref, refName);
+    } else if (Ln.guardMode === 'post') {
+      const added = R.pool.filter((c) => SL.NEW_CARDS.includes(c)).map((c) => K.cardName(c));
+      const bigs = R.over ? Object.keys(R.over.cards).map((c) => K.cardName(c)) : [];
+      own = 'Your guards stand at your gate: ' + fmt(P.start) + ' to start and one more for each Garrison, up to ' + fmt(P.max) + '. All of them rush to the line the moment it crosses your raid line, pushing ' +
+        fmt(P.push) + ' each, and walk home ' + sec(P.linger) + ' after it leaves. ' + andList(added) + ' join the deal (' + fmt(R.pool.length) + ' cards in all)' +
+        (bigs.length ? ', and a ' + andList(bigs).replace(/ and /, ' or ') + ' you can pay for ' + times(R.over.mult) + ' over plays its big version and spends ' + times(R.over.mult) + ' the cost.' : '.');
+    } else {
+      own = 'Three slots as on sheet 6, with only the two changes every tab shares. Energy fills over time and pays for your cards; your guards step out one per ' +
+        fmt(Ln.guardEvery) + ' lanes the line is inside your half, up to ' + fmt(Ln.guardMax) + ', each pushing ' + fmt(Ln.guardPush) + '.';
+    }
+    return own + ' ' + sharedRule(R);
+  }
+  function thumbOf(R) {
+    const C = R.cards, U = R.units;
+    const w = (c) => num(C[c].weight, num(R.rarity[C[c].rarity], 0));
+    const total = R.pool.reduce((a, c) => a + w(c), 0);
+    const cost = (c) => ' (cost ' + fmt(C[c].cost) + ')';
+    const B = C.barricade;
+    const say = {
+      brute: 'Brute' + cost('brute') + ' sends a Brute that pushes ' + fmt(U.brute.push) + ' with ' + fmt(U.brute.hp) + ' HP',
+      chargers: 'Chargers' + cost('chargers') + ' send ' + fmt(C.chargers.count) + ' sprinters up the sides; each yanks the line ' + fmt(C.chargers.yank) +
+        ' toward their gate and pins it ' + fmt(C.chargers.pin) + ' s if it lands in their zone, ' + fmt(C.chargers.pinOut) + ' s anywhere else',
+      rally: 'Rally' + cost('rally') + ' makes your front line push ' + (C.rally.mode === 'double' ? 'double' : 'harder') + ' (at most +' + fmt(C.rally.cap) + ') and hit ' +
+        (num(C.rally.dps, 2) === 2 ? 'double' : 'x' + fmt(C.rally.dps)) + ' for ' + fmt(C.rally.time) + ' s',
+      march: 'Quick march' + cost('march') + ' makes your army walk ' + fmt(C.march.walk) + ' times as fast and your gate send a grunt every ' + sec(C.march.every) +
+        ' for ' + fmt(C.march.time) + ' s',
+      upgrade: 'Tower upgrade' + cost('upgrade') + ' adds a dart to every volley your tower throws, once a level: ' +
+        C.upgrade.darts.slice(1).map((d, i) => fmt(i + 2) + ' darts').join(', then ') + ' a volley, each extra dart on another enemy if there is one (the first dart hits for ' + fmt(C.upgrade.darts[0]) +
+        ', each extra dart for ' + fmt(num(C.upgrade.extra, 0)) + '), and its fire on their gate x' + fmt(1 + C.upgrade.fire) + ', then x' + fmt(1 + 2 * C.upgrade.fire) + '; ' +
+        fmt(C.upgrade.darts.length - 1) + ' levels',
+      overclock: 'Overclock' + cost('overclock') + (C.overclock.mode === 'time'
+        ? ' doubles your energy for ' + fmt(C.overclock.time) + ' s'
+        : ' brings your next ' + fmt(C.overclock.next) + ' cards ' + fmt2(C.overclock.sooner) + ' s sooner'),
+      giant: 'Giant' + cost('giant') + ' sends a slow Giant that pushes ' + fmt(U.giant.push) + ' with ' + fmt(U.giant.hp) + ' HP',
+      spark: 'Spark' + cost('spark') + ' hits up to ' + fmt(C.spark.chain) + ' of the biggest enemies within ' + fmt(C.spark.reach) + ' of the line for ' + fmt(C.spark.dmg) +
+        ' each (a grunt has ' + fmt(U.grunt.hp) + ' HP)',
+      garrison: 'Garrison' + cost('garrison') + ' puts one more guard at your gate, up to ' + fmt(R.post.max) + '; each guard pushes ' + fmt(R.post.push) + ' at the line' +
+        (num(R.post.dps, 0) > 0 ? ' and, while out, hits the Rival\'s biggest unit there for ' + fmt(R.post.dps) + ' damage a second' : '') + ', and Garrison is not dealt once every post is filled',
+      gshield: 'Gate shield' + cost('gshield') + ' adds ' + fmt(C.gshield.hp) + ' to a shield over your gate that takes fire before its HP; shields stack, and the more your gate is hurt the more often it is dealt (weight ' +
+        fmt(C.gshield.byHp.w[0]) + ' while your gate is whole, ' + fmt(C.gshield.byHp.w[1]) + ' from ' + fmt(C.gshield.byHp.low * 100) + '% of it, ' + fmt(C.gshield.byHp.w[2]) + ' under that; a common card weighs ' + fmt(R.rarity.common) + ')',
+      barricade: 'Barricade' + cost('barricade') + (B.raid ? ' can be played only while the line is past your raid line; it' : '') + ' holds the line for ' + fmt(B.time) + ' s' +
+        (B.half ? ' while the line is on your half' : '') + ': it cannot move toward your gate and a charger\'s yank does nothing; ' +
+        (B.reset ? 'a replay starts the ' + fmt(B.time) + ' s again' : 'a replay adds time, up to ' + fmt(B.time * num(R.buffs.capX, 1)) + ' s'),
+    };
+    const groups = [['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare']].map(([r, word]) => {
+      const cs = R.pool.filter((c) => C[c].rarity === r && say[c]);
+      if (!cs.length) return '';
+      const n = Math.round(total / Math.max(1e-9, w(cs[0])));
+      return word + ', each about 1 card in ' + n + ' dealt: ' + cs.map((c) => say[c]).join('; ') + '.';
+    }).filter(Boolean);
+    const tail = ['Energy starts at ' + fmt(R.energy.start) + ', gains 1 every ' + sec(R.energy.every) + ' and holds ' + fmt(R.energy.cap) + '.'];
+    if (R.over) {
+      const O = R.over.cards, k = num(R.over.mult, 2), big = [];
+      const bc = (c) => fmt(C[c].cost * k);
+      if (O.brute) big.push('Brute (' + bc('brute') + ' energy): one big Brute that pushes ' + fmt(O.brute.unit.push) + ' with ' + fmt(O.brute.unit.hp) + ' HP');
+      if (O.giant) big.push('Giant (' + bc('giant') + '): one big Giant that pushes ' + fmt(O.giant.unit.push) + ' with ' + fmt(O.giant.unit.hp) + ' HP');
+      if (O.chargers) big.push('Chargers (' + bc('chargers') + '): ' + fmt(O.chargers.count) + ' big sprinters, each yanking ' + fmt(O.chargers.yank) + ' and pinning ' + fmt(O.chargers.pin) + ' s in their zone, ' + fmt(O.chargers.pinOut) + ' s elsewhere');
+      if (O.spark) big.push('Spark (' + bc('spark') + '): up to ' + fmt(O.spark.chain) + ' targets for ' + fmt(O.spark.dmg) + ' each');
+      const none = R.pool.filter((c) => !O[c]).map((c) => K.cardName(c));
+      tail.push('The big versions, played once you hold ' + times(k) + ' the cost and spending that much: ' + big.join('; ') + '. ' + andList(none) + ' have none.');
+    }
+    tail.push((R.buffs.mode === 'topup' ? 'A Rally, Quick march or Overclock played while it runs adds its time, up to ' + fmt(R.buffs.capX) + ' times.'
+      : 'A Rally, Quick march or Overclock played while it runs starts its time again.') + ' The Rival is dealt from the same ' + fmt(R.pool.length) + ' cards; you see only how many it holds.');
+    return groups.concat(tail).join(' ');
+  }
+  function winOf(R) {
+    const shield = R.pool.includes('gshield') ? ' (a Gate shield still standing counts)' : '';
+    return 'Get the line into their zone so your tower fires on their gate (harder the deeper). Break their ' + fmt(R.gateHp) + ' HP gate, or have more HP at ' +
+      clockOf(R.timeCap) + shield + '. Damage doubles from ' + clockOf(R.late.at) + '.';
+  }
+  // The first line. Where FACTS has the rules a tab's figures were measured with (F.was) and the tab's rules in force (R) differ from
+  // them, it says so, naming only what differs, every number through fmt; else it is the line as before.
+  function wasOf(F, R) {
+    const W = F.was, ch = [];
+    if (!W || !R) return ch;
+    const dps = num(R.post && R.post.dps, 0), hp = R.cards && R.cards.gshield ? num(R.cards.gshield.hp, 0) : 0;
+    if (typeof W.dps === 'number' && W.dps !== dps) ch.push('guards now hit for ' + fmt(dps) + ' a second each (' + fmt(W.dps) + ' when this was measured)');
+    if (typeof W.shield === 'number' && W.shield !== hp) ch.push('Gate shield now adds ' + fmt(hp) + ' (' + fmt(W.shield) + ' when this was measured)');
+    return ch;
+  }
+  function foundOf(F, LAB, R) {
+    const bots = 'Bot matches only (' + thousands(LAB.rows) + ' a row; ' + thousands(LAB.mirrors) + ' for the mirrors and the first-timer rows)';
+    const was = wasOf(F, R);
+    const first = was.length
+      ? bots + ', and none of it is final. Not measured again since the last change: ' + was.join(' and ') + ', so every figure here is from the older rules, and ' +
+        (F.byHand ? 'this tab has not been played by hand with the new numbers.' : 'nobody has played this tab by hand with the new numbers.') +
+        (F.wasNote ? ' ' + F.wasNote : '') + ' This tab met ' + F.met + ' of the lab\'s ' + F.of + ' targets on the older rules.'
+      : bots + '; ' + (F.byHand ? 'this tab has been played by hand, but every figure here is from the bots,' : 'nobody has played this tab by hand,') + ' and none of it is final. This tab meets ' +
+        F.met + ' of the lab\'s ' + F.of + ' targets.';
+    return [
+      first,
+      'A first-timer bot wins ' + F.vsMix + '% against Mix, the default Rival, and ' + F.vsBest.toFixed(1) + '% against Best bot, which uses the lock (the first-timer bot never does).',
+      'Between two Best bots a match lasts about ' + F.length + ' s with ' + F.raids.toFixed(2) + ' raids, half of them no deeper than ' + F.depth + ' lanes past the raid line. Best bot holds ' +
+        F.energy[0].toFixed(1) + ' energy on average and peaks at ' + F.energy[1].toFixed(1) + '.',
+      F.found4,
+    ];
+  }
+  // The lock line comes first where FACTS has the tab's lock-skips (Base, Round two); round three's tabs have none in the lab header.
+  function weakOf(F) {
+    const lockLine = typeof F.skips === 'number'
+      ? ['The lock works as a free swap of two cards: lock your last unwanted card and two new cards are dealt at once, for nothing. Best bot does it about ' + fmt(F.skips) +
+        ' times a match, and a first-timer bot that never locks wins only ' + F.vsBest.toFixed(1) + '% against it.']
+      : [];
+    return lockLine.concat(F.weak).slice(0, 3);
+  }
+  function stylesOf(F) { return STYLE_IDS.filter((id) => typeof F.styles[id] === 'number').map((id) => ({ id, score: F.styles[id] })); }
+
+  /* ------------------------------------------------------------------ the four modes */
+  TWC.slotsModes = TWC.slotsModes || {};
+  const RULES_OF = {};
+  for (const id of SYSTEM_IDS) RULES_OF[id] = SL.create({ system: id, seed: 1 }).R;    // each tab's rules merged over RULES (SYSTEMS), read once at load
+  // the reference for a raid-only Barricade tab's rule text: the post-guard tab without that rule (Round two), found by its rules
+  const REF_ID = SYSTEM_IDS.find((id) => RULES_OF[id].line.guardMode === 'post' && !(RULES_OF[id].cards.barricade && RULES_OF[id].cards.barricade.raid)) || null;
+  for (const id of SYSTEM_IDS) {
+    const R = RULES_OF[id];
+    const F = FACTS[id];
+    const runnable = V.session({
+      system: id, seed: 1, id: 'slots-' + id, title: TAB[id], startSub: START_SUB[id],
+      styles: stylesOf(F), rival: 'mix',
+      flyTo: FLY_TO,                                 // your Overclock badge lands on the energy row
+      init, step, drawDock, onPointer, hints, stats,
+    });
+    TWC.slotsModes[id] = {
+      id, name: TAB[id], verb: VERB[id], runnable, status: V.status, targets, parts,
+      text: { rule: ruleOf(R, REF_ID ? RULES_OF[REF_ID] : null, REF_ID ? TAB[REF_ID] : ''), thumb: thumbOf(R), win: winOf(R), found: foundOf(F, FACTS.lab, R), weak: weakOf(F) },
+    };
+  }
+})(globalThis);
