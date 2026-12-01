@@ -1,5 +1,6 @@
-// rules-slots.js: "Tower slots: round three" (concept sheet 7): the rules, the nine systems (the four tabs, round one's four other tabs
-// kept as history, and the sheet 6 reference) and every bot, as a DOM-free, deterministic page script. Exposes TWC.slots.
+// rules-slots.js: "Tower slots: round four" (concept sheet 7): the rules, the eleven systems (the six tabs, round four's two systems
+// among them, round one's four other tabs kept as history, and the sheet 6 reference) and every bot, as a DOM-free,
+// deterministic page script. Exposes TWC.slots.
 // SOURCE OF TRUTH: the bot lab tools\slots-sim.mjs. This file is an exact port of the lab's range from `export const RULES` to the end of
 // `playMatch`, copied code for code; the only edits are mechanical: `export ` dropped at the start of a line, and the classic-script
 // wrapper below. tools\slots-parity.mjs proves it equal to the lab match for match (identical event streams with private events,
@@ -12,7 +13,8 @@
 // (create: mods.dealSeed, or mods.swapDeals to swap the two streams); (2) the BOTS' noise: mulberry32 (`rng`) seeded from m.botSeed
 // (mods.botSeed; default the match seed). No timer, no network, nothing touches the DOM; it loads in a page from file:// and in a bare
 // Node vm context. Loading it runs nothing but the table definitions.
-// The page offers only the four systems in SHIP (base, round2, round3, round3b; the site shows them round3, round3b, round2, base). The
+// The page offers only the six systems in SHIP (base, round2, round3, round3b, round4, round4b; the site shows them round4, round4b,
+// round3, round3b, round2, base; round4 and round4b, 2026-11-30, are round three without the big versions and its lighter wall). The
 // other five stay in SYSTEMS, carried as data no page reaches, so the tables equal the lab's and the port stays exact: slots6 (sheet 6's
 // Three slots as played, the reference) and round one's defence, charge, surge and overcharge (played by hand and taken off the page in
 // round two). Every RULES.fix flag is
@@ -33,7 +35,19 @@
 //   2348), in the lab's order, every line as it is but for a leading `export ` (1251 lines). Since the round three tweaks
 //   (2026-11-26, .plans\ltw-sheet-7-round-3-tweaks.md step 1) the range is lab lines 1126 to 2377 (1252 lines): the round3 and round3b
 //   entries of SYSTEMS were changed in the lab (round3 post.dps 2; gshield: { hp: 20 } in both; their rule strings and the comment
-//   above round3b, now two lines) and the same lines copied here exactly; nothing else in the range moved. Round two's port took lab lines 811 to
+//   above round3b, now two lines) and the same lines copied here exactly; nothing else in the range moved. Since round four's step 1
+//   (2026-11-30, .plans\ltw-slots-run-1-sound-no-big-pack-page.md) the range is lab lines 1188 to 2452 (1265 lines): the round4 and
+//   round4b entries of SYSTEMS, ADAPT_SYS.round4 / round4b, MIX_SYS.round4 / round4b and both ids in six scripts' `only` lists (the
+//   lab header's PORT NOTES, "ROUND FOUR"), re-ported whole by a script with no hand edit. Round four's step 5 (the same day, the
+//   two tabs on the page) changed two lines in the lab's range and here alike: SHIP gained round4 and round4b (six ids), and the
+//   comment above the round4 entry says "In SHIP since 2026-11-30."; the range is now lab lines 1193 to 2457 (still 1265 lines),
+//   moved only by lab header lines. RALLY (2026-12-01, .plans\ltw-slots-rally-guards.md step 1): six lines of the range changed in the
+//   lab and were copied here exactly (RULES.cards.rally's trailing comment, the round4 entry's rule string and cards line, the round4b
+//   entry's cards line with cards.rally { guards: true, time: 6 }, sidePush's Rally line, VALUE.rally) and one comment line was added
+//   above the round4 entry; the range was then lab lines 1270 to 2535 (1266 lines). QUICK MARCH (2026-12-01,
+//   .plans\ltw-slots-march-6s-rally-face.md step 1): three lines of the range changed in the lab and were copied here exactly (the round4
+//   entry's rule string and cards line, now with march { time: 6 }, and the round4b entry's cards line, the same) and one comment line was
+//   added above the round4 entry; the range is now lab lines 1292 to 2558 (1267 lines). Round two's port took lab lines 811 to
 //   2008 (1198 lines) and round one's (sheet 7 build step 2) lab lines 585 to 1763 (1179 lines); this re-port replaced the block
 //   whole, by a script, with no hand edit. What round three changed inside the range is listed in the lab header's PORT NOTES
 //   ("ROUND THREE, what changed inside the range"): RULES.post.dps and RULES.cards.barricade.raid (both off by default); the round3 and
@@ -64,10 +78,21 @@
 //   banned-string check forbids; this header says it in words instead (above), and nothing else copied needed a change.
 //
 // ===== PAGE NOTES (round three; this port's own, for the page's builders) =====
-//   The tabs: SHIP = ['base', 'round2', 'round3', 'round3b'] (the lab's order); the site and check.mjs list them round3, round3b,
-//   round2, base, and check.mjs compares the four as a set. Read every number from the match's rules (m.R) and the views, never from
-//   the system's id.
-//   On ALL FOUR tabs: dockOf().trap is always false (no Trap in any pool), dockOf().surge is always 0 (no slots.surge) and
+//   The tabs: SHIP = ['base', 'round2', 'round3', 'round3b', 'round4', 'round4b'] (the lab's order; round four's two since
+//   2026-11-30); the site and check.mjs list them round4, round4b, round3, round3b, round2, base, and check.mjs compares the six as a
+//   set. Read every number from the match's rules (m.R) and the views, never from the system's id.
+//   ROUND FOUR (round4 "Round four", round4b "Lighter wall"): round3's fields and cues exactly, with R.over null: no option carries
+//     big / bigAt, no event carries big, no unit is big. round4b also has post.max 3 (three guards at most), post.push 1.5 and
+//     cards.gshield.hp 10. Everything said below for round3 and round3b about guardHit, needs and the raid-only Barricade holds for
+//     round4 and round4b too.
+//   RALLY (2026-12-01; round4 and round4b only): R.cards.rally.time is 6 (8 on every other tab; a replay adds time up to buffs.capX
+//     x time, so 12 s there) and R.cards.rally.guards is true: while Rally runs, the bonus is worked out from the units' push at the
+//     line plus the guards' push (guards x post.push), still x2 and still at most R.cards.rally.cap (+6), so a raided side with its
+//     guards out and no units at the line gains push from Rally. The guards' hits are not doubled. R.cards.rally.mult (the share, absent
+//     = 2) is set by no tab. Read Rally's seconds and the guards rule from m.R, never from the tab id. No event, view or dock field is new.
+//   QUICK MARCH (2026-12-01; round4 and round4b only): R.cards.march.time is 6 (10 on every other tab). Read Quick march's seconds from
+//     m.R.cards.march.time, never from the tab id. No event, view or dock field is new.
+//   On ALL SIX tabs: dockOf().trap is always false (no Trap in any pool), dockOf().surge is always 0 (no slots.surge) and
 //   dockOf().charge is always 0 (no RULES.charge), so the page has no armed mark, no Re-roll timer and no Charge mark. No tab has
 //   a hidden card: no cardPlayed { hidden }, no trapSet, no trap event. The Re-roll is always slots.flat (1).
 //   Base: sheet 6's depth guards (line.guardMode 'depth', publicView side.guardPush = line.guardPush 2, no garrison / posts fields),
@@ -146,8 +171,10 @@
 //   The eight of sheet 6, unchanged: brute (common, 2: one Brute from your gate), chargers (common, 3: two sprinters; each arriving at
 //   the line yanks it 4 toward their gate and pins it, 3.5 s if the line ends in their zone, 1.5 s otherwise; a yank inside your own
 //   pin moves the line but does not restart it), rally (common, 3: 8 s of double push at the line, at most +6, and double hits; a
-//   replay adds time, at most 16 s), march (common, 3: 10 s of double walking speed, a grunt every 1 s, stream cap 8), upgrade
-//   (uncommon, 4: permanent, two levels, +1 dart a volley per level, gate fire x1.1 then x1.2; not dealt at max), overclock (uncommon,
+//   replay adds time, at most 16 s; since RALLY, 2026-12-01, on round4 and round4b: 6 s, at most 12 s, and the guards' push counts
+//   toward the bonus too, still at most +6, the guards' hits not doubled: cards.rally.guards true, time 6), march (common, 3: 10 s
+//   of double walking speed, a grunt every 1 s, stream cap 8; since QUICK MARCH, 2026-12-01, on round4 and round4b: 6 s, cards.march.time 6), upgrade (uncommon, 4: permanent, two levels, +1 dart a volley per
+//   level, gate fire x1.1 then x1.2; not dealt at max), overclock (uncommon,
 //   3: 10 s of double energy income), giant (rare, 4: one Giant), spark (rare, 5: up to 5 enemy fighters within 6 of the line, biggest
 //   first, 25 damage each).
 //   Sheet 7, the Defence tab's four (cards.garrison / gshield / barricade / trap):
@@ -281,10 +308,10 @@
 //   slots.lockDeal 'empty' (a measured variant, not shipped): the auto deal waits until no card is held at all, so with a locked card
 //   the other slots are refilled by a paid Re-roll only.
 //
-// ===== THE NINE SYSTEMS (SYSTEMS; all are Three slots; R = what each lays over RULES; "THE SIX SYSTEMS" and "THE SEVEN SYSTEMS" elsewhere = these) =====
-//   SHIP (what the page offers) = base, round2, round3, round3b (round three: the first two are the "before" tabs). Nothing in the
-//   rules is keyed on a system's id: m.system is only the key that finds
-//   the system's entry (its `deal`, 'slots' for all nine, and its R), and every rule reads m.R. Keyed on the id, outside the rules:
+// ===== THE ELEVEN SYSTEMS (SYSTEMS; all are Three slots; R = what each lays over RULES; "THE SIX", "SEVEN" and "NINE SYSTEMS" elsewhere = these) =====
+//   SHIP (what the page offers) = base, round2, round3, round3b, round4, round4b (round four, 2026-11-30: the page shows round4 and
+//   round4b first, then round3, round3b, round2, base, the four "before" tabs). Nothing in the rules is keyed on a system's id: m.system is only the key
+//   that finds the system's entry (its `deal`, 'slots' for all eleven, and its R), and every rule reads m.R. Keyed on the id, outside the rules:
 //   the bots' fitted numbers (ADAPT_SYS[id], MIX_SYS[id]), which scripts run where (BOTS[x].only), and in the lab part the T1 / T2
 //   baseline (judge: not for base and slots6) and the default of --system (SHIP).
 //   slots6     the reference: sheet 6's Three slots exactly as its page plays it today (Brute 2, March 3, the auto deal, the extra-dart
@@ -309,9 +336,19 @@
 //              Since 2026-11-26: post.dps 2 and cards.gshield.hp 20, not measured (CHANGES, ROUND THREE, TWEAKS BY HAND).
 //   round3b    "Softer wall" (r3: true): round3 with post { push 1.5, dps 2 }: four guards push 6, not 8, and hit twice as hard.
 //              Since 2026-11-26: cards.gshield.hp 20, and round3 hits for 2 too, so only the push differs (TWEAKS BY HAND).
+//   round4     ROUND FOUR "Round four" (r3: true; 2026-11-30): round3 exactly, with over: null (no big versions: every card plays at
+//              its normal size and cost; no option carries big or bigAt, no event carries big). In SHIP since 2026-11-30.
+//   round4b    "Lighter wall" (r3: true; 2026-11-30): round4 with post { start 1, max 3, push 1.5, dps 2 } and cards.gshield.hp 10: at
+//              most three guards, each pushing 1.5 (4.5 in all), still hitting for 2; Gate shield +10. In SHIP since 2026-11-30.
+//              Both are the same rules as round3 with --mods '{"R":{"over":null}}' and '{"R":{"over":null,"post":{"max":3,"push":1.5},
+//              "cards":{"gshield":{"hp":10}}}}' (identical events on 20 seeds: ROUND FOUR at the end of MEASURED below), so those
+//              runs' figures are theirs.
+//              Since RALLY (2026-12-01) both also have cards.rally { guards: true, time: 6 } (Rally counts the guards' push toward its
+//              bonus and lasts 6 s), so those --mods runs describe them as they were before that day (RALLY at the end of MEASURED). Since QUICK MARCH
+//              (2026-12-01) both also have cards.march { time: 6 } (Quick march lasts 6 s; QUICK MARCH at the end of MEASURED).
 //
 // ===== API =====
-//   create({ system, seed, mods }) -> m          systems: slots6, base, defence, charge, surge, overcharge, round2, round3, round3b. mods = { R: partial RULES,
+//   create({ system, seed, mods }) -> m          systems: slots6, base, defence, charge, surge, overcharge, round2, round3, round3b, round4, round4b. mods = { R: partial RULES,
 //                                                gateHp: [a, b], bots: { <bot>: params }, dealSeed, swapDeals, botSeed, lab }
 //   input(m, side, action) -> true / false       the match is changed only when it returns true. Actions:
 //       { type: 'play', card }                   a held card you can afford (and, for a unit card, with room under the unit cap; round
@@ -423,6 +460,9 @@
 //   when h_barricade says so (the Best bot: 6, with lockBar 4); a bot that never locks re-rolls it away once it holds the Re-roll's
 //   price plus keepE; the one-rule styles and scripts re-roll a hand that holds nothing else (deadHand); a bot that never re-rolls
 //   (neverPay) locks it. The Best bot of both tabs is round two's with b_spark -99 (it never plays Spark: THE ANSWERS 7).
+//   On round4 and round4b (2026-11-30) run round3's scripts minus the four about big versions (alwaysBig, neverWait, noWaitBrute,
+//   noWaitGiant): the general ones, the lock ones, shieldTurtle, garrisonRush, barricadeFish, ocFirst, barKeeper and barDrop. Their
+//   Best bot (ADAPT_SYS.round4 / round4b) is round3's copied, NOT re-fitted; its big-version knobs do nothing there.
 //   THE FIT (--fit): random search from the system's ADAPT_SYS start (20-24 tries at 80 a row, against mix, reactor, planner,
 //   rareHunter, human, the scripts and its previous self); objective = half the mean over all rows + half the worst row among the
 //   bots that are not variants of itself; a candidate must hold its previous self; the start and the last three bests are re-checked
@@ -437,7 +477,11 @@
 //   "ROUND TWO, BUILD STEP 1", "ROUND THREE", "ROUND THREE, BUILD STEP 1" (it re-read rareLock and rallyKeep on round3 on 4,000
 //   fresh seeds: both OVER the 54% line, not at it) and "ROUND THREE, TWEAKS BY HAND (2026-11-26): NOT MEASURED" (added the same day:
 //   round3's guards hit for 2 and Gate shield adds 20 on round3 and round3b, so every round3 / round3b figure here is from the older
-//   rules). THE ANSWERS 1, 3, 4 and 5 are about slots6 and round one's other tabs: see the lab) =====
+//   rules). THE ANSWERS 1, 3, 4 and 5 are about slots6 and round one's other tabs: see the lab. Appended 2026-11-30 at the end: the
+//   lab header's block "ROUND FOUR (2026-11-30): THE BIG VERSIONS OFF", copied unchanged but for its heading line; appended 2026-12-01
+//   after it: the lab header's block "RALLY (2026-12-01): RALLY COUNTS THE GUARDS AND GETS SHORTER", copied the same way; appended
+//   2026-12-01 after that: the lab header's block "QUICK MARCH (2026-12-01): QUICK MARCH LASTS 6 SECONDS ON ROUND FOUR AND LIGHTER
+//   WALL", copied the same way; its "(RUN)" means the lab header's RUN section) =====
 // ===== THE TARGETS (Claude's picks; a draw is half a win; the Best bot = adaptive, re-fitted per system) =====
 //   T1 raids a match within 15% of Base (Best bot mirrors; tabs 2 to 5).
 //   T2 the share of matches ending before the 2:00 cap within 15% of Base.
@@ -907,6 +951,126 @@
 //   13.7 raids a match on that screen's rules); Gate shield +20 was screened only on round one's Defence tab: never-taking it 44.5 to
 //   47.7 (worth taking), matches 73 s, 6% at the cap; +15 was neutral (51.0). At the cap the gate with more HP plus shield wins, so
 //   both changes push toward longer matches decided by shields. Re-measuring them needs a run that says "test it".
+//   ROUND FOUR (2026-11-30): THE BIG VERSIONS OFF (step 1 of .plans\ltw-slots-run-1-sound-no-big-pack-page.md)
+//   The designer came back to tower slots after playing round three as tweaked on 2026-11-26, and said: "the double charge ups of the
+//   brute and the king and stuff, I think they're too powerful. So we need to shut those off"; "Maybe we just get rid of it and see
+//   what the balance does."; "If you get a lot of brute power-ups, and brute power-ups are very easy to get." He confirmed he means
+//   the purple big versions (R.over, the old Overcharge tab) and that the Overclock card, which gives energy faster, stays: "I like
+//   that one." Why purple wins: a Brute costs 2, its big version 4 and energy starts at 4, so nearly every Brute comes out big without
+//   a choice; a big Brute is one card doing two cards' work.
+//   TWO NEW SYSTEMS, in SYSTEMS and, since step 5 of the same plan (the same day), in SHIP: the page's two new tabs, shown first,
+//   Round four opening by default (round3 and round3b stay exactly as they are, for comparison):
+//     round4  "Round four" = round3 with over: null. Big off is the designer's ask and nothing else changes.
+//     round4b "Lighter wall" = round4 with post { start 1, max 3, push 1.5, dps 2 } and cards.gshield.hp 10: the lab's pick, offered
+//             because round4 stalls between strong bots. Its three numbers (three guards at most, each pushing 1.5, shield +10) are
+//             the lab's, and they undo three of the designer's own (four guards, each pushing 2, shield +20), so it is a comparison,
+//             not a replacement.
+//   Bots: ADAPT_SYS.round4 and .round4b are round3's numbers copied; MIX_SYS gives both {}; the scripts are round3's minus the four
+//   about big versions (alwaysBig, neverWait, noWaitBrute, noWaitGiant). THE BEST BOT WAS NOT RE-FITTED: it is round3's bot playing
+//   rules it was not fitted on, it never plays Chargers, Tower upgrade or Spark, and a person may break a wall in ways it does not.
+//   WHOSE FIGURES: the plan stage measured round3 with --mods, which are these two systems' rules exactly. Proof (step 1, a throwaway
+//   script, not kept): create({ system: 'round4', seed }) and round3 with mods { R: { over: null } } have deep-equal R, and 20 seeds
+//   x 4 bot pairs (adaptive mirror, human v mix, adaptive v mix, barKeeper v adaptive) gave identical events and results; the same for
+//   round4b against '{"R":{"over":null,"post":{"max":3,"push":1.5},"cards":{"gshield":{"hp":10}}}}' (160 matches, no event with big).
+//   Best bot v Best bot, 1,200 matches a row unless marked (2026-11-30):
+//     rules                                                       reach the 2:00 cap   median   winner's margin   raids 16+ lanes
+//     round3 as last measured (big on, guards hit 1, shield +10)          14%            78 s        39.8              8%
+//     round3 as it is now (big on, guards hit 2, shield +20)              51%           120 s        35.0              6%
+//     the same with big versions off (round4)                             80%           120 s        23.2              2%
+//     big off, 3 guards at most, each pushing 1.5, shield +10 (round4b)   11%           79.7 s       40.2              7%
+//   - The first row reproduces the old figures exactly, so the lab did not drift.
+//   - The second row is new: the two numbers changed by hand on 2026-11-26 were never measured, and between strong equal players
+//     they stall half the matches. The lab's warning from that day (CHANGES, ROUND THREE, TWEAKS BY HAND) was right.
+//   - Big units were what broke a four-guard wall. Without them strong bots bounce off it: 17.3 raids a match, half of them 0.4
+//     lanes deep, 96% of sides end with four guards.
+//   - Against the default Rival it is much milder: a first-timer bot against Mix reaches the cap 19% of the time on round3 as it is
+//     now and 25% with big off (median 87 s, wins 46.2%). Mix against Mix: 25% at the cap, median 85.8 s.
+//   - Other fixes screened with big off (share of Best bot mirrors at the cap, 800 matches): guards push 1.5 only 59%; 3 guards only
+//     60%; shield +10 only 56%; guards hit 1 only 69%; 2 guards only 24%; guards push 1 only 32%; 3 guards and shield +10 29%; 3
+//     guards, shield +10, guards hit 1 18%; 2 guards and shield +10 3%; double damage from 0:45 alone 74%; a bigger Giant (push 7)
+//     78%. The pick (3 guards, push 1.5, shield +10) is the one nearest to round three's measured pace.
+//   - First-timer bot against each Rival style, big off: Army only 92%, Buffs only 77%, Planner 59%, Coin flip 53%, First card 52%,
+//     Reactor 49%, Mix 46%, Best bot 18%. The game's five difficulty levels keep their order.
+//   Raw output (beside the lab in tools\; listed in its RUN section): out-screen-round4-1.txt, -2.txt and -3.txt (the screens, tools/levers.mjs, no code edited), and
+//   out-core-round4-plan.txt, out-picker-round4-plan.txt, out-core-round4b-plan.txt, out-picker-round4b-plan.txt (this lab's own
+//   report on round3 with --mods). Not re-run on the new ids (step 1 did not say "test it"); `node tools/slots-sim.mjs --system
+//   round4,round4b --part core --n 600` would confirm them. Nobody has played round4 or round4b by hand.
+//   RALLY (2026-12-01): RALLY COUNTS THE GUARDS AND GETS SHORTER (step 1 of .plans\ltw-slots-rally-guards.md)
+//   The designer played run 1's build (Round four, big versions off, with sound) and said: "One thing I think might be overpowered is
+//   Rally. I think Rally might need to come down to 1.5 push. Instead of 2. times."; "maybe Rally should also count towards the guards
+//   stuff too, because there's sometimes when Rally could be like a defensive play as well."; "Maybe 8 seconds is too long on it.
+//   Maybe it needs to be shorter, like 6 seconds."; "Does we definitely need to give it to the guards, but then do we need to lower it
+//   by 2 seconds, or do we need to lower the times by 0.5? You want to run some numbers maybe?"
+//   Rally until now (cards.rally): cost 3, common, 8 s; your units at the line push double, the bonus at most +6; your units hit twice
+//   as hard; a replay adds time. Guards were not doubled (sidePush worked the bonus out from the units' push only).
+//   TWO NEW RULE FIELDS, both opt-in and off unless a system sets them, so every older system replays identically:
+//     cards.rally.guards  true = the bonus is worked out from the units' push plus the guards' push (g x gp in sidePush).
+//     cards.rally.mult    the push share under Rally (absent = 2); the bonus is (share - 1) x the push, still at most cap. Not used by
+//                         any system; added so x1.5 is one number away.
+//   THE PICK, version B, on round4 and round4b in place: cards.rally { guards: true, time: 6 }. x2 and the +6 cap stay; your units
+//   still hit double, the guards' hits are not doubled. round3 and every older system keep Rally as it was (8 s, no guards).
+//   Measured in the plan stage on a patched copy of this lab (the same two code lines as now here), the strong bot (adaptive) as both
+//   sides. Columns: Best bot mirrors that reach the 2:00 cap; the winner's margin in those mirrors (of 75 HP); the Best bot that never
+//   takes Rally against the Best bot (50 = the card does not matter, low = you cannot win without it); the "keep Rally locked until 6
+//   push is at the line" trick (rallyKeep) against the Best bot (the lab's line is 54); the first-timer bot against Mix, the default
+//   Rival, and that match's median length.
+//   Round four (round4):
+//     version                              at the cap   margin   never Rally   lock trick   first-timer v Mix   length
+//     today (8 s, x2, no guards)               79%        23.4       37.1         59.4             45.9%           87 s
+//     A: guards count                          87%        17.3       34.6         58.6             45.4%           93 s
+//     B: guards count, 6 s                     89%        19.2       47.5         57.4             43.9%           96 s
+//     C: guards count, x1.5                    91%        14.5       42.8         59.0             45.8%          102 s
+//     D: guards count, 6 s, x1.5               93%        12.9       48.3         55.2             44.8%          105 s
+//     E: 6 s, no guards                        84%        21.2       45.2         57.9             43.3%           91 s
+//     F: x1.5, no guards                       84%        20.6       43.1         57.5             44.9%           94 s
+//   Lighter wall (round4b):
+//     version                              at the cap   margin   never Rally   lock trick   first-timer v Mix   length
+//     today                                    11%        39.8       14.8         54.0             44.0%           66 s
+//     A: guards count                          21%        40.3       12.0         55.1             43.8%           70 s
+//     B: guards count, 6 s                     17%        38.3       25.4         53.4             43.5%           71 s
+//     C: guards count, x1.5                    30%        39.3       20.5         54.5             43.5%           73 s
+//     D: guards count, 6 s, x1.5               27%        37.9       32.2         52.2             42.6%           74 s
+//     E: 6 s, no guards                        10%        37.2       26.7         55.4             43.1%           68 s
+//     F: x1.5, no guards                       16%        40.6       24.8         55.5             42.8%           70 s
+//   Raw output (beside the lab in tools\): out-screen-rally-round4-plan.txt and out-screen-rally-round4b-plan.txt (tools/levers.mjs,
+//   1,000 seeds a row, both seats, so 2,000 matches a row: the cap share, the margin, never Rally and the first-timer rows) and
+//   out-hunt-rally-plan.txt (tools/hunt/hunt.mjs, 2,000 matches a row, +/- 2.2: the lock trick).
+//   - Rally was the card you could not do without: a Best bot that never takes it scores 37 on Round four and 15 on Lighter wall (on
+//     round3, never taking the Giant scored 42 and never taking Garrison 33).
+//   - The lock trick is stronger than it was on round3 (59.4 on Round four today against 56). No version brings it under the line on
+//     Round four (D is closest, 55.2); on Lighter wall B and D do.
+//   - Every change makes Round four stall more between strong bots (79% at the cap today, 84 to 93% after). Counting the guards is the
+//     biggest single push that way: a raided side with four guards out gets the full +6 every time.
+//   - Six seconds is what stops Rally being mandatory (never Rally 47.5 on Round four with B); x1.5 with the guards counted does less
+//     for that (42.8) and stalls more, because on defence the bonus stays near the +6 cap.
+//   - Against the default Rival a first-timer bot moves by at most 2.6 points in any version, and matches run 4 to 18 s longer.
+//   WHY B: the designer said the guards part is definite. Of the versions that count the guards, B is the one that stops Rally being
+//   mandatory on Round four (47.5), brings the lock trick under the line on Lighter wall (53.4) and adds the least stall on Lighter wall
+//   (17%); six seconds was also the designer's own second idea. Rejected: C and D (x1.5, the designer's first idea): with the guards
+//   counted the defensive Rally mostly stays at the cap, it does less to stop Rally being mandatory, and it stalls more (91 to 93% on
+//   Round four, 27 to 30% on Lighter wall). E (6 s, no guards) stalls least, but the guards part is definite.
+//   WHAT B COSTS: Round four between Best bots goes from 79% of matches at the 2:00 cap to 89%, and the winner's margin from 23 to 19.
+//   Against the default Rival it is a 96 s match and a 44% first-timer score, close to before. Round four's stall is not fixed here;
+//   the lab's answer to it is still the wall (Lighter wall: 17% at the cap with B).
+//   THE BOTS WERE NOT RE-FITTED: ADAPT_SYS and MIX_SYS are unchanged. Only the one valuation line VALUE.rally learned the two new
+//   fields (the same line the plan stage measured with); a fitted bot might use a defensive Rally better and stall more.
+//   Nobody has played the new Rally by hand. The plan's figures are to be reproduced on round4 and round4b as they now stand (RUN).
+//   QUICK MARCH (2026-12-01): QUICK MARCH LASTS 6 SECONDS ON ROUND FOUR AND LIGHTER WALL (step 1 of .plans\ltw-slots-march-6s-rally-face.md)
+//   NOT MEASURED. The designer, playing the new Rally on Round four, asked: "Let's try also the speed up boost. To last for 6 seconds as
+//   well. Would that be a big change?" "The speed up boost" is Quick march (cards.march: cost 3, common, 10 s; your army walks twice as
+//   fast and your gate sends a grunt every second while it lasts). Overclock also lasts 10 s but speeds nothing up, so it is not the card.
+//   THE CHANGE: round4 and round4b get cards.march { time: 6 }, one more field in the cards override that already carries
+//   rally { guards: true, time: 6 }. No code line of the rules changed: timed(m, s, 'march', C.time, 'march'), the grunt stream, the
+//   walk and the bots' VALUE.march valuation all read R.cards.march.time already. round3 and every older system keep 10 s and replay
+//   identically. RULES.cards.march itself is not edited.
+//   WHAT THE LAB KNEW BEFORE (all with a 10 s Quick march): the Best bot that always / never takes it scored 50.2 / 42.2 on round3
+//   (52.0 / 38.8 on round3b); the bots played it 5.7 times a match in Round four mirrors. Nothing has read Quick march at 6 s. 10 to 6
+//   is a 40% cut (Rally lost 25%), and it cuts the free grunts as well as the fast walking.
+//   EVERY FIGURE PRINTED FOR round4 AND round4b ANYWHERE IN THIS HEADER, AND THE RAW FILES out-core-round4-rally.txt,
+//   out-picker-round4-rally.txt, out-picker-round4b-rally.txt, out-screen-rally-*.txt AND out-hunt-rally-plan.txt, WERE READ WITH A
+//   10 s QUICK MARCH. The bots were not re-fitted (VALUE.march reads the time from the rules). Nobody has played the change by hand.
+//   For a later run that says "test it", the command that reads 6 against 8 and 10 (and the same with round4b):
+//     node tools/levers.mjs round4 1000 "mirror:adaptive;vs:human|mix;never:march" "{\"six\":{},\"eight\":{\"R\":{\"cards\":{\"march\":{\"time\":8}}}},\"ten\":{\"R\":{\"cards\":{\"march\":{\"time\":10}}}}}"
 //
 
 (function (g) {
@@ -914,7 +1078,7 @@
   const TWC = (g.TWC = g.TWC || {});
 
 // ======================================================================================================================================
-// RULES to playMatch: copied from tools\slots-sim.mjs (lab lines 1126 to 2377); only a leading `export ` dropped
+// RULES to playMatch: copied from tools\slots-sim.mjs (lab lines 1292 to 2558); only a leading `export ` dropped
 // ======================================================================================================================================
 const RULES = {
   dt: 0.1, lane: 100, gateHp: 75, timeCap: 120,                        // gateHp: first draft 30 (sheet 5); round 1 60; round 2 75 (pace after the short pin)
@@ -945,7 +1109,7 @@ const RULES = {
     brute:     { rarity: 'common',   cost: 5, unit: 'brute', count: 1, from: 'gate' },
     chargers:  { rarity: 'common',   cost: 3, count: 2, speed: 24, yank: 4, pin: 3.5, pinOut: 1.5, renew: false, inPin: null, dartable: false },   // pinOut (round 2): the pin when the line is not in their zone after the yank   // first draft yank 3, pin 3; dartable: enemy darts may target a charger in range
     squad:     { rarity: 'common',   cost: 5, unit: 'grunt', count: 3, from: 'gate' },                                // cut
-    rally:     { rarity: 'common',   cost: 3, time: 8, mode: 'double', cap: 6, plus: 1, max: 3, dps: 2 },             // first draft 5 s, no cap, dps 1
+    rally:     { rarity: 'common',   cost: 3, time: 8, mode: 'double', cap: 6, plus: 1, max: 3, dps: 2 },             // first draft 5 s, no cap, dps 1; RALLY (2026-12-01), opt-in, off here: guards true = the guards' push counts toward the bonus, mult = the push share (absent = 2)
     march:     { rarity: 'common',   cost: 4, time: 10, walk: 2, every: 1, cap: 2 },                                  // first draft 8 s, cap 0
     shield:    { rarity: 'uncommon', cost: 4, time: 3 },                                                              // cut
     upgrade:   { rarity: 'uncommon', cost: 5, darts: [4, 4, 4], extra: 2, fire: 0.1, atMax: false },                // 2026-11-23 (not measured): +1 dart a level, `extra` HP each (was darts [4, 5, 6], no extra)   // first draft [4, 6, 8, 10], 0.2, dealt at max
@@ -1019,7 +1183,19 @@ const SYSTEMS = [
     R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade'], line: { guardMode: 'post' }, post: { start: 1, max: 4, push: 1.5, dps: 2 },
                              cards: { barricade: { time: 4, reset: true, cost: 1, raid: true, half: true }, gshield: { hp: 20 } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
                              over: { mult: 2, cards: { brute: { unit: { push: 6, hp: 70, dps: 3 } }, giant: { unit: { push: 12, hp: 130, dps: 5 } },
-                                                       chargers: { count: 2, yank: 8, pin: 5, pinOut: 2 }, spark: { chain: 8, dmg: 50 } } } }) }
+                                                       chargers: { count: 2, yank: 8, pin: 5, pinOut: 2 }, spark: { chain: 8, dmg: 50 } } } }) },
+  // ROUND FOUR (2026-11-30): round three with the big versions switched off (over: null), nothing else changed; and the lab's lighter
+  // wall beside it: at most three guards, each pushing 1.5, and Gate shield back to +10 (ROUND FOUR in the header). In SHIP since 2026-11-30.
+  // RALLY (2026-12-01): on both, Rally counts the guards' push toward its bonus (still x2, still at most +6) and lasts 6 s (RALLY in the header).
+  // QUICK MARCH (2026-12-01): on both, Quick march lasts 6 s too (10 elsewhere); one more field in the same cards override (QUICK MARCH in the header).
+  { id: 'round4', deal: 'slots', status: 'candidate', name: 'Round four', r3: true, rule: 'Round three with no big versions: every card plays at its normal size; Rally also doubles your guards\' push (still at most +6) and lasts 6 s; Quick march lasts 6 s',
+    R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade'], line: { guardMode: 'post' }, post: { start: 1, max: 4, push: 2, dps: 2 },
+                             cards: { barricade: { time: 4, reset: true, cost: 1, raid: true, half: true }, gshield: { hp: 20 }, rally: { guards: true, time: 6 }, march: { time: 6 } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
+                             over: null }) },
+  { id: 'round4b', deal: 'slots', status: 'candidate', name: 'Lighter wall', r3: true, rule: 'Round four, but at most three guards, each pushing 1.5, and Gate shield adds 10',
+    R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade'], line: { guardMode: 'post' }, post: { start: 1, max: 3, push: 1.5, dps: 2 },
+                             cards: { barricade: { time: 4, reset: true, cost: 1, raid: true, half: true }, gshield: { hp: 10 }, rally: { guards: true, time: 6 }, march: { time: 6 } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
+                             over: null }) }
 ];
 const CARD_IDS = ['brute', 'chargers', 'squad', 'rally', 'march', 'shield', 'upgrade', 'overclock', 'giant', 'spark', 'guards', 'archer', 'garrison', 'gshield', 'barricade', 'trap'];
 const ARMY = ['brute', 'squad', 'giant', 'archer'];
@@ -1027,7 +1203,7 @@ const BUFFS = ['rally', 'march', 'shield', 'upgrade', 'overclock', 'guards', 'ga
 const NEW_CARDS = ['garrison', 'gshield', 'barricade', 'trap'];
 const RANK = { common: 1, uncommon: 2, rare: 3 };
 const SYS = Object.fromEntries(SYSTEMS.map((x) => [x.id, x]));
-let SHIP = ['base', 'round2', 'round3', 'round3b'];   // sheet 7's tabs since round three (Base and round2 = the "before" tabs; round3 and round3b = round three's two; slots6 is the reference: sheet 6 as played; defence, charge, surge and overcharge stay in SYSTEMS as history)
+let SHIP = ['base', 'round2', 'round3', 'round3b', 'round4', 'round4b'];   // sheet 7's tabs since round four, 2026-11-30 (Base, round2, round3 and round3b = the "before" tabs; round4 and round4b = round four's two; slots6 is the reference: sheet 6 as played; defence, charge, surge and overcharge stay in SYSTEMS as history)
 
 function rng(seed) {                     // mulberry32 (bots' noise)
   let a = seed >>> 0;
@@ -1086,7 +1262,7 @@ function spawn(m, s, kind, edge = 0, k = 0, speed, from, big) {     // from: lan
 function sidePush(m, s, frontUnits, g, gp) {
   const R = m.R;
   let p = frontUnits.reduce((a, u) => a + u.push, 0);
-  if (on(m, s, 'rally')) { const C = R.cards.rally; p = C.mode === 'double' ? p + Math.min(C.cap ?? 99, p) : p + Math.min(C.max, C.plus * frontUnits.filter((u) => u.push > 0).length); }   // double: at most +cap
+  if (on(m, s, 'rally')) { const C = R.cards.rally; p = C.mode === 'double' ? p + Math.min(C.cap ?? 99, (C.guards ? p + g * gp : p) * ((C.mult ?? 2) - 1)) : p + Math.min(C.max, C.plus * frontUnits.filter((u) => u.push > 0).length); }   // double: at most +cap; guards (RALLY, 2026-12-01): the guards' push counts toward the bonus; mult: the share (absent = 2)
   return p + g * gp;
 }
 // what one guard pushes now: the Defence tab's post guards push post.push; sheet 6's guards push guardPush (+ the Charge tab's bonus for
@@ -1828,7 +2004,7 @@ const VALUE = {                                 // (look, rules, big): big = the
     if (L.theirPin > 0 && L.room < 6) v = Math.max(v, 7);
     return v;
   },
-  rally(L, R) { const C = R.cards.rally, b = C.mode === 'double' ? Math.min(C.cap ?? 99, L.myAtPush) : Math.min(C.max, C.plus * L.myAt); return 0.6 * pushGain(L, b, C.time * 0.8) + (C.dps > 1 ? (C.dps - 1) * Math.min(6, L.myAt) * C.time * 0.15 : 0); },
+  rally(L, R) { const C = R.cards.rally, b = C.mode === 'double' ? Math.min(C.cap ?? 99, (L.myAtPush + (C.guards ? L.my.guards * (R.post && R.post.push != null ? R.post.push : R.line.guardPush) : 0)) * ((C.mult ?? 2) - 1)) : Math.min(C.max, C.plus * L.myAt); return 0.6 * pushGain(L, b, C.time * 0.8) + (C.dps > 1 ? (C.dps - 1) * Math.min(6, L.myAt) * C.time * 0.15 : 0); },
   guards(L, R) { const C = R.cards.guards, g = Math.max(L.my.guards, C.min || 0); return pushGain(L, g * C.plus + (g - L.my.guards) * R.line.guardPush, C.time * 0.8) + (g === 0 && L.room < 10 && L.vel < 0 ? 1 : 0); },
   shield(L, R) { const C = R.cards.shield; return L.e.tower.rate * C.time * 1.2 + (L.room < 3 && L.vel < 0 ? 3 : 0) + 0.3; },
   upgrade(L, R) { return L.my.level >= maxLevel(R) ? 0 : 1.3 * ((L.left / R.timeCap) * 9 + 1); },
@@ -2045,10 +2221,13 @@ const ADAPT_SYS = {
   // each) found nothing better on fresh seeds, so the start was kept; never-Spark then went in by hand from a read (55.2 / 55.0 on
   // 3,200 matches: CHANGES, ROUND THREE)
   round3: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":1,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6},
-  round3b: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":1,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6}
+  round3b: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":1,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6},
+  // round four (2026-11-30): round3's numbers copied as they are, not re-fitted (the big-version knobs do nothing with over: null)
+  round4: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":1,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6},
+  round4b: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":1,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6}
 };
 // the default Rival's per-system numbers (a bot knob, not a rule): wrong = the share of its takes that are a random other option
-const MIX_SYS = { slots6: {}, base: {}, defence: {}, charge: {}, surge: {}, overcharge: {}, round2: {}, round3: {}, round3b: {} };
+const MIX_SYS = { slots6: {}, base: {}, defence: {}, charge: {}, surge: {}, overcharge: {}, round2: {}, round3: {}, round3b: {}, round4: {}, round4b: {} };
 const BOTS = {
   mix: { style: true, about: 'the default Rival: the best value for its cost right now (cardWorth - perE x cost), never full; never locks', defaults: { ...RIVAL_T, ...MIXP }, bySystem: MIX_SYS, act: chooser },
   reactor: { style: true, about: 'answers your last card when its hand has the answer (ANSWER); otherwise mix', defaults: { ...RIVAL_T, ...MIXP }, act: reactorAct },
@@ -2073,10 +2252,10 @@ const BOTS = {
   rareLock: { script: true, lockOnly: true, about: 'the Best bot that locks any rare it holds and re-rolls only the other two', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { lockBar: 50, h_giant: 99, h_spark: 99 }, act: chooser },
   lockSkip: { script: true, lockOnly: true, about: 'the Best bot that locks its last unwanted card (two new cards come free) instead of paying to re-roll', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { lockSkip: 1 }, act: chooser },
   noLock: { script: true, lockOnly: true, about: 'the Best bot that never locks', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { lockBar: 99, lockSkip: 0 }, act: chooser },
-  shieldTurtle: { script: true, only: ['defence', 'round2', 'round3', 'round3b'], about: 'every Gate shield at once; re-rolls for one whenever it holds none; else the Best bot', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', act: fishAct('gshield') },
+  shieldTurtle: { script: true, only: ['defence', 'round2', 'round3', 'round3b', 'round4', 'round4b'], about: 'every Gate shield at once; re-rolls for one whenever it holds none; else the Best bot', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', act: fishAct('gshield') },
   trapSpam: { script: true, only: ['defence'], about: 'a Trap whenever none is armed (re-rolls for one); else the Best bot', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', act: fishAct('trap') },
-  garrisonRush: { script: true, only: ['defence', 'round2', 'round3', 'round3b'], about: 'every Garrison first (re-rolls for them until the gate is full); else the Best bot', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', act: fishAct('garrison') },
-  barricadeFish: { script: true, only: ['defence', 'round2', 'round3', 'round3b'], about: 'a Barricade whenever held (re-rolls for one); else the Best bot', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', act: fishAct('barricade') },
+  garrisonRush: { script: true, only: ['defence', 'round2', 'round3', 'round3b', 'round4', 'round4b'], about: 'every Garrison first (re-rolls for them until the gate is full); else the Best bot', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', act: fishAct('garrison') },
+  barricadeFish: { script: true, only: ['defence', 'round2', 'round3', 'round3b', 'round4', 'round4b'], about: 'a Barricade whenever held (re-rolls for one); else the Best bot', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', act: fishAct('barricade') },
   banker: { script: true, only: ['charge'], about: 'never drops below 8 energy anywhere on the lane: plays only what leaves 8 or more', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { holdE: 8, holdBar: 99, holdAlways: true, waste: -1 }, act: chooser },
   neverBank: { script: true, only: ['charge'], about: 'the Best bot that never holds energy for its guards', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { holdE: 0 }, act: chooser },
   bank5: { script: true, only: ['charge'], about: 'the Best bot that keeps 5 energy whenever the line is on its half', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { holdE: 5, holdBar: 99 }, act: chooser },
@@ -2085,12 +2264,12 @@ const BOTS = {
   onlyOne: { script: true, only: ['surge'], about: 'the Best bot that never pays the raised price', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { maxReroll: 1 }, act: chooser },
   payTwo: { script: true, only: ['surge'], about: 'the Best bot that pays either price', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { maxReroll: 99 }, act: chooser },
   // build step 1's hunt (2026-11-24; tools/hunt/hunt.mjs): the two techniques that beat the Best bot of the plan stage above 54%, kept as scripts
-  ocFirst: { script: true, only: ['base', 'defence', 'charge', 'surge', 'overcharge', 'round2', 'round3', 'round3b'], about: 'the Best bot that plays Overclock first: as soon as it can pay for it, saving for it while it is held (b_overclock 99)', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { b_overclock: 99 }, act: chooser },
+  ocFirst: { script: true, only: ['base', 'defence', 'charge', 'surge', 'overcharge', 'round2', 'round3', 'round3b', 'round4', 'round4b'], about: 'the Best bot that plays Overclock first: as soon as it can pay for it, saving for it while it is held (b_overclock 99)', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { b_overclock: 99 }, act: chooser },
   noWaitBrute: { script: true, only: ['overcharge', 'round2', 'round3', 'round3b'], about: 'the Best bot that never waits for a big Brute (it still waits for a big Giant)', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { w_brute: 0 }, act: chooser },
   // round three: the two ways to treat a Barricade that cannot be played yet, and the wait for a big Giant
   noWaitGiant: { script: true, only: ['round3', 'round3b'], about: 'the Best bot that never waits for a big Giant (it still plays big when it happens to hold double)', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { w_giant: 0 }, act: chooser },
-  barKeeper: { script: true, only: ['round3', 'round3b'], about: 'the Best bot that always keeps a Barricade locked for the next raid (h_barricade 99, lockBar 50)', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { h_barricade: 99, lockBar: 50 }, act: chooser },
-  barDrop: { script: true, only: ['round3', 'round3b'], about: 'the Best bot that never keeps a Barricade for later (h_barricade 0): it plays one only if a raid is on while it holds it', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { h_barricade: 0 }, act: chooser }
+  barKeeper: { script: true, only: ['round3', 'round3b', 'round4', 'round4b'], about: 'the Best bot that always keeps a Barricade locked for the next raid (h_barricade 99, lockBar 50)', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { h_barricade: 99, lockBar: 50 }, act: chooser },
+  barDrop: { script: true, only: ['round3', 'round3b', 'round4', 'round4b'], about: 'the Best bot that never keeps a Barricade for later (h_barricade 0): it plays one only if a raid is on while it holds it', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { h_barricade: 0 }, act: chooser }
 };
 const scriptOk = (system, name) => { const B = BOTS[name], Y = SYS[system], Sl = { ...RULES.slots, ...((Y.R || {}).slots || {}) }; return (!B.only || B.only.includes(system)) && (!B.lockOnly || !!Sl.lock); };
 const STYLES = Object.keys(BOTS).filter((k) => BOTS[k].style);

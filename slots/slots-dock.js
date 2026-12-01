@@ -1,4 +1,11 @@
-/* Tower slots: round three (concept sheet 7): slots-dock.js, the one dock (Three slots) and the four tabs as playable modes
+/* Tower slots: round four (concept sheet 7): slots-dock.js, the one dock (Three slots) and the six tabs as playable modes
+   (round four, 2026-11-30, step 5 of .plans/ltw-slots-run-1-sound-no-big-pack-page.md, added round4 "Round four" and round4b
+   "Lighter wall" in front of the four below, with their FACTS, and the "no big versions" and "at most N guards" changes in the rule
+   text; nothing else here changed for them: with R.over null no card turns big, as on Base)
+   (Rally, 2026-12-01, step 2 of .plans/ltw-slots-rally-guards.md: on round4 and round4b Rally counts the guards' push and lasts 6 s
+   (cards.rally.guards, cards.rally.time); FACTS.round4 and FACTS.round4b were refilled from the lab's reports on those rules, and
+   Rally's card face ("Push x2 + guards, 6 s"), "The cards" and the rule text read the change from the rules in force, so the
+   other four tabs still say "Push x2 for 8 s")
    (round three's plan .plans/ltw-sheet-7-round-3.md, step 5, "The dock and the modes (slots-dock.js)"; round two's plan was
    .plans/ltw-sheet-7-round-2.md and round one's .plans/ltw-concept-sheet-7.md). Adapted from sheet 6's deal-dock.js, keeping only its
    slots dock. A classic script: nothing runs at load except reading the rules and building the four mode objects; it needs
@@ -46,6 +53,10 @@
                   with them, round two: "Wait and it turns big" on a held card that has a big version and is not big yet); "Get the
                   line into the red zone".
      stats        on the result card: the cards you played by kind (rares and big plays marked), and the Rival's.
+   Juice item 8 (run 1, step 6, plan .plans/ltw-slots-run-1-sound-no-big-pack-page.md): DOCK_FEEL (exported as TWC.slotsDock.FEEL)
+   holds two switches and their numbers: pip (the energy pip that has just filled swells and eases back) and hop (a card whose energy
+   has just reached its cost lifts a few px and comes back once). Their clocks are set in step, never in draw; with both off the dock
+   draws exactly what it drew before.
    Every animation clock is set in cfg.step from s.fresh and the state; drawDock only reads them against s.t and draws nothing
    random. Every number on a card or in the page text is read from the rules in force (s.m.R, the dock, or the tab's rules at
    load), never typed in; numbers may be fractions (a guard pushes 1.5) and go through fmt (kit.fmtN), never rounded. Only FACTS
@@ -56,7 +67,8 @@
    from the rules its figures were measured with (FACTS was) says the figures are from the older rules and names each difference.
 
    TWC.slotsModes[id] = { id, name, verb, runnable, status, targets(state) -> { card(id), option(i), lock(i), reroll, again, play,
-                          style(id) }, text: { rule, thumb, win, found, weak }, parts(state) } for round3, round3b, round2 and base.
+                          style(id) }, text: { rule, thumb, win, found, weak }, parts(state) } for round4, round4b, round3, round3b,
+                          round2 and base.
    targets: card(id) is the play point of the card button that card sits on now (null when it is not one of your dock's options);
    option(i) the same point for slot i (an empty slot is still a frame); lock(i) the centre of slot i's padlock touch area (null
    while the slot is empty: an empty slot has no tab); reroll the Re-roll button; again null until the match is over; play the
@@ -128,6 +140,37 @@
        styles      the first-timer's score against each Rival style (the Rival picker row; mix = T5, adaptive = vsBest) */
   const FACTS = {
     lab: { rows: 600, mirrors: 1200 },
+    // ROUND FOUR WITH THE NEW RALLY (2026-12-01, .plans\ltw-slots-rally-guards.md step 2): every field but found4 and the figures in
+    // weak from the lab's own reports on the built rules (Rally counts the guards and lasts 6 s), three raw outputs in tools\:
+    // out-core-round4-rally.txt (the core report on round4 and round4b, n 600), out-picker-round4-rally.txt and
+    // out-picker-round4b-rally.txt; taken field for field as run 1 took them from out-core-round4-plan.txt, out-picker-round4-plan.txt,
+    // out-core-round4b-plan.txt and out-picker-round4b-plan.txt (2026-11-30, the old Rally). found4's Rally figures (at the cap, the
+    // winner's margin, never taking Rally, the lock trick) are the plan's two tables instead, from out-screen-rally-round4-plan.txt,
+    // out-screen-rally-round4b-plan.txt (tools\levers.mjs, 2,000 matches a row) and out-hunt-rally-plan.txt (tools\hunt\hunt.mjs,
+    // 2,000 a row), so each figure keeps its own source: the core report's share at the cap (89% and 18%) and margin (18.8 and 38.5)
+    // differ a little from the tables' (89% and 17%, 19.2 and 38.3). Measured on the rules in force, so no was. 600 a row; the mirrors
+    // and the first-timer rows 1,200. The Best bot is round3's, taught only how the new Rally adds up, not fitted again.
+    // QUICK MARCH (2026-12-01, .plans\ltw-slots-march-6s-rally-face.md): Quick march lasts 6 s on both tabs since that day (the designer's
+    // call; cards.march.time, 10 on every other tab). NOT MEASURED: every figure here was read with a 10 s Quick march, and nobody has
+    // measured or played the change; each tab's last weak line says so. No figure was changed.
+    round4: {
+      met: 6, of: 9, vsMix: 44.9, vsBest: 18.0, length: 120.0, raids: 18.47, depth: 0.4, energy: [2.5, 5.6], skips: 4.37,
+      found4: 'Rally was the card you could not do without: a Best bot that never took it scored 37.1 against one that did. Rally now counts your guards\' push as well as your units\' and lasts 6 s instead of 8, and never taking it scores 47.5. The cost is more stalling: 89% of matches between two Best bots reach the 2:00 time cap (79% before the change), and the winner ends only 19.2 HP ahead of 75. Keeping Rally locked until 6 push is at the line still beats Best bot 57.4 times in 100, over the lab\'s line of 54. These figures are from 2,000 matches a row. An earlier read of 1,200 matches put the share at the cap at 51% on Round three as it stands, big versions on. Nobody has played the new Rally by hand.',
+      weak: [
+        'The line bounces off the guards: there are 18.47 raids a match and half of them get no deeper than 0.4 lanes, and 98% of sides end a match with all four guards, so most matches between strong players end on gate HP at the time cap. Rally counting the guards adds to this: a raided side with four guards out gets the full +6.',
+        'Best bot was not fitted again for these rules: it is Round three\'s Best bot, taught only how the new Rally adds up, and it never plays Chargers, Tower upgrade or Spark. Two simple scripts beat it about 61 to 62 times in 100 (one locks any rare it holds, the other never keeps a Barricade for later), and a person may break the wall in ways it does not. Quick march lasts 6 s here since 2026-12-01 (the designer\'s call); every figure above was read with a 10 s Quick march, and nobody has measured or played the change.',
+      ],
+      styles: { mix: 44.9, reactor: 47, planner: 56, rareHunter: 99, coinFlip: 54, armyOnly: 90, buffsOnly: 75, firstCard: 52, adaptive: 18.0 },
+    },
+    round4b: {
+      met: 6, of: 9, vsMix: 43.8, vsBest: 18.3, length: 86.5, raids: 11.68, depth: 0.9, energy: [2.6, 5.5], skips: 4.26,
+      found4: 'Rally was even more the card you could not do without here: a Best bot that never took it scored 14.8. Rally now counts your guards\' push as well as your units\' and lasts 6 s instead of 8, and never taking it scores 25.4, so it is still close to a must-take. With the lighter wall only 17% of matches between two Best bots reach the time cap (11% before the change, Round four 89%) and the winner ends 38.3 HP ahead of 75. Keeping Rally locked until 6 push is at the line scores 53.4, now under the lab\'s line of 54. These figures are from 2,000 matches a row. The wall\'s three numbers (at most three guards, each pushing 1.5, and a Gate shield of 10) are the lab\'s pick. Nobody has played the new Rally by hand.',
+      weak: [
+        'Raids go deeper: half of them get no deeper than 0.9 lanes, but 5% reach 16 lanes or more, and the side that plays more rares wins 68% of matches, just over the lab\'s limit of 67%.',
+        'Best bot was not fitted again for these rules: it is Round three\'s Best bot, taught only how the new Rally adds up, and it never plays Chargers, Tower upgrade or Spark. The two simple scripts that beat it on Round four read 53.7 here (one locks any rare it holds, the other never keeps a Barricade for later), just under the lab\'s line of 54, and a person may break the wall in ways it does not. Quick march lasts 6 s here since 2026-12-01 (the designer\'s call); every figure above was read with a 10 s Quick march, and nobody has measured or played the change.',
+      ],
+      styles: { mix: 43.8, reactor: 46, planner: 64, rareHunter: 97, coinFlip: 53, armyOnly: 88, buffsOnly: 77, firstCard: 52, adaptive: 18.3 },
+    },
     round3: {
       was: { dps: 1, shield: 10 },
       wasNote: 'When the lab tried guards hitting for 2 on this wall before, 22 to 32% of matches reached the time cap.',
@@ -176,14 +219,16 @@
   if (!TWC.slotsView || !TWC.slots) return;
   const V = TWC.slotsView, K = V.kit, L = V.layout, SL = TWC.slots;
 
-  /* ------------------------------------------------------------------ the four tabs, in the page's order */
-  const SYSTEM_IDS = ['round3', 'round3b', 'round2', 'base'];
-  const TAB = { round3: 'Round three', round3b: 'Softer wall', round2: 'Round two', base: 'Base' };
+  /* ------------------------------------------------------------------ the six tabs, in the page's order */
+  const SYSTEM_IDS = ['round4', 'round4b', 'round3', 'round3b', 'round2', 'base'];
+  const TAB = { round4: 'Round four', round4b: 'Lighter wall', round3: 'Round three', round3b: 'Softer wall', round2: 'Round two', base: 'Base' };
   const VERB = {
+    round4: 'Hold a Barricade for the next raid', round4b: 'Hold a Barricade for the next raid',
     round3: 'Hold a Barricade for the next raid', round3b: 'Hold a Barricade for the next raid',
     round2: 'Wait for a card to turn big', base: 'Lock a card and re-roll the rest',
   };
   const START_SUB = {
+    round4: 'No big versions: every card plays at its size', round4b: 'A lighter wall, and no big versions',
     round3: 'Barricade only works when you are raided', round3b: 'Barricade only works when you are raided',
     round2: 'Wait, and a card turns big', base: 'Tap a padlock to keep that card',
   };
@@ -221,6 +266,12 @@
   const FLIP_DUR = 0.28;
   const AUTO_RING = 0.7;                                                           // the gold ring across the row after a free deal
   const RIVAL_FADE = 3.4;
+  // Juice item 8 (run 1, step 6): the dock's own two effects, each a boolean switch and its numbers in this one table, read live at step
+  // and draw time (the view's FEEL table is the view's; this one is exported as TWC.slotsDock.FEEL, so a page or a check can flip a switch).
+  // pip: the energy pip that has just filled swells by pipScale (a fraction) and eases back over pipTime seconds. hop: a card that has just
+  // become payable (your energy first reaches its cost) lifts hopLift px and comes back once over hopTime seconds, ease-out. Both are small
+  // transforms on the existing drawings, with no layout number touched; with both off the dock draws exactly what it drew before.
+  const DOCK_FEEL = { pip: true, pipTime: 0.26, pipScale: 0.45, hop: true, hopTime: 0.26, hopLift: 5 };
   // Advance widths in em of the page font at weight 800 (the larger of Segoe UI Bold and Black, read from the font files), for
   // laying out the words line; any other character counts 0.6 em. Lower case a..z, then upper case A..Z.
   const EM_LOWER = [0.56, 0.64, 0.5, 0.64, 0.56, 0.43, 0.64, 0.62, 0.31, 0.31, 0.59, 0.31, 0.95, 0.63, 0.63, 0.64, 0.64, 0.44, 0.48, 0.42, 0.63, 0.59, 0.85, 0.62, 0.57, 0.51];
@@ -253,6 +304,8 @@
   }
   // "3" when the normal and big numbers are the same, else "3->6"
   function arrow(a, b) { return b === undefined || b === a ? fmt(a) : fmt(a) + ARROW + fmt(b); }
+  // Rally's push multiplier from its rule: x(cards.rally.mult, 2 when absent) in 'double' mode, else its dps.
+  function rallyX(C) { return C.mode === 'double' ? num(C.mult, 2) : num(C.dps, 2); }
   // The big version of a card under these rules, or null (R.over is null on Base).
   function bigOf(R, c) { return R.over && R.over.cards && R.over.cards[c] ? R.over.cards[c] : null; }
 
@@ -273,7 +326,10 @@
         const dmg = num(B.dmg, C.dmg);
         return [{ id: 'zap', text: 'Zap ' + arrow(C.chain, num(B.chain, C.chain)) + (dmg !== C.dmg ? ' for ' + arrow(C.dmg, dmg) : ' biggest') }];
       }
-      case 'rally': return [{ id: 'words', text: 'Push x' + fmt(C.mode === 'double' ? 2 : num(C.dps, 2)) + ' for ' + fmt(C.time) + ' s' }];
+      // one form on every tab, the seconds read from the rules: "Push x2 for 6 s" on round four's tabs, "Push x2 for 8 s" elsewhere. The
+      // face does not name the guards, even where Rally counts them (cards.rally.guards): the designer's call of 2026-12-01, "guards are
+      // just implied"; "The cards" text and the rule line still say it
+      case 'rally': return [{ id: 'words', text: 'Push x' + fmt(rallyX(C)) + ' for ' + fmt(C.time) + ' s' }];
       case 'march': return [{ id: 'words', text: 'Army x' + fmt(C.walk) + ' speed' }];
       case 'upgrade': return [{ id: 'words', text: '+1 tower dart' }];
       case 'overclock': return [{ id: 'words', text: C.mode === 'time' ? 'x' + fmt(C.mult) + ' energy ' + fmt(C.time) + ' s' : 'Next ' + fmt(C.next) + ' sooner' }];
@@ -369,7 +425,11 @@
       rareT: [-9, -9, -9],      // when a rare last arrived in each slot (the flourish)
       lockT: -9, lockSlot: -1,  // your last lock tap (the tab pops)
       rerollT: -9, ocT: -9,
-      plays: 0,                 // cards you have played this match
+      pipT: -9, pipIdx: -1,     // DOCK_FEEL.pip: when the energy last filled another whole pip, and which pip it was
+      pipPrev: Math.floor(num(dk.energy, 0) + 1e-6),   // whole energy on the last step
+      hopT: [-9, -9, -9],       // DOCK_FEEL.hop: when each slot's card last became payable
+      shortPrev: [null, null, null],   // per slot on the last step: { card, short } (short: held and only energy stands in the way)
+      plays: 0,                // cards you have played this match
       rivalT: -99, rivalRerollT: -99, rivalLast: null, rivalBig: false,
       nopeSlot: -1, nopeBtn: null, nopeLock: -1,
       ruleT: 0,                 // seconds the rule hint's condition has held (it stops after a while)
@@ -428,6 +488,18 @@
           TWC.fx.ring(s.fx, RB.x + RB.w / 2, RB.y + RB.h - 18, 40, 'foe');
         } else if (e.type === 'reroll') U.rivalRerollT = s.t;
       }
+    }
+    // juice item 8: both clocks are set here (never in draw) whatever the switches say, so a switch only decides what is drawn
+    const en = Math.floor(num(dk.energy, 0) + 1e-6);
+    if (en > U.pipPrev) { U.pipT = s.t; U.pipIdx = en - 1; }          // a point of energy has arrived: the pip it filled pops
+    U.pipPrev = en;
+    const now = shown(dk);
+    for (let i = 0; i < 3; i++) {
+      const c = now[i], o = c ? optAt(dk, i) : null, was = U.shortPrev[i];
+      const short = !!o && !o.playable && SL.whyNot(s.m, 0, c) === 'energy';
+      // short before, the same card and payable now, and not a card that arrived this step: its energy has just reached its cost
+      if (!s.m.over && was && was.short && was.card === c && o && o.playable && U.fillT[i] < s.t) U.hopT[i] = s.t;
+      U.shortPrev[i] = { card: c || null, short };
     }
     U.prev = shown(dk);
     if (s.started && !s.m.over && ruleWanted(s, dk)) U.ruleT += dt;
@@ -658,6 +730,8 @@
       };
       const fk = (s.t - U.fillT[i]) / (U.flip[i] ? FLIP_DUR : 0.3);
       if (fk >= 0 && fk < 1 && !U.flip[i]) { opts.scale = 0.86 + 0.14 * TWC.ease.outBack(K.c01(fk)); opts.popK = 1 - fk; }
+      const hop = hopOf(s, i);                         // juice item 8: a card that has just become payable hops once (0 outside it)
+      if (hop) { ctx.save(); ctx.translate(0, -hop); }
       if (U.flip[i] && fk >= 0 && fk < 1) {            // a flip: the card widens from a thin edge about its own middle
         const mid = SLOT_R[i].x + SLOT_R[i].w / 2;
         opts.popK = 1 - fk;
@@ -666,9 +740,16 @@
         drawCardBtn(ctx, th, s, part, opts);
         ctx.restore();
       } else drawCardBtn(ctx, th, s, part, opts);
+      if (hop) ctx.restore();
     }
-    // the padlock tabs, over their own cards only (a held card that is showing; an empty slot has none)
-    for (let i = 0; i < 3; i++) if (cards[i] && P.cards[i].tab) drawTab(ctx, th, s, i, P.cards[i].locked);
+    // the padlock tabs, over their own cards only (a held card that is showing; an empty slot has none); a hopping card's tab hops with it
+    for (let i = 0; i < 3; i++) {
+      if (!(cards[i] && P.cards[i].tab)) continue;
+      const hop = hopOf(s, i);
+      if (hop) { ctx.save(); ctx.translate(0, -hop); }
+      drawTab(ctx, th, s, i, P.cards[i].locked);
+      if (hop) ctx.restore();
+    }
     const rk = (s.t - U.autoT) / AUTO_RING;              // after a free deal: a gold ring across the row
     if (rk >= 0 && rk < 1) {
       const e = ease(rk), x0 = SLOT_R[0].x, x1 = SLOT_R[2].x + SLOT_R[2].w, y0 = SLOT_R[0].y, y1 = SLOT_R[0].y + SLOT_R[0].h, grow = 3 + 3 * e;
@@ -690,7 +771,35 @@
     }
     DR.icon(ctx, th, 'bolt', EROW.iconX, cy, 8);
     DR.text(ctx, th, String(Math.floor(energy + 1e-6)), EROW.numX, cy + 0.5, { size: 18, weight: 900, colourKey: 'ink', align: 'left', maxW: 20, glow: false });
-    for (let i = 0; i < cap; i++) DR.bar(ctx, th, EROW.pipX + i * (pw + EROW.gap), EROW.pipY, pw, EROW.pipH, K.c01(energy - i), oc ? 'gold' : 'spark');
+    // juice item 8: the pip that has just filled swells and eases back (drawn last, so it sits over its neighbours); no other pip changes
+    const popI = pipPop(s, energy, cap);
+    for (let i = 0; i < cap; i++) {
+      if (i === popI.i) continue;
+      DR.bar(ctx, th, EROW.pipX + i * (pw + EROW.gap), EROW.pipY, pw, EROW.pipH, K.c01(energy - i), oc ? 'gold' : 'spark');
+    }
+    if (popI.i >= 0) {
+      const px = EROW.pipX + popI.i * (pw + EROW.gap), mx = px + pw / 2;
+      ctx.save();
+      ctx.translate(mx, cy); ctx.scale(popI.k, popI.k); ctx.translate(-mx, -cy);
+      DR.bar(ctx, th, px, EROW.pipY, pw, EROW.pipH, K.c01(energy - popI.i), oc ? 'gold' : 'spark');
+      ctx.restore();
+    }
+  }
+  // DOCK_FEEL.pip: { i: the pip index popping now or -1, k: its scale }. Reads the clock step set; draws nothing itself.
+  function pipPop(s, energy, cap) {
+    const U = s.ui, none = { i: -1, k: 1 };
+    if (DOCK_FEEL.pip !== true) return none;
+    const pk = K.pressK(s, U.pipT, DOCK_FEEL.pipTime);
+    if (!(pk > 0) || U.pipIdx < 0 || U.pipIdx >= cap || K.c01(energy - U.pipIdx) < 1) return none;
+    return { i: U.pipIdx, k: 1 + num(DOCK_FEEL.pipScale, 0) * (1 - ease(1 - pk)) };
+  }
+  // DOCK_FEEL.hop: how many px slot i's card (and its padlock tab) is lifted now, 0 outside its hop. Up and back once, ease-out.
+  function hopOf(s, i) {
+    const U = s.ui;
+    if (DOCK_FEEL.hop !== true) return 0;
+    const pk = K.pressK(s, U.hopT[i], DOCK_FEEL.hopTime);
+    if (!(pk > 0)) return 0;
+    return num(DOCK_FEEL.hopLift, 0) * Math.sin(Math.PI * ease(1 - pk));
   }
   function drawReroll(ctx, th, s, P) {
     const U = s.ui, DR = TWC.draw, b = REROLL, rr = P.reroll;
@@ -800,12 +909,18 @@
     return 'On every tab, Re-roll costs a flat ' + fmt(R.slots.flat) + ' energy and swaps every card you have not locked. Tap a card\'s padlock to lock it (one card at a time, free; tap again to free it): ' +
       'a Re-roll and the new deal leave it where it is, and new cards come the moment every unlocked slot is empty.';
   }
-  const COUNT_WORD = ['no', 'one', 'two', 'three', 'four', 'five'];
+  const COUNT_WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
   // A tab whose Barricade works only when raided (round three): what differs from ref, the post-guard tab without that rule (Round
-  // two), every number read from the two tabs' rules. Each change is said only when the rules differ (the guards, the Barricade, the
-  // Gate shield's amount, the Giant, in that order).
+  // two), every number read from the two tabs' rules. Each change is said only when the rules differ (the most guards, the guards, the
+  // Barricade, the Gate shield's amount, the Giant, the big versions, in that order). Round four (2026-11-30): a tab with no big versions
+  // (R.over null) against a reference that has them says so as its last change; a different post.max (Lighter wall's three) is said
+  // first. Rally (2026-12-01): a Rally that counts the guards or lasts another time than the reference's is said just before the big
+  // versions (round four's two tabs: "counts your guards' push ... and lasts 6 seconds instead of 8"). Quick march (2026-12-01): a
+  // Quick march that lasts another time than the reference's is said after Rally and before the big versions (round four's two tabs:
+  // "Quick march lasts 6 seconds instead of 10").
   function raidRuleOf(R, ref, refName) {
     const P = R.post, RP = ref.post, B = R.cards.barricade, RB = ref.cards.barricade, ch = [];
+    if (num(P.max, 0) !== num(RP.max, 0)) ch.push('you can have at most ' + fmt(P.max) + ' guards at your gate instead of ' + fmt(RP.max));
     const pushDiff = num(P.push, 0) !== num(RP.push, 0), dps = num(P.dps, 0);
     if (dps > 0 || pushDiff) {
       ch.push('your guards ' + (pushDiff ? 'push ' + fmt(P.push) + ' each instead of ' + fmt(RP.push) + (dps > 0 ? ' and also hit' : '') : 'also hit') +
@@ -822,6 +937,20 @@
       const smaller = G.push <= RG.push && G.hp <= RG.hp && (!bu || !rbu || (bu.push <= rbu.push && bu.hp <= rbu.hp));
       ch.push('the Giant is ' + (smaller ? 'smaller' : 'changed') + ' (push ' + fmt(G.push) + ', HP ' + fmt(G.hp) + (bu ? '; a big Giant push ' + fmt(bu.push) + ', HP ' + fmt(bu.hp) : '') + ')');
     }
+    // Rally (2026-12-01): counting the guards (cards.rally.guards) and its length, each said only when it differs from the reference
+    const RC = R.cards.rally, RRC = ref.cards.rally;
+    if (RC && RRC) {
+      const rg = !!RC.guards !== !!RRC.guards, rt = num(RC.time, 0) !== num(RRC.time, 0);
+      if (rg || rt) {
+        ch.push('Rally ' + (rg ? (RC.guards ? 'counts your guards\' push as well as your units\' (still at most +' + fmt(RC.cap) + ' in all, and only your units hit double)'
+          : 'counts only your units\' push') + (rt ? ' and ' : '') : '') +
+          (rt ? 'lasts ' + sec(RC.time) + ' instead of ' + fmt(RRC.time) : ''));
+      }
+    }
+    // Quick march (2026-12-01): its length, said only when it differs from the reference's
+    const MC = R.cards.march, RMC = ref.cards.march;
+    if (MC && RMC && num(MC.time, 0) !== num(RMC.time, 0)) ch.push('Quick march lasts ' + sec(MC.time) + ' instead of ' + fmt(RMC.time));
+    if (!R.over && ref.over) ch.push('there are no big versions: every card plays at its normal size and cost, however much energy you hold');
     const list = ch.length > 1 ? ch.slice(0, -1).join('; ') + '; and ' + ch[ch.length - 1] : ch[0];
     return refName + ' with ' + (COUNT_WORD[ch.length] || fmt(ch.length)) + ' change' + (ch.length === 1 ? '' : 's') + ': ' + list + '.';
   }
@@ -835,7 +964,8 @@
       const bigs = R.over ? Object.keys(R.over.cards).map((c) => K.cardName(c)) : [];
       own = 'Your guards stand at your gate: ' + fmt(P.start) + ' to start and one more for each Garrison, up to ' + fmt(P.max) + '. All of them rush to the line the moment it crosses your raid line, pushing ' +
         fmt(P.push) + ' each, and walk home ' + sec(P.linger) + ' after it leaves. ' + andList(added) + ' join the deal (' + fmt(R.pool.length) + ' cards in all)' +
-        (bigs.length ? ', and a ' + andList(bigs).replace(/ and /, ' or ') + ' you can pay for ' + times(R.over.mult) + ' over plays its big version and spends ' + times(R.over.mult) + ' the cost.' : '.');
+        (bigs.length ? ', and a ' + andList(bigs).replace(/ and /, ' or ') + ' you can pay for ' + times(R.over.mult) + ' over plays its big version and spends ' + times(R.over.mult) + ' the cost.'
+          : ref && ref.over && ref !== R ? ', and there are no big versions: every card plays at its normal size.' : '.');
     } else {
       own = 'Three slots as on sheet 6, with only the two changes every tab shares. Energy fills over time and pays for your cards; your guards step out one per ' +
         fmt(Ln.guardEvery) + ' lanes the line is inside your half, up to ' + fmt(Ln.guardMax) + ', each pushing ' + fmt(Ln.guardPush) + '.';
@@ -852,8 +982,11 @@
       brute: 'Brute' + cost('brute') + ' sends a Brute that pushes ' + fmt(U.brute.push) + ' with ' + fmt(U.brute.hp) + ' HP',
       chargers: 'Chargers' + cost('chargers') + ' send ' + fmt(C.chargers.count) + ' sprinters up the sides; each yanks the line ' + fmt(C.chargers.yank) +
         ' toward their gate and pins it ' + fmt(C.chargers.pin) + ' s if it lands in their zone, ' + fmt(C.chargers.pinOut) + ' s anywhere else',
-      rally: 'Rally' + cost('rally') + ' makes your front line push ' + (C.rally.mode === 'double' ? 'double' : 'harder') + ' (at most +' + fmt(C.rally.cap) + ') and hit ' +
-        (num(C.rally.dps, 2) === 2 ? 'double' : 'x' + fmt(C.rally.dps)) + ' for ' + fmt(C.rally.time) + ' s',
+      // a Rally that counts the guards (cards.rally.guards): the guards' push counts toward the bonus, their hits are not doubled
+      rally: 'Rally' + cost('rally') + ' makes your front line' + (C.rally.guards ? ' and your guards' : '') + ' push ' +
+        (C.rally.mode === 'double' ? (rallyX(C.rally) === 2 ? 'double' : 'x' + fmt(rallyX(C.rally))) : 'harder') + ' (at most +' + fmt(C.rally.cap) + (C.rally.guards ? ' in all' : '') + ') and ' +
+        (C.rally.guards ? 'your units ' : '') + 'hit ' + (num(C.rally.dps, 2) === 2 ? 'double' : 'x' + fmt(C.rally.dps)) + ' for ' + fmt(C.rally.time) + ' s' +
+        (C.rally.guards ? ' (the guards\' hits are not doubled)' : ''),
       march: 'Quick march' + cost('march') + ' makes your army walk ' + fmt(C.march.walk) + ' times as fast and your gate send a grunt every ' + sec(C.march.every) +
         ' for ' + fmt(C.march.time) + ' s',
       upgrade: 'Tower upgrade' + cost('upgrade') + ' adds a dart to every volley your tower throws, once a level: ' +
@@ -937,12 +1070,13 @@
   }
   function stylesOf(F) { return STYLE_IDS.filter((id) => typeof F.styles[id] === 'number').map((id) => ({ id, score: F.styles[id] })); }
 
-  /* ------------------------------------------------------------------ the four modes */
+  /* ------------------------------------------------------------------ the six modes */
   TWC.slotsModes = TWC.slotsModes || {};
   const RULES_OF = {};
   for (const id of SYSTEM_IDS) RULES_OF[id] = SL.create({ system: id, seed: 1 }).R;    // each tab's rules merged over RULES (SYSTEMS), read once at load
   // the reference for a raid-only Barricade tab's rule text: the post-guard tab without that rule (Round two), found by its rules
   const REF_ID = SYSTEM_IDS.find((id) => RULES_OF[id].line.guardMode === 'post' && !(RULES_OF[id].cards.barricade && RULES_OF[id].cards.barricade.raid)) || null;
+  TWC.slotsDock = { FEEL: DOCK_FEEL };     // the dock's own feel table (the view's is TWC.slotsView.FEEL); read live, so a switch can be flipped at run time
   for (const id of SYSTEM_IDS) {
     const R = RULES_OF[id];
     const F = FACTS[id];

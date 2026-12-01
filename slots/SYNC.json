@@ -6,16 +6,24 @@
       "bytes": 147964
     },
     "rules-slots.js": {
-      "sha256": "927cee6ed6a0be560d7a57a04b5b1107509e1677fc9abbd37022041a9b8ada76",
-      "bytes": 213236
+      "sha256": "2b46245544ec59c3db1a3a8f2b7afbe96928bf9a1a7348e9f260954b556f730f",
+      "bytes": 236952
+    },
+    "slots-sfx.js": {
+      "sha256": "7036553b189edec38772997dda4601c55012d02350dffa7472c99f4e5ec58a69",
+      "bytes": 38529
+    },
+    "slots-tune.js": {
+      "sha256": "216ad0f8b44e410fb4f3eeb77b2f44398e5bca406f08055cdae2349055c1dafd",
+      "bytes": 69665
     },
     "slots-view.js": {
-      "sha256": "6167250b39cf7ff7dd875d3b30a22784fdf4d7b98beaf0badfa383e311637f9d",
-      "bytes": 212667
+      "sha256": "07844ac344ef6bf3984f386960df6a74e01b5ea8db0e092353b14271f47b4363",
+      "bytes": 257481
     },
     "slots-dock.js": {
-      "sha256": "e03936af82636fc181db6f496891b996808484397a24834d59783a6152c80188",
-      "bytes": 74008
+      "sha256": "eb43a0772bbfaa51982881438454ffa0a0efdde52670f563e8cbd4ed55184fcc",
+      "bytes": 88065
     },
     "gauntlet-kit.js": {
       "sha256": "2eb343c3b714c85955ee3ecc732728c36f2e7b91e7f8b4204cce42e6fc8f3cca",

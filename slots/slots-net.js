@@ -169,7 +169,7 @@
   const TWC = (g.TWC = g.TWC || {});
 
   const C = Object.freeze({
-    SYSTEM: 'round3',             // the rules system played online
+    SYSTEM: 'round4',             // the rules system played online (Round four: Round three with no big versions)
     DELAY: 6,                     // a tap applies this many ticks later on both clients (0.6 s)
     HASH_EVERY: 20,               // the engine hashes every 20 ticks (2 s)
     HEARTBEAT_MS: 100,            // the session's heartbeat (tug's): the playing switch, the end checks, the keep-alive

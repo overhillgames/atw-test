@@ -8,12 +8,12 @@
    key and never reads the Rival's dock.
 
    THE SCREEN. Five pages, one panel each over the dimmed field: a short heading, a small drawing in a picture box at the top of
-   the panel, then three or four short lines. At the bottom five page dots (the page you are on is the big gold one) and two
+   the panel, then two to four short lines. At the bottom five page dots (the page you are on is the big gold one) and two
    buttons: Back on the left (page 1: "Menu", leaves to the menu) and Next on the right (page 5: "Done", leaves to the menu).
    The panel has the same height on every page so the buttons never move. The page to open comes from app.params.page (1 to 5,
    anything else means 1), so a capture tool can open a page directly with app.go('howto', { page: n }).
 
-   WORDS AND NUMBERS. Every number on a page is read from the rules in force (app.rules(), the Round three rules object), never
+   WORDS AND NUMBERS. Every number on a page is read from the rules in force (app.rules(), the Round four rules object), never
    typed here. TWC.slotsHowto.pages(R) returns the five pages built from a rules object R: [{ heading, lines: [string] }].
    Two numbers are implicit in the rules and so appear as words: energy gains one point each time its interval passes (R.energy
    has start, every and cap), and the Garrison card adds one guard.
@@ -30,7 +30,13 @@
      4 guards        your gate, a row of guard shields (filled for the guards you start with, outlines for the posts still free),
                      the dashed raid line across the track, the knot past it, and an arrow from the guards to the line
      5 big, shield   a small Brute, an arrow and the big Brute in its purple flame (kit.flame, kit.cardIcon big) with the two
-                     costs, and a gate under its shield dome (TWC.draw.gate with barrier) with the "+" amount */
+                     costs, and a gate under its shield dome (TWC.draw.gate with barrier) with the "+" amount
+     5 the shield    (rules with no big versions, R.over null: Round four) the Gate shield's plate (kit.cardIcon gshield) and an
+                     arrow onto a gate under its shield dome, with the "+" amount; no Brute
+
+   PAGE 5 follows the rules: with big versions (R.over set) it is "Big cards and the shield"; without them (Round four, the
+   game's rules since 2026-11-30, plan .plans/ltw-slots-run-1-sound-no-big-pack-page.md, step 8) it is "The Gate shield", with
+   no big-card lines and the shield drawing above. */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
@@ -77,7 +83,7 @@
 
   /* ------------------------------------------------------------------ the words */
 
-  // The five pages from a rules object R (the Round three rules): [{ heading, lines: [string] }].
+  // The five pages from a rules object R (the Round four rules): [{ heading, lines: [string] }].
   function pages(R) {
     R = obj(R);
     const C = obj(R.cards), E = obj(R.energy), P = obj(R.post), S = obj(R.slots), late = obj(R.late);
@@ -117,11 +123,12 @@
         : cardName('barricade') + ' holds the line for ' + secs(bar.time) + '.',
     ];
 
+    // with no big versions (Round four) the page is about the Gate shield alone
     const big = [];
     if (O) {
       big.push('A card you can pay for ' + times(num(O.mult, 2)) + ' over plays its big version, and costs ' + times(num(O.mult, 2)) + ' as much.');
       big.push('Cards with a big version: ' + andList(Object.keys(obj(O.cards)).map(cardName)) + '.');
-    } else big.push('This version has no big cards.');
+    }
     big.push(cardName('gshield') + ' adds ' + fmt(gs.hp) + ' over your gate. It takes fire first.');
     big.push('If time runs out, a shield still standing counts too.');
 
@@ -130,7 +137,7 @@
       { heading: 'Your cards', lines: cards },
       { heading: 'Lock and Re-roll', lines: lock },
       { heading: 'Guards and raids', lines: guards },
-      { heading: 'Big cards and the shield', lines: big },
+      { heading: O ? 'Big cards and the shield' : 'The Gate shield', lines: big },
     ];
   }
 
@@ -229,9 +236,19 @@
       arrow(ctx, th, 0 + Math.sin(t * 5) * 2, 56 + Math.sin(t * 5) * 2, 0, 'you');
       ctx.restore();
     },
-    // 5 big cards and the shield: small Brute to its big version in the purple flame, and a gate under its shield dome
+    // 5 big cards and the shield: small Brute to its big version in the purple flame, and a gate under its shield dome; with
+    // no big versions, the Gate shield's plate onto a gate under its dome instead
     function big(ctx, th, R, t, K) {
       const O = R.over && typeof R.over === 'object' ? R.over : null, mult = O ? num(O.mult, 1) : 1, c = costOf(R, 'brute');
+      if (!O) {
+        const gw0 = num(R.gateHp, 0), gs0 = obj(obj(R.cards).gshield), bob = Math.sin(t * 3) * 2;
+        K.cardIcon(ctx, 'gshield', 66, 48 + bob, 44, th, 'you');
+        TWC.draw.text(ctx, th, cardName('gshield'), 66, 94, { size: 11, weight: 900, colourKey: 'ink', maxW: 80, glow: false });
+        arrow(ctx, th, 98, 126 + Math.sin(t * 5) * 2, 52, 'gold');
+        TWC.draw.gate(ctx, th, 186, 58, 'you', gw0, gw0, { w: 88, h: 30, phase: t, barrier: 1 });
+        TWC.draw.pill(ctx, th, 186, 96, '+' + fmt(gs0.hp), { size: 11, colourKey: K.SHIELD_KEY });
+        return;
+      }
       K.cardIcon(ctx, 'brute', 28, 56, 28, th, 'you');
       arrow(ctx, th, 52, 74 + Math.sin(t * 5) * 2, 56, 'gold');
       K.flame(ctx, 106, 58, 24, t, th, 1, 0);

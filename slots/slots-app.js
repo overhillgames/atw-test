@@ -4,10 +4,11 @@
    below), the strip above the canvas, the "Paused" card and the online "Leave the match?" card, plus three screens: menu, play,
    online. The match screen is built in. Every other screen comes from its own file through TWC.slotsScreens.
 
-   THE FOUR COPIED SCRIPTS. engine.js, rules-slots.js, slots-view.js and slots-dock.js in this folder are byte-identical copies
-   of ../../../concepts/sheet-7/ (the Overhill repo), written only by tools/sync-slots.mjs and proved by its --check against
-   SYNC.json. They are never edited here. This file uses them only through TWC.mount, TWC.setCurrentLook, TWC.themes.toy,
-   TWC.slots.create, TWC.slotsView (styles, picker) and TWC.slotsModes.round3.runnable, and draws through TWC.slotsUI
+   THE SIX COPIED SCRIPTS. engine.js, rules-slots.js, slots-sfx.js, slots-tune.js, slots-view.js and slots-dock.js in this
+   folder are byte-identical copies of ../../../concepts/sheet-7/ (the Overhill repo), written only by tools/sync-slots.mjs and
+   proved by its --check against SYNC.json. They are never edited here. This file uses them only through TWC.mount,
+   TWC.setCurrentLook, TWC.themes.toy, TWC.slots.create, TWC.slotsView (styles, picker), TWC.slotsModes.round4.runnable (the
+   system is the one constant SYSTEM below) and TWC.slotsSfx.unlock (the first tap), and draws through TWC.slotsUI
    (slots-ui.js). It never reads the Rival's dock.
 
    RULES FOR EVERY FILE IN THIS FOLDER (the screen files included). A classic script on the one global TWC; nothing touches the
@@ -18,7 +19,8 @@
    network only through TWC.slotsNet (slots-net.js, which owns the clock, the timers and the database) and reads time only
    through session.serverNow(), from a step or a net state, never from a draw. It never calls firebase or MP itself.
 
-   LOAD ORDER (index.html): ../build-info.js, engine.js, rules-slots.js, slots-view.js, slots-dock.js, slots-ui.js, then the
+   LOAD ORDER (index.html): ../build-info.js, engine.js, rules-slots.js, slots-sfx.js, slots-tune.js, slots-view.js,
+   slots-dock.js, slots-ui.js, then the
    three Firebase compat SDK files and ../multiplayer.js (all four deferred: they run after parsing, after boot), slots-mirror.js,
    slots-lockstep.js, slots-net.js, slots-app.js, slots-screens.js, gauntlet-kit.js, slots-gauntlet.js, slots-howto.js,
    slots-music.js, then TWC.slotsApp.boot(document). A screen file that is missing simply leaves its screens unregistered; a
@@ -53,8 +55,10 @@
    THE APP (app = TWC.slotsApp; the same object is passed to make(app))
    ============================================================================================================
      boot(doc)       reads the query, sets TWC.capture and TWC.rival, the toy look and the strip's colours, resolves the store,
-                     wires the strip, the Paused card and the music unlock, and shows the first screen. A second call does
-                     nothing.
+                     applies the stored music choice (TWC.slotsMusic.apply(), which only sets the code-made music's track and
+                     switches it on or off, the effects on or off and the levels; it starts nothing), wires the strip, the
+                     Paused card and the audio unlock, and shows
+                     the first screen. A second call does nothing.
      go(id, params)  shows screen id (a registered id or 'match'; anything else means 'menu') with params (any object; default
                      {}), which app.params holds while it is shown. go('match') without app.play plays a solo match. Going to the
                      screen already shown with no params does nothing; with params it shows it afresh. Leaving 'match' always
@@ -71,7 +75,7 @@
      storage         the backing storage, an object with getItem and setItem (removeItem optional). Set it before boot to inject
                      one (a test's memory object); left null, boot uses the window's localStorage, and memory when that is
                      missing or throws
-     rules()         the Round three rules object (TWC.slots.create({ system: 'round3', seed: 1 }).R, made once and cached).
+     rules()         the Round four rules object (TWC.slots.create({ system: 'round4', seed: 1 }).R, made once and cached).
                      Read it; never write it
      styles()        the nine Rival styles, copies of TWC.slotsView.styles: [{ id, name, group, how }] in the picker's order
                      (mix, reactor, planner, rareHunter, coinFlip, armyOnly, buffsOnly, firstCard, adaptive)
@@ -124,7 +128,7 @@
        rival     a Rival style id. Solo default: ?rival when given, else app.levels[app.level()]. Gauntlet default 'mix'
        seed      the match seed (a finite number, rounded, at least 1). Default: the store's seedNext, which is then raised by
                  one (so each new match is a new seed without any system random)
-       mods      optional rules override, passed to TWC.slots.create({ system: 'round3', seed, mods }) (mods.R overrides rules)
+       mods      optional rules override, passed to TWC.slots.create({ system: 'round4', seed, mods }) (mods.R overrides rules)
        stage     optional (a gauntlet stage number); kept in app.last and app.params
        buttons   the result card's buttons: an array, or a function (result) -> array resolved when the match ends. The
                  array is [{ id, label }] (strings), its first two valid entries kept. The function is called once on the
@@ -140,8 +144,8 @@
                  progress (a gauntlet unlock) so a quit from the result card keeps it. Never change screens from it
      It sets TWC.host = { rival, seed, mods, buttons (the array, or a function (result) -> array wrapping the caller's), onEnd,
      onButton } (slots-view.js, "The hosted mode") and shows 'match'
-     (params { kind, stage, rival, seed }), mounting TWC.slotsModes.round3.runnable unchanged. The match starts at once.
-     result = { won: true | false | null (a draw), hp: [yours, theirs], time (seconds), rival, seed, system: 'round3' }.
+     (params { kind, stage, rival, seed }), mounting TWC.slotsModes.round4.runnable unchanged. The match starts at once.
+     result = { won: true | false | null (a draw), hp: [yours, theirs], time (seconds), rival, seed, system: 'round4' }.
      On the end the app records the result in the store (records; see below) once per match, remembers it in app.last, then
      calls opts.onEnd. A match quit from the Paused card before its end records nothing.
 
@@ -167,7 +171,8 @@
                    store.reset()
        gauntlet    { unlocked: 1..8 (the highest stage open), cleared: [stage numbers won, ascending] }; default { unlocked: 1,
                    cleared: [] }. Owner: the gauntlet file (the app only counts a gauntlet match in records)
-       music       { pack: a pack id | 'off', volume: 'low' | 'mid' | 'high' }; no default here (the music file has its own).
+       music       { pack: a pack id | 'tune:<code-made track id>' | 'off', volume: 'low' | 'mid' | 'high', sfx: boolean };
+                   no default here (the music file has its own, and reads any other stored pack as that default).
                    Owner: the music file
 
    ============================================================================================================
@@ -182,8 +187,10 @@
      The leave card ([data-leave-card]): the same kind of card, less dimmed, with "Leave the match?", "It counts as a loss.",
      "Leave" ([data-leave-go], app.leaveMatch()) and "Keep playing" ([data-leave-keep], app.leaveKeep()). The match keeps running
      under it. <html data-leaving="1"> is set while it is up. Any screen change hides it.
-     Music: the app calls TWC.slotsMusic.unlock() (when that function exists) on the page's first pointerdown and again on its
-     first pointerup (touch browsers allow audio only from the up), so unlock must be safe to call more than once.
+     Music: the app calls TWC.slotsSfx.unlock() (the audio context of the effects and the code-made music) and then
+     TWC.slotsMusic.unlock() (each when that function exists) on the page's first pointerdown and again on its first pointerup
+     (touch browsers allow audio only from the up), so both must be safe to call more than once. One pointerdown and one
+     pointerup listener on the document, no more.
 
    SCREENS OF THIS FILE (listScreen panels over the dimmed field)
      menu     "Tower slots"; "Play Match" (play, pulsing), "Play Online" (online); a second block of four halves "Difficulty",
@@ -194,7 +201,7 @@
               "You win. Your opponent left.", "You win. Your opponent lost their connection.", "The match fell out of step.
               Nothing was counted." with "Play again" and "Menu"; "Online play is not available right now. Check your
               connection." with "Back" (menu). Reaching it from any other screen starts a search. back 'menu'.
-     match    TWC.slotsModes.round3.runnable exactly as the sheet runs it, hosted (solo, gauntlet) or driven (online). back:
+     match    TWC.slotsModes.round4.runnable exactly as the sheet runs it, hosted (solo, gauntlet) or driven (online). back:
               the quit target (online: the leave card).
 
    ============================================================================================================
@@ -232,6 +239,9 @@
   TWC.slotsScreens = TWC.slotsScreens || {};
 
   const LOOK = 'toy';
+  // The rules system the game plays: Round four (Round three with no big versions; plan
+  // .plans/ltw-slots-run-1-sound-no-big-pack-page.md, step 8). slots-ui.js, slots-net.js and slots-lockstep.js name it too.
+  const SYSTEM = 'round4';
   const BACK_URL = '../index.html';
   const STORE_NAME = 'slots:v1';
   const LEVELS = ['armyOnly', 'buffsOnly', 'planner', 'mix', 'adaptive'];
@@ -321,7 +331,7 @@
   // The sheet's playable screen, or null when slots-dock.js did not register it.
   function matchRunnable() {
     const all = TWC.slotsModes;
-    const m = all && typeof all === 'object' ? all.round3 : null;
+    const m = all && typeof all === 'object' ? all[SYSTEM] : null;
     const r = m && typeof m === 'object' ? m.runnable : null;
     return r && typeof r === 'object' && isFn(r.create) && isFn(r.step) && isFn(r.draw) ? r : null;
   }
@@ -472,7 +482,7 @@
   function ended(run, result) {
     if (run.recorded) return;
     run.recorded = true;
-    run.result = isObj(result) ? clone(result) : { won: null, hp: [0, 0], time: 0, rival: run.rival, seed: run.seed, system: 'round3' };
+    run.result = isObj(result) ? clone(result) : { won: null, hp: [0, 0], time: 0, rival: run.rival, seed: run.seed, system: SYSTEM };
     // an online match counts once: not again when its flow already counted it (it cannot, today: an end state unmounts the match)
     const counted = run.kind === 'online' && run.on && run.on.counted;
     if (run.kind === 'online' && run.on) run.on.counted = true;
@@ -1031,6 +1041,9 @@
   function unlockMusic(kind) {
     if (S.unlocked[kind]) return;
     S.unlocked[kind] = true;
+    // the effects' audio context first (the code-made music plays through it), then the music player
+    const fx = TWC.slotsSfx;
+    if (fx && typeof fx === 'object' && isFn(fx.unlock)) { try { fx.unlock(); } catch (e) { log('sfx unlock', e); } }
     const mu = TWC.slotsMusic;
     if (mu && typeof mu === 'object' && isFn(mu.unlock)) { try { mu.unlock(); } catch (e) { log('music unlock', e); } }
   }
@@ -1054,6 +1067,11 @@
     if (isFn(TWC.setCurrentLook)) TWC.setCurrentLook(LOOK);
     applyTheme(doc);
     openStore();
+    // the stored music choice reaches the code-made music and the effects before any match can begin (it makes no sound and
+    // creates no audio: the tune is set to its track and switched on under a code-made choice, and switched off under a composer
+    // pack or Off, so a match start cannot play it over them)
+    const mu0 = TWC.slotsMusic;
+    if (mu0 && typeof mu0 === 'object' && isFn(mu0.apply)) { try { mu0.apply(); } catch (e) { log('music apply', e); } }
 
     const q = isFn(doc.querySelector) ? (sel) => doc.querySelector(sel) : () => null;
     S.slot = q('[data-slot="screen"]');
@@ -1089,7 +1107,7 @@
     levels: LEVELS.slice(),
     level,
     rules() {
-      if (!S.rules && TWC.slots && isFn(TWC.slots.create)) S.rules = TWC.slots.create({ system: 'round3', seed: 1 }).R;
+      if (!S.rules && TWC.slots && isFn(TWC.slots.create)) S.rules = TWC.slots.create({ system: SYSTEM, seed: 1 }).R;
       return S.rules;
     },
     styles() {

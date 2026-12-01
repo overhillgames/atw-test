@@ -43,16 +43,16 @@
    THE STORE KEY gauntlet (owned here): { unlocked: 1..8, cleared: [stage numbers won, ascending] }. Read with repairs: cleared
    keeps whole numbers 1..8 once each, ascending; unlocked is at least the stages won in a row + 1 and at most 8.
 
-   THE STAGES (STAGES below; every match is the round3 rules, a twist is a rules override for both sides through mods.R):
+   THE STAGES (STAGES below; every match is the round4 rules, a twist is a rules override for both sides through mods.R):
      1 First steps   Army only    no twist
      2 Glass gates   Buffs only   both gates start at 50 HP                 mods.R { gateHp: 50 }
      3 Full pockets  First card   energy starts at 8                        mods.R { energy: { start: 8 } }
      4 Thin walls    Coin flip    at most two guards a side                 mods.R { post: { max: 2 } }
      5 The long war  Planner      both gates start at 110 HP                mods.R { gateHp: 110 }
-     6 Slow coin     Reactor      a point of energy takes 1.5 times as long mods.R { energy: { every: 2.25 } } (round3: 1.5)
+     6 Slow coin     Reactor      a point of energy takes 1.5 times as long mods.R { energy: { every: 2.25 } } (round4: 1.5)
      7 Sudden death  Mix          damage doubles from 0:30                  mods.R { late: { at: 30 } }
      8 The Keeper    Best bot     no twist (the boss)
-   Each stage's twist line on the card says the normal value too, read from app.rules() (the round3 rules). */
+   Each stage's twist line on the card says the normal value too, read from app.rules() (the round4 rules). */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
@@ -60,7 +60,7 @@
 
   /* ------------------------------------------------------------------ the stage table */
 
-  // twist: the plan's words. normal(R): the value the twist replaces, from the round3 rules (shown as "normally ...").
+  // twist: the plan's words. normal(R): the value the twist replaces, from the round4 rules (shown as "normally ...").
   const STAGES = [
     { n: 1, name: 'First steps', theme: 'A quiet field to learn the ropes.', rival: 'armyOnly', twist: null, mods: null },
     { n: 2, name: 'Glass gates', theme: 'Thin gates. Every hit counts.', rival: 'buffsOnly',

@@ -21,7 +21,7 @@
 //   decided here, identically, never when it is queued); then TWC.slots.step(real). A reference match fed the same stamped inputs
 //   through create / input / step in that order is the same match.
 //
-// TWC.slotsLock.create({ seed, mods, me, delay = 6, hashEvery = 20, out, system = 'round3' }) -> L
+// TWC.slotsLock.create({ seed, mods, me, delay = 6, hashEvery = 20, out, system = 'round4' }) -> L
 //   me is 0 (host) or 1 (guest); delay and hashEvery are whole numbers >= 1; anything else throws. seed and mods go to
 //   TWC.slots.create unchanged (mods default {}). out is optional and so is each of its three functions (a missing one is skipped).
 //   L.real        the real match. Read it and draw it; never write it, input to it or step it from outside.
@@ -129,7 +129,8 @@
   const TWC = (g.TWC = g.TWC || {});
 
   const VERSION = 'slots-lock-1';                                       // this protocol; part of build()
-  const DEFAULTS = Object.freeze({ delay: 6, hashEvery: 20, system: 'round3' });
+  // system: Round four, the game's rules (2026-11-30); part of build(), so this build never meets a Round three build online
+  const DEFAULTS = Object.freeze({ delay: 6, hashEvery: 20, system: 'round4' });
   const HASH_KEEP = 64;                                                 // my last hashes kept for a late hash of theirs
   const M_SKIP = new Set(['events', 'R', 'mods', 'stats', 'bots']);     // digest: match fields left out (events and stats.raids added back)
   const SIDE_SKIP = new Set(['lab']);                                   // digest: side fields left out

@@ -20,7 +20,7 @@
 
      theme(th) -> th, or TWC.themes.toy when th has no palette
 
-     THE DIMMED FIELD BACKDROP (Round three's field at its first moment, never played, only animated by the view; dimmed as the
+     THE DIMMED FIELD BACKDROP (Round four's field at its first moment, never played, only animated by the view; dimmed as the
      sheet's session dims its start panel). Make it in a screen's create, step it in step, draw it first in draw:
        field(seed = 1) -> f          { t, m, view } (m and view are null when the rules or view scripts are missing)
        stepField(f, dt)              advances f.t and the view's clocks (dt clamped to 0..0.25 s)
@@ -74,8 +74,9 @@
                             spec.onTap(b.id, s, b). A dim button draws greyed and does nothing
          panel              optional fixed rect; default: x 24, w 312, its height from the content, centred on y 320 (top never
                             above 16)
+         gap                optional px between stacked buttons (default GAP, 12); a screen with many rows (Music) sets less
          build(s) -> object optional: called on every draw, pointer and targets call; whatever it returns (title, pill,
-                            lines, space, buttons, panel) replaces the static fields above for that call. Use it for labels
+                            lines, space, buttons, panel, gap) replaces the static fields above for that call. Use it for labels
                             that change, a selected row or a dimmed row. Keep it pure (read s, never write it)
          init(s)            optional: called in create; put your state in s.ui (only there)
          step(s, dt)        optional: called every frame after the backdrop's step
@@ -95,6 +96,7 @@
   const TWC = (g.TWC = g.TWC || {});
 
   const W = 360, H = 640, CX = 180;
+  const SYSTEM = 'round4';      // the backdrop's rules: the system the game plays (slots-app.js SYSTEM)
   const MIN_H = 44, GAP = 12;
   const SIZES = {
     big: { w: 256, h: 56, font: 22 },
@@ -134,7 +136,7 @@
     const f = { t: 0, m: null, view: null };
     try {
       if (TWC.slots && isFn(TWC.slots.create) && TWC.slotsView && isFn(TWC.slotsView.create)) {
-        f.m = TWC.slots.create({ system: 'round3', seed });
+        f.m = TWC.slots.create({ system: SYSTEM, seed });
         f.view = TWC.slotsView.create(f.m, { seed, dock: false });
       }
     } catch (e) { log('field', e); f.m = null; f.view = null; }
@@ -301,6 +303,7 @@
     function viewOf(s) {
       const v = {
         title: spec.title, pill: spec.pill, lines: spec.lines, space: spec.space, buttons: spec.buttons, panel: spec.panel,
+        gap: spec.gap,
       };
       if (isFn(spec.build)) {
         const b = spec.build(s);
@@ -335,7 +338,7 @@
       if (sp > 0) { y += SPACE_GAP; space = { x: PANEL.x + PANEL.padX, y, w: innerW, h: sp }; y += sp; }
       const btnList = (Array.isArray(v.buttons) ? v.buttons : []).filter((b) => b && typeof b === 'object');
       if (btnList.length && y > PANEL.padTop) y += BTN_GAP;
-      const col = column({ x: CX, y, items: btnList });
+      const col = column({ x: CX, y, gap: Math.max(0, num(v.gap, GAP)), items: btnList });
       y = col.bottom + PANEL.padBottom;
       // the panel: fixed, or the content's height centred on the canvas
       let P;

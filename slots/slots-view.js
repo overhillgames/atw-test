@@ -25,7 +25,7 @@
    THE DOCK BUILDER'S SURFACE (read this, the plan and the rules header in rules-slots.js; nothing else needed)
    ============================================================================================================
    TWC.slotsView = { create, update, draw, layout, hitTest, session(cfg), preview, status, send, nope, kit, styles,
-                     picker }
+                     picker, FEEL }
    A mode builds its runnable with TWC.slotsView.session(cfg) and registers
        TWC.slotsModes = TWC.slotsModes || {};
        TWC.slotsModes[id] = { id, name, verb, runnable, status: TWC.slotsView.status, targets(state), text }
@@ -39,8 +39,10 @@
                                             onPointer(s, type, x, y), caption(s), events(s), status, send }
      length is 0 on purpose: TWC.mount then never stops stepping the session (a positive length would end it).
    cfg (all optional):
-     system      'round3' | 'round3b' | 'round2' | 'base' (the four tab ids, SYSTEM_IDS, in the site's order; cfg.variant is
-                 accepted as an alias; anything else means 'round3', the first tab). The match is TWC.slots.create({ system, seed })
+     system      'round3' | 'round3b' | 'round2' | 'base' | 'round4' | 'round4b' (the tab ids, SYSTEM_IDS; cfg.variant is
+                 accepted as an alias; anything else means 'round3', the first id). The match is TWC.slots.create({ system, seed })
+     slotAt(i)   optional (run 1 step 4): the centre { x, y } of your dock's slot i (0 to 2), where a card you play starts its flight
+                 to your gate (FEEL.fly); default the dock's three slots, x 66, 180 and 294 at y 548
      styles      the Rival styles offered, each a style id string or { id, score } where score is the first-timer's percentage
                  against that style on this tab (the dock's FACTS). A dot shows on a chip only when its score is given: easy
                  (70 or more, green), even (40 to 69, gold), hard (below 40, red), with a one-line legend. Unknown ids are
@@ -280,7 +282,14 @@
        and shackle down; open = iron body, the shackle lifted and swung aside. For the dock's lock tab,
      cardName(cardId) -> 'Brute', 'Chargers', 'Rally', 'Quick march', 'Tower upgrade', 'Overclock', 'Giant', 'Spark',
        'Garrison', 'Gate shield', 'Barricade' (any other id: the id itself); CARD_NAMES the same as a table,
-     SHIELD_KEY 'shield': the palette key the view draws the Gate shield in (bar, plate, chips) }
+     SHIELD_KEY 'shield': the palette key the view draws the Gate shield in (bar, plate, chips),
+     guard(ctx, th, x, y, o?) (run 1) the field's guard, the same drawing: x, y the centre of his body; o { side 'you' (default) or
+       'foe' (or 1), scale (1), alpha (1), phase (0: his bob, as on the field) },
+     crown(ctx, th, x, y, scale?, phase?) (run 1) the Giant's gold crown as the field draws it over the engine's brute: x, y the
+       centre of that brute's body, scale the brute's scale (default 1; the field's Giant is 1.55), phase its walk phase (the bob),
+     FEEL the feel pass's table (see THE FEEL PASS; the same object as TWC.slotsView.FEEL),
+     GATE_STAGES, gateStage(hp, max, broken), gateDamage(ctx, th, x, y, stage, o) (pack sheet v2) the gate stages: see THE GATE
+       STAGES }
    TWC.slotsView.status(s) -> { started, over, result: 'win' | 'lose' | 'draw' | null, t: s.m.t }.
 
    Rival styles: TWC.slotsView.styles = [{ id, name, group, how }] in this order (groups Natural, Simple, Hard):
@@ -433,6 +442,72 @@
      REMOVED in round two (they belonged to the cut rules, which no tab reaches): the Trap's cues (the blast, the thrown
      units, "TRAP" and "N killed", the trap card picture and name, kit.hiddenIcon, the event lines "Rival played a hidden card"
      and "You set a trap") and the Charge tab's gold glow and "+2" on the guards. The private-event filter stays.
+
+   THE FEEL PASS (run 1, plan .plans/ltw-slots-run-1-sound-no-big-pack-page.md, step 4). Seven effects, each with its switch `on`
+   and its numbers in one table, FEEL (beside the LAYOUT constants; exported as TWC.slotsView.FEEL, the same object as kit.FEEL, so
+   the dock and a page can read it or flip a switch at run time). With a switch off that effect makes no draw call at all and
+   nothing else changes: with every switch off the view draws exactly what it drew before the pass. None of them uses the effects
+   layer's random numbers (rings only, and drawings computed from the view's clocks and TWC.hash), so an effect never moves
+   another effect's particles. Every clock advances in update; draw only reads.
+     fly     a card you play flies from its dock slot (the session's cfg.slotAt, else the dock's slots) to your gate as a small card
+             tile with its picture, the Rival's from its last-card chip to their gate; a ring pops where it lands. Made by the
+             session (it knows your hand), drawn with the Overclock badges (drawFlies: over the dock)
+     edge    a pulsing glow down both screen edges of the field: your colour while you raid (the line in their zone), the Rival's
+             while you are raided, and a slow red pulse while your gate is under FEEL.edge.low of its HP
+     streak  white streaks on both lane edges trailing the line while it moves faster than FEEL.streak.slow lanes a second (full
+             at .fast): yanks and big pushes
+     late    when double damage starts, a red flash over the field and the clock (and its "Damage x2" pill) pulses
+     count   the last FEEL.count.from seconds counted down large and faint in the lane, under everything on the field, each new
+             number popping in (red from .warn down)
+     fight   on the match's first rules tick: a "FIGHT!" banner, a ring at each gate and both gates popping
+     end     on the frame the match ends, before the result card: confetti in your colours on a win, falling dust on a loss
+   The screen overlays (edge, late's flash, count, end) are drawn only with the HUD (opts.hud !== false), so a backdrop drawn
+   without the HUD (the game's menu field) stays calm; fight's banner follows opts.banner like every banner.
+   An eighth switch, gate, came with the pack sheet's second version: see THE GATE STAGES.
+
+   THE GATE STAGES (pack sheet v2, plan .plans/ltw-slots-pack-sheet-v2.md, step 2). Each gate shows its damage in stages, from the HP
+   the view is showing (so a stage changes when the cannonball lands): kit.gateStage(hp, max, broken) gives 0 whole, 1 under 75%, 2
+   under 50%, 3 under 25%, 4 destroyed (broken, or no HP left); a fraction exactly on a threshold (kit.GATE_STAGES, frozen
+   [0.75, 0.5, 0.25]) is not under it. kit.gateDamage(ctx, th, x, y, stage, o) paints stage 1, 2 or 3 over a gate whose wall centre
+   is x, y (the x, y given to TWC.draw.gate), o { side 'you' or 'foe' (or 1; the Rival's gate is the same picture mirrored), scale
+   (1) }, and nothing for any other stage (the engine draws the rubble). Stage 1: two cracks (down a merlon, down the right corner
+   tower) and one chipped merlon. Stage 2 adds: the cracks run on and three more (the left tower, both ends of the wall), a second
+   chipped merlon, a dark breach split down through a merlon into the wall's top edge, three loose stones at the foot. Stage 3
+   adds: soot, a merlon's top and the right tower's cap broken off, three heavy cracks (through the right tower, across the wall's
+   top and its foot), a wide breach over two merlons with rubble on its lip, a fallen block and four more stones. Bold ink, the
+   theme's stone colours and the field's crack look (a pale line under an ink line); paint only (no composite operation, nothing
+   cut out, no random numbers), a handful of paths. The pack page draws its sheet's gate pictures with the same function.
+   The field paints it right after each gate's 'back' part, inside the same popGate call and at the same shake offset, so the units
+   in front cover it and the HP bar (the 'front' part) stays on top; nothing when the gate is broken. The drop: update keeps each
+   gate's stage (v.gates[gi].stage); a rise to 1, 2 or 3 seen there plays gateCrack (step 0 their gate, 1 yours) and starts the drop
+   (dropT): stone chips thrown from the new damage, a dust puff, and a short pop and shake of that gate, all computed in draw from
+   the drop's clock and TWC.hash. A rise to 4 is the break (breakNow keeps its own effect and gateFall). A view made on a match,
+   a match that starts with a damaged gate, a restart, Play again and a driven session mounted mid-match set the stage without a
+   drop (reset).
+   FEEL.gate.on false removes the stage drawing and the drop's drawing, pop and shake: every frame is then what it was before. The
+   gateCrack sound follows the view's sound flag, not the switch (as start does with FEEL.fight). Stages show everywhere the view
+   draws (previews, the menu backdrop, hosted and driven sessions); the sound only from a session's own view.
+
+   SOUND (run 1, step 4). The view plays sound effects through TWC.slotsSfx and the session drives the music through
+   TWC.slotsTune, both behind typeof guards: with neither script loaded nothing changes, and no sound call ever feeds back into
+   anything drawn or kept. A view plays sounds only while its own flag view.sound is true. create leaves it false; only the play
+   session sets it, on its own view, at every create and restart (false in capture mode). So previews, the menu backdrop and any
+   direct TWC.slotsView.update stay silent, and a hosted or driven session (the game's solo, Gauntlet and online matches) sounds
+   for the local player. "Yours" is always side 0, the side drawn at the bottom. Sounds the Rival causes (its plays, its units'
+   blows and darts, your units falling) play at gain 0.6; what happens to a gate (gateHit, shieldBreak, gateFall) and the raid
+   sound carry their side in their step instead and play at full gain. Where each sound plays: spawn (a Brute or Chargers walking
+   out) and giant in the spawn case; hit when an attack lands and when the guards' strike lands; death as the fade starts (step 0
+   grunt or charger, 1 Brute, 2 Giant); dart as each dart leaves; gateHit as a ball lands (step 0 their gate, 1 yours);
+   shieldBreak when the shield bar cracks; gateCrack (pack sheet v2) when a gate drops a damage stage, 1 to 3 (step 0 their gate, 1
+   yours; see THE GATE STAGES); gateFall when a gate breaks; yank on an unblocked yank, wall on a blocked one and when a
+   Barricade rises; rally, march, overclock; upgrade, spark, garrison; shield as the plate lands; raid with the RAID! banner (step 0
+   you raid, 1 you are raided), so at most once in 3 s; late on double damage; tick once per whole second of the last ten; start
+   on the first rules tick (the moment of FEEL.fight). The session: play (step = the card's cost now), reroll and lock (step 1 lock, 0
+   release) when send is accepted (driven: when the driver takes it); nope in nope; tap on a chip, Play, Play again or a host
+   button; deal (and rare for a rare card) once per new card of your deal, DEAL_GAP s apart (the dock's flip gap); every 'down' calls
+   TWC.slotsSfx.unlock(). The music: TWC.slotsTune.match('begin') on the first step of every started match (Play, Play again, a
+   hosted or driven create), set({ raid, late }) on every step while it runs (raid: the line inside either end zone; late:
+   double damage), match('end', won) once on the frame it ends (true a win, false a loss, null a draw).
 
    Capture mode (TWC.capture true when create runs): no start screen, the match starts at once, side 0 is played by
    makeBot(m, 'human', 0) from the first tick (see "The tick": the match equals playMatch(system, 'human', s.rival, { seed })),
@@ -622,6 +697,41 @@
   const CARD_READY = CARD_DELAY + CARD_IN;         // touches count once the card has settled, so chips sit on their touch rects
   const JERK = 0.3;                                // seconds a yank takes to settle on screen
 
+  // Run 1, the feel pass (see THE FEEL PASS in the header): one switch and the numbers of each effect. Times in seconds, sizes in px,
+  // alphas 0 to 1. A switch is read where its effect is made or drawn, so it may be flipped while a match runs.
+  const FEEL = {
+    // a played card's tile: flight time, the landing ring's time, tile w x h, arc height, scale at launch and at landing, tilt
+    fly: { on: true, dur: 0.42, pop: 0.3, w: 24, h: 30, arc: 46, from: 1.2, to: 0.7, tilt: 0.3, ring: 34 },
+    // the edge glow: width, peak alpha and pulse rate (radians a second) while raiding or raided, how fast it fades in and out; the
+    // low-HP pulse below `low` of your gate's HP, its alpha and its slower rate
+    edge: { on: true, w: 14, alpha: 0.5, rate: 6, fade: 5, low: 0.3, lowAlpha: 0.36, lowRate: 2.4 },
+    // the line's streaks: lanes a second where they start and where they are full, fade rate, streaks per edge, their length, how far
+    // behind the line they reach, how fast they flow, their alpha
+    streak: { on: true, slow: 5, fast: 16, fade: 9, n: 4, len: 24, reach: 70, flow: 2.6, alpha: 0.8 },
+    // double damage: the flash's time and alpha; the clock's pulse time, beats and growth
+    late: { on: true, flash: 0.55, alpha: 0.32, pulse: 2.4, beats: 4, scale: 0.24 },
+    // the countdown: from how many seconds, the numeral's size and alpha, its pop-in time and growth, red from `warn` down
+    count: { on: true, from: 10, size: 112, alpha: 0.22, pop: 0.3, grow: 0.4, warn: 3 },
+    // the start: the banner's life and size, the gates' pop time and growth, the gate rings' radius
+    fight: { on: true, life: 1.3, size: 40, pop: 0.5, scale: 0.12, ring: 64 },
+    // the end: how long it falls, confetti pieces (a win), dust specks (a loss), their fall speeds (px a second)
+    end: { on: true, life: 2.4, confetti: 40, dust: 30, fall: 170, dustFall: 40 },
+    // the gate stages (pack sheet v2, see THE GATE STAGES in the header): the switch for the damage drawn over each gate AND the drop
+    // moment. The drop: how long the chips fly, how many (two more per stage), their launch height and sideways spread (px a second),
+    // their fall (px a second squared), size and spin (radians a second); the dust puff's life, radius and alpha; the gate's pop time
+    // and growth; its shake (px) and how long it lasts
+    gate: { on: true, life: 0.75, chips: 8, up: 95, spread: 60, fall: 420, size: 3.4, spin: 9, puff: 0.6, puffR: 17, puffAlpha: 0.8, pop: 0.32, scale: 0.08, shake: 3.5, shakeTime: 0.35 },
+  };
+  // Run 1, sound (see SOUND in the header): the Rival's sounds play at this gain; the deal's cards sound this far apart (the dock's
+  // flip gap, slots-dock.js FLIP_GAP, above the deal sound's 0.04 s minGap); the tick sounds over the last TICK_FROM seconds.
+  const RIVAL_GAIN = 0.6, DEAL_GAP = 0.08, TICK_FROM = 10;
+  // Where a card you play starts its flight when the session's cfg has no slotAt: the dock's three slots (slots-dock.js SLOT_R
+  // centres); the Rival's cards start at its last-card chip in the readout.
+  const SLOT_AT = [{ x: 66, y: 548 }, { x: 180, y: 548 }, { x: 294, y: 548 }];
+  const RIVAL_CHIP = { x: RIVAL_BOX.x + RIVAL_BOX.w / 2, y: RIVAL_BOX.y + RIVAL_BOX.h - 18 };
+  const EDGE_KEYS = ['you', 'foe', 'hpLow'];       // the edge glow's colours: you raid, you are raided, your gate is low
+  const CONFETTI_KEYS = ['you', 'gold', 'youLight', 'white'];
+
   // The start screen (a panel over the field, the dock stays visible below it) and the result card.
   const START = { x: 12, y: 42, w: 336, h: 452 };
   const PLAY_BTN = { x: 100, y: 400, w: 160, h: 52 };
@@ -731,9 +841,25 @@
   /* ------------------------------------------------------------------ the view */
   function create(match, opts) {
     const o = opts && typeof opts === 'object' ? opts : {};
-    const v = { opts: o, seed: Math.round(num(o.seed, 1)), time: 0 };
+    // sound: false until a play session sets it on its own view (see SOUND in the header); reset never touches it
+    const v = { opts: o, seed: Math.round(num(o.seed, 1)), time: 0, sound: false };
     reset(v, match);
     return v;
+  }
+  // sfx(v, id, opts): one sound effect when this view's sound flag is on and TWC.slotsSfx is loaded; a side effect only (its answer
+  // is never kept or drawn). Never throws.
+  function sfx(v, id, o) {
+    if (!v || v.sound !== true) return;
+    const X = TWC.slotsSfx;
+    if (!X || typeof X.play !== 'function') return;
+    try { X.play(id, o); } catch (e) { /* a sound never stops the game */ }
+  }
+  // the opts of a sound side s caused: the Rival's at RIVAL_GAIN
+  function by(s, o) {
+    if (s !== 1) return o;
+    const out = { gain: RIVAL_GAIN };
+    if (o) for (const k of Object.keys(o)) out[k] = o[k];
+    return out;
   }
   function newTower(m, s) {
     const x = m && m.sides ? num(m.sides[s].tower.x, 50) : 50, lv = levelOf(m, s);
@@ -760,8 +886,12 @@
         // sheet 7, the Gate shield: what the bar shows (it follows the lobbed shots, as hp does), its hit flash, the plate's drop
         // and the shatter when it reaches 0
         shield: ps ? Math.max(0, num(ps.shield, 0)) : 0, sHit: 0, plateT: -9, plateN: 0, crackT: -9,
+        // pack sheet v2, the gate stages: the stage shown (set here without a drop: a match that starts damaged, a restart, Play
+        // again, a view made mid-match), the last drop's start, the stage it dropped to, and how many drops this view has seen
+        stage: 0, dropT: -9, dropS: 0, dropN: 0,
       };
     });
+    if (ok) for (const gi of [0, 1]) { const G = v.gates[gi]; G.stage = gateStage(G.hp, gateMax(m, gi), G.broken); }
     // sheet 7: the guard figures on each side's posts (one per post), the Barricades' wall state (when it went up, when a yank
     // hit it; its ring's length is the rules', barFull), charger bounces off a wall
     v.posts = [0, 1].map((s) => (ok ? makePosts(v, m, s) : []));
@@ -776,6 +906,13 @@
     v.buffLen = [0, 1].map((s) => ({ rally: Math.max(num(cardRule(m, 'rally').time, 8), ok ? buffLeft(m, s, 'rally') : 0), march: Math.max(num(cardRule(m, 'march').time, 10), ok ? buffLeft(m, s, 'march') : 0) }));
     v.buffT = [0, 1].map(() => ({ rally: -9, march: -9 }));
     v.overAt = ok && m.over ? v.time : null;
+    // run 1, the feel pass's clocks (FEEL): the first tick, double damage and the end as seen here (-9: not yet; a view made on a
+    // match already under way or over never plays them), the edge glows (you raid, you are raided, your gate is low) and the line's
+    // streaks as they fade in and out, the line's speed (lanes a second) and way (+1 up the field), the streaks' flow, the last whole
+    // second ticked
+    v.fightT = -9; v.lateT = -9; v.endT = -9; v.endWin = 0;
+    v.edgeK = [0, 0, 0]; v.streakK = 0; v.lineSpd = 0; v.lineDir = 0; v.streakPh = 0;
+    v.tickN = ok ? Math.ceil(capOf(m) - num(m.t, 0) - 1e-6) : 0;
     if (ok) {
       for (const s of m.sides) s.units.forEach((u, i) => { const r = newRec(v, u, v.time - 1); r.ord = i; v.units.set(u.id, r); });
       stepPosts(v, m);
@@ -839,9 +976,14 @@
     v.time += dt;
     if (!m || !Array.isArray(m.sides)) { TWC.fx.step(v.fx, dt); return; }
     const ticked = num(m.t, 0) !== v.simT;
+    // run 1: the match's first rules tick seen by this view (it was made on the match at 0:00)
+    const kick = ticked && v.simT <= 1e-9 && num(m.t, 0) > 0 && v.fightT < -8;
     if (ticked) snapshot(v, m); else v.since += dt;
     const ev = Array.isArray(m.events) ? m.events : [];
     while (v.cursor < ev.length) { const e = ev[v.cursor++]; if (visible(e)) onEvent(v, m, e); }
+    if (kick) fightStarts(v);
+    if (ticked) countTick(v, m);
+    const shown0 = v.lineShown;
     // anything that left the match without an event (after deaths and yanks had their say) fades out
     if (ticked) for (const r of v.units.values()) if (!r.seen && !r.dead && !r.gone) { r.gone = true; r.goneAt = v.time; }
     if (v.todo.length) {
@@ -856,6 +998,7 @@
       if (jk >= 1) v.jerk = null;
     } else v.lineShown = lerp(v.linePrev, v.lineCur, k);
     v.lineShown = clamp(v.lineShown, 0, 100);
+    feelStep(v, m, dt, v.lineShown - shown0);
     if (ticked) pinStarts(v, m);
     stepPosts(v, m);
     stepTowers(v, m, dt, k);
@@ -863,13 +1006,50 @@
     arrivals(v, m);
     stepProj(v);
     stepGates(v, m, dt);
+    stepStages(v, m);   // pack sheet v2: the gate stages, after the shown HP has moved
     stepBars(v);
-    v.flies = v.flies.filter((f) => v.time - f.t0 < FLY_DUR + FLY_POP);
+    // Overclock's badges, and (run 1, FEEL.fly) played cards' tiles, each with its own flight and landing times
+    v.flies = v.flies.filter((f) => v.time - f.t0 < (f.card ? f.dur + f.pop : FLY_DUR + FLY_POP));
     const pk = fmtN(m.push && m.push[0]) + '|' + fmtN(m.push && m.push[1]);
     if (pk !== v.pushKey) { v.pushKey = pk; v.pushT = v.time; }
     v.banners = v.banners.filter((b) => v.time - b.t0 < b.life);
-    if (m.over && v.overAt == null) v.overAt = v.time;
+    if (m.over && v.overAt == null) {
+      v.overAt = v.time;
+      // run 1: the end as seen here (FEEL.end): a win or a loss for side 0
+      v.endT = v.time; v.endWin = m.over.winner === 0 ? 1 : m.over.winner === 1 ? -1 : 0;
+    }
     TWC.fx.step(v.fx, dt);
+  }
+  // Run 1, the feel pass's clocks (every one advances here, never in draw). dl: how far the line as drawn moved this frame (lanes).
+  function feelStep(v, m, dt, dl) {
+    if (!(dt > 0)) return;
+    const live = !m.over, F = FEEL;
+    v.lineSpd += (Math.abs(dl) / dt - v.lineSpd) * (1 - Math.exp(-dt * 12));
+    if (Math.abs(dl) > 1e-9) v.lineDir = dl > 0 ? 1 : -1;
+    v.streakPh = (v.streakPh + dt * num(F.streak.flow, 2)) % 1;
+    const sk = live ? c01((v.lineSpd - F.streak.slow) / Math.max(1e-6, F.streak.fast - F.streak.slow)) : 0;
+    v.streakK += (sk - v.streakK) * (1 - Math.exp(-dt * num(F.streak.fade, 8)));
+    const G = v.gates[0], low = live && !G.broken && G.hp / gateMax(m, 0) < num(F.edge.low, 0.3);
+    const want = [live && m.zone === 1 ? 1 : 0, live && m.zone === 0 ? 1 : 0, low ? 1 : 0];
+    const ek = 1 - Math.exp(-dt * num(F.edge.fade, 5));
+    for (let i = 0; i < 3; i++) v.edgeK[i] += (want[i] - v.edgeK[i]) * ek;
+  }
+  // Run 1: the match's first rules tick. The start sound; with FEEL.fight on, the "FIGHT!" banner, a ring at each gate in its side's
+  // colour and both gates pop (gatePop, from fightT).
+  function fightStarts(v) {
+    v.fightT = v.time;
+    sfx(v, 'start');
+    const F = FEEL.fight;
+    if (!F.on) return;
+    banner(v, 'FIGHT!', 'gold', F.life, F.size);
+    for (const gi of [0, 1]) TWC.fx.ring(v.fx, GATE[gi].x, GATE[gi].y, F.ring, sideKey(gi));
+  }
+  // Run 1: one tick sound for each whole second of the last TICK_FROM (read on the rules' ticks).
+  function countTick(v, m) {
+    const n = Math.ceil(capOf(m) - num(m.t, 0) - 1e-6);
+    if (n === v.tickN) return;
+    v.tickN = n;
+    if (!m.over && n >= 1 && n <= TICK_FROM) sfx(v, 'tick');
   }
 
   // A new rules tick: what is on screen becomes the start, the new state the end.
@@ -955,6 +1135,9 @@
         // a big charger leaves the gate with a purple ring (its flame is drawn with it: drawFlames)
         if (big && e.kind === 'charger') F.ring(v.fx, x, y, 24, 'crystal');
         if (e.kind !== 'grunt') v.gateGlow[s] = t;
+        // run 1: a Giant walks out to its own sound; a Brute or Chargers to spawn's (the free grunts make none)
+        if (giant) sfx(v, 'giant', by(s));
+        else if (e.kind === 'brute' || e.kind === 'charger') sfx(v, 'spawn', by(s));
         break;
       }
       case 'attack': {
@@ -964,7 +1147,7 @@
         const tr = v.units.get(e.target);
         if (tr) {
           tr.hitAt = t + 0.12;
-          later(v, 0.12, () => { if (tr.dead && v.time > tr.dieAt + 0.1) return; const q = recBody(tr); F.burst(v.fx, q.x, q.y, 'spark', 2); });
+          later(v, 0.12, () => { if (tr.dead && v.time > tr.dieAt + 0.1) return; const q = recBody(tr); F.burst(v.fx, q.x, q.y, 'spark', 2); sfx(v, 'hit', by(s)); });
         }
         break;
       }
@@ -981,6 +1164,8 @@
           F.burst(v.fx, q.x, q.y, 'star', giant ? 14 : big ? 9 : 5);
           F.burst(v.fx, q.x, q.y, big ? 'debris' : 'smoke', giant ? 16 : big ? 10 : 3);
           if (big) F.shake(v.fx, giant ? 4 : 2.5);
+          // run 1: as the fade starts; your unit falling is the Rival's doing
+          sfx(v, 'death', by(r.side === 0 ? 1 : 0, { step: giant ? 2 : big ? 1 : 0 }));
         });
         break;
       }
@@ -996,12 +1181,16 @@
           F.ring(v.fx, CX, b.y + b.h / 2, 46, SHIELD_KEY);
           F.burst(v.fx, CX, b.y + b.h / 2, 'star', 5);
           F.shake(v.fx, 1.2);
+          sfx(v, 'shield', by(s));   // run 1: as the plate lands
         });
         break;
       }
       case 'zoneEnter':
         v.zoneFlash[e.zone === 1 ? 1 : 0] = t;
-        if (t - v.raidBannerT > 3) { v.raidBannerT = t; banner(v, 'RAID!', key, 1.6, 34); }
+        if (t - v.raidBannerT > 3) {
+          v.raidBannerT = t; banner(v, 'RAID!', key, 1.6, 34);
+          sfx(v, 'raid', { step: e.zone === 1 ? 0 : 1 });   // run 1: step 0 you raid (the line in their zone), 1 you are raided
+        }
         break;
       case 'gateShot': {
         const gi = e.gate === 0 ? 0 : 1, T = v.tw[s], mz = towerMuzzle(v, s);
@@ -1028,13 +1217,18 @@
         break;
       }
       case 'timeUp': banner(v, 'TIME UP', 'gold', 2, 32); break;
-      case 'doubleDamage': banner(v, 'DOUBLE DAMAGE', 'hpLow', 2.2, 28); break;
+      case 'doubleDamage':
+        banner(v, 'DOUBLE DAMAGE', 'hpLow', 2.2, 28);
+        v.lateT = t;   // run 1: FEEL.late's flash and the clock's pulse run from here
+        sfx(v, 'late');
+        break;
       case 'spark': onSpark(v, m, e, s); break;
       case 'yank': {
         const r = v.units.get(e.id), ky = yOf(num(e.from, v.lineShown));
         const x = r ? r.sx : edgeX(1);
         if (r) { r.gone = true; r.goneAt = t; }
-        if (e.blocked) { yankBlocked(v, m, e, s, r, x, ky); break; }
+        if (e.blocked) { yankBlocked(v, m, e, s, r, x, ky); sfx(v, 'wall', by(1 - s)); break; }   // run 1: the wall's owner's sound
+        sfx(v, 'yank', by(s));
         // a big charger's yank (yank.big, round two) pops its amount (the event's) larger and in the flame's purple
         const amt = num(e.amount, 0), big = !!e.big;
         v.jerk = { t0: t, from: v.lineShown };
@@ -1056,6 +1250,7 @@
         F.ring(v.fx, b.x, b.y - 20 * towerScale(lv), 46, 'gold');
         F.burst(v.fx, b.x, top, 'star', 8);
         F.shake(v.fx, 1.5);
+        sfx(v, 'upgrade', by(s));
         break;
       }
       default: break;
@@ -1082,7 +1277,9 @@
       F.ring(v.fx, CX, fy, 48, 'gold');
       F.shake(v.fx, 1.2);
       v.bigT = v.time; v.bigSide = s;
+      sfx(v, 'rally', by(s));
     } else if (e.card === 'march') {
+      sfx(v, 'march', by(s));
       v.buffLen[s].march = Math.max(0.1, len); v.buffT[s].march = t;
       F.text(v.fx, CX, gy, e.was != null ? plus : 'x' + fmtN(marchX(m)) + ' speed', key, { size: e.was != null ? 17 : 18, life: 1.4 });
       F.ring(v.fx, CX, GATE_OUT[s] + (s === 0 ? -8 : 6), 40, key);
@@ -1099,7 +1296,9 @@
       F.burst(v.fx, CX, wy, 'debris', 8, 'wood');
       F.ring(v.fx, BAR_RING.x, wy, 22, key);
       F.shake(v.fx, 1.4);
+      sfx(v, 'wall', by(s));
     } else if (e.card === 'overclock') {
+      sfx(v, 'overclock', by(s));
       // no field effect by rule: a clock badge flies from that side's gate toward its dock (you: the bottom dock; the
       // Rival: its readout box), with what it gives
       const C = cardRule(m, 'overclock');
@@ -1134,8 +1333,10 @@
     if (!k) {
       T.aimT = TWC.aimAt(mz.x, mz.y, tp.x, tp.y); T.rec = 1;
       v.proj.push({ kind: 'dart', side: s, t0: v.time, dur: 0.18, x0: mz.x, y0: mz.y, tx: tp.x, ty: tp.y, target: e.target, big: clamp(num(e.dmg, baseDart(m)) / baseDart(m), 1, 2) });
+      sfx(v, 'dart', by(s));
       return;
     }
+    sfx(v, 'dart', by(s, { delay: EXTRA_GAP * k }));   // run 1: an extra dart sounds as it leaves
     // across the line of flight, EXTRA_SIDE px to the right (odd k) or left (even k)
     const dx = tp.x - mz.x, dy = tp.y - mz.y, len = Math.hypot(dx, dy) || 1, sd = k % 2 ? EXTRA_SIDE : -EXTRA_SIDE;
     const ox = (-dy / len) * sd, oy = (dx / len) * sd, wait = EXTRA_GAP * k;
@@ -1151,6 +1352,7 @@
     const hits = Array.isArray(e.hits) ? e.hits : [];
     // round two's big Spark carries its own damage (e.dmg) and is drawn with thicker bolts
     const big = !!e.big, ids = [], pts = [], dmg = Number.isFinite(e.dmg) ? e.dmg : sparkDmg(m);
+    sfx(v, 'spark', by(s));
     for (const h of hits) {
       const r = v.units.get(h.id);
       ids.push(h.id);
@@ -1171,6 +1373,7 @@
   function landBall(v, p) {
     const gi = p.gate, G = v.gates[gi], F = TWC.fx, amt = num(p.amount, 1), depth = num(p.depth, 0);
     const soaked = Number.isFinite(p.soaked) ? p.soaked : 0, all = amt + soaked;
+    sfx(v, 'gateHit', { step: gi === 1 ? 0 : 1 });   // run 1: as the ball lands; step 0 their gate, 1 yours
     G.hit = 1;
     G.shake = Math.max(G.shake, clamp(1 + all * 0.9, 0, 9));
     if (p.hp != null) G.hp = Math.max(0, p.hp);
@@ -1197,6 +1400,7 @@
   function shieldCracks(v, gi) {
     const F = TWC.fx, G = v.gates[gi], b = SHIELD_BAR[gi], cy = b.y + b.h / 2;
     G.crackT = v.time;
+    sfx(v, 'shieldBreak');
     for (const dx of [-30, 0, 30]) F.burst(v.fx, CX + dx, cy, 'ice', 5, SHIELD_KEY);
     F.ring(v.fx, CX, cy, 50, SHIELD_KEY);
     F.text(v.fx, CX, GATE[gi].y + (gi === 0 ? -42 : 42), 'Shield gone', SHIELD_KEY, { size: 14, life: 1.2 });
@@ -1207,6 +1411,7 @@
     G.pend = false;
     if (G.broken) return;
     G.broken = true; G.hit = 1; v.flashT = v.time;
+    sfx(v, 'gateFall');
     const F = TWC.fx, gp = GATE[gi];
     for (const dx of [-45, 0, 45]) F.burst(v.fx, gp.x + dx, gp.y, 'debris', 12);
     F.burst(v.fx, gp.x, gp.y - 10, 'smoke', 10);
@@ -1243,6 +1448,19 @@
       G.hit = Math.max(0, G.hit - dt * 3);
       G.sHit = Math.max(0, G.sHit - dt * 3);
       G.shake = G.shake > 0.05 ? G.shake * Math.exp(-dt * 9) : 0;
+    }
+  }
+  // Pack sheet v2, the gate stages (see THE GATE STAGES in the header): each gate's stage from the HP it shows. A rise seen here, to
+  // stage 1, 2 or 3, is a drop: the gateCrack sound (step 0 their gate, 1 yours) and the drop's clock (FEEL.gate draws from it). A
+  // fall (the stage going down) or a rise to 4 (the gate breaks: breakNow has its own effect and sound) is only kept.
+  function stepStages(v, m) {
+    for (const gi of [0, 1]) {
+      const G = v.gates[gi], st = gateStage(G.hp, gateMax(m, gi), G.broken);
+      if (st > G.stage && st <= 3) {
+        sfx(v, 'gateCrack', { step: gi === 1 ? 0 : 1 });
+        G.dropT = v.time; G.dropS = st; G.dropN++;
+      }
+      G.stage = st;
     }
   }
   // Sheet 7, the guards on their posts. The match keeps how many count at the line (m.guards) and, on round two, how many stand at
@@ -1311,6 +1529,7 @@
       r.gHitAt = v.time;
       const p = recBody(r);
       TWC.fx.burst(v.fx, p.x, p.y + (s === 0 ? GS_SPARK_DY : -GS_SPARK_DY), 'spark', GS_SPARKS, sideKey(s));
+      sfx(v, 'hit', by(s));   // run 1: the strike lands
     });
   }
   // Garrison: a new guard walks out of the gate onto the next empty post ("+1 guard" pops there: the event's count minus was);
@@ -1318,6 +1537,7 @@
   function onGarrison(v, m, e, s) {
     const count = Math.round(num(e.count, 0)), was = Math.round(num(e.was, 0)), key = sideKey(s);
     if (count <= was) return;
+    sfx(v, 'garrison', by(s));
     for (let k = was; k < count; k++) {
       const f = v.posts[s] && v.posts[s][k];
       if (!f) continue;
@@ -1455,7 +1675,7 @@
     if (!ctx || !v) return;
     th = th && th.c ? th : TWC.themes.toy;
     const O = Object.assign({}, v.opts, opts && typeof opts === 'object' ? opts : {});
-    const D = TWC.draw, t = v.time, bottom = O.dock !== false ? DOCK.y : H;
+    const D = TWC.draw, t = v.time, bottom = O.dock !== false ? DOCK.y : H, hud = O.hud !== false;
     ctx.save();
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, W, bottom); ctx.clip();
@@ -1468,17 +1688,26 @@
     ctx.translate(v.fx.shakeX, v.fx.shakeY);
     D.field(ctx, th, { lanes: [{ x: CX, w: LANE_W }], top: -14, bottom: bottom + 14 });
     drawZones(ctx, th, v, m);
+    const ky = yOf(v.lineShown);
+    // run 1 (FEEL.count): the last seconds, faint in the lane under everything standing on the field
+    if (hud) drawCountdown(ctx, th, v, m, ky);
     // the purple flames of the big units under the line and everything standing on the field
     drawFlames(ctx, th, v);
-    const ky = yOf(v.lineShown);
     const pins = pinsNow(v, m);
     drawLineBand(ctx, th, v, m, ky, pins);
+    drawStreaks(ctx, th, v, ky);   // run 1 (FEEL.streak)
     if (O.pressed) drawGateGlow(ctx, th, 0, 0.6 + 0.4 * Math.sin(t * 8));
 
     const items = [];
     for (const gi of [0, 1]) {
       const G = v.gates[gi];
-      items.push({ y: TWC.gateDepth(GATE[gi].y), draw: () => D.gate(ctx, th, GATE[gi].x + gateShakeX(v, gi), GATE[gi].y, sideKey(gi), G.hp, gateMax(m, gi), { part: 'back', broken: G.broken, phase: t + gi }) });
+      // the gate's back part, then (pack sheet v2, FEEL.gate) its damage stage over it: the same pop and shake, under the units in
+      // front and under the HP bar
+      items.push({ y: TWC.gateDepth(GATE[gi].y), draw: () => popGate(ctx, v, gi, () => {
+        const gx = GATE[gi].x + gateShakeX(v, gi);
+        D.gate(ctx, th, gx, GATE[gi].y, sideKey(gi), G.hp, gateMax(m, gi), { part: 'back', broken: G.broken, phase: t + gi });
+        drawGateStage(ctx, th, v, gi, gx);
+      }) });
     }
     for (const s of [0, 1]) {
       const b = towerBase(v, s);
@@ -1501,9 +1730,10 @@
     for (const gi of [0, 1]) {
       const G = v.gates[gi], fr = G.hp / gateMax(m, gi);
       if (!G.broken && fr < 0.3) D.ember(ctx, th, CX + gateShakeX(v, gi), GATE[gi].y - 12, 0.3 + (0.3 - fr) * 8, { w: 110, t });
-      D.gate(ctx, th, GATE[gi].x + gateShakeX(v, gi), GATE[gi].y, sideKey(gi), G.hp > 0 && G.hp < 0.5 ? 0.5 : G.hp, gateMax(m, gi), { part: 'front', broken: G.broken, hit: G.hit, phase: t + gi });
+      popGate(ctx, v, gi, () => D.gate(ctx, th, GATE[gi].x + gateShakeX(v, gi), GATE[gi].y, sideKey(gi), G.hp > 0 && G.hp < 0.5 ? 0.5 : G.hp, gateMax(m, gi), { part: 'front', broken: G.broken, hit: G.hit, phase: t + gi }));
       if (!G.broken && marchOn(v, m, gi)) drawMarchGate(ctx, th, v, gi);
       drawShield(ctx, th, v, m, gi);
+      drawGateDrop(ctx, th, v, gi);   // pack sheet v2 (FEEL.gate): the chips and the dust of a stage drop, over the bars
     }
     drawLineFlag(ctx, th, v, m, ky);
     drawPinBolts(ctx, th, ky, pins);
@@ -1512,10 +1742,12 @@
     TWC.fx.draw(ctx, v.fx, th);
     ctx.restore();   // shake and clip
 
+    if (hud) drawEdges(ctx, th, v, bottom);   // run 1 (FEEL.edge), under the labels
     drawZoneLabels(ctx, th, v, m);
     drawBuffTimers(ctx, th, v, m);
-    if (O.hud !== false) drawHud(ctx, th, m, O);
+    if (O.hud !== false) drawHud(ctx, th, m, O, v);
     if (O.banner !== false) drawBanner(ctx, th, v);
+    if (hud) { drawEnd(ctx, th, v, bottom); drawLateFlash(ctx, th, v, bottom); }   // run 1 (FEEL.end, FEEL.late)
     const fl = c01(1 - (t - v.flashT) / 0.35);
     if (fl > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.round(fl * 50) / 100 + ')'; ctx.fillRect(0, 0, W, bottom); }
     if (O.again && m.over && v.overAt != null) {
@@ -1527,7 +1759,339 @@
     if (O.hand && typeof O.hand === 'object') D.hand(ctx, th, num(O.hand.x, 180), num(O.hand.y, 320), O.hand.down ? 1 : 0);
     ctx.restore();
   }
-  function gateShakeX(v, gi) { const G = v.gates[gi]; return G.shake > 0.05 ? Math.sin(v.time * 70 + gi * 2) * G.shake : 0; }
+  function gateShakeX(v, gi) {
+    const G = v.gates[gi], x = G.shake > 0.05 ? Math.sin(v.time * 70 + gi * 2) * G.shake : 0, d = dropShakeX(v, gi);
+    return d ? x + d : x;
+  }
+
+  /* ------------------------------------------------------------------ run 1, the feel pass (FEEL; see THE FEEL PASS in the header) */
+  // Every helper below draws nothing at all when its switch is off or its moment has passed. Pure: they read the view's clocks.
+  // fight: both gates pop at the start (a quick swell with a small dip past 1, back to 1 by FEEL.fight.pop s); 1 when not popping.
+  function gateScale(v) {
+    const F = FEEL.fight;
+    if (!F.on || v.fightT < -8) return 1;
+    const k = (v.time - v.fightT) / Math.max(0.05, F.pop);
+    return k >= 0 && k < 1 ? 1 + F.scale * Math.sin(TAU * k * 0.75) * (1 - k) : 1;
+  }
+  // Draws one gate part (fn) scaled by gateScale (and, pack sheet v2, that gate's drop pop) about the gate's centre; with no pop,
+  // exactly fn().
+  function popGate(ctx, v, gi, fn) {
+    const dp = dropScale(v, gi), sc = dp === 1 ? gateScale(v) : gateScale(v) * dp;
+    if (sc === 1) { fn(); return; }
+    const gx = GATE[gi].x, gy = GATE[gi].y;
+    ctx.save();
+    ctx.translate(gx, gy); ctx.scale(sc, sc); ctx.translate(-gx, -gy);
+    fn();
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------ pack sheet v2: the gate stages (THE GATE STAGES in the header) */
+  // A gate's stage from its HP: 0 whole, 1 under 75%, 2 under 50%, 3 under 25%, 4 destroyed (broken, or no HP left). A fraction
+  // exactly on a threshold does not count as under it.
+  const GATE_STAGES = Object.freeze([0.75, 0.5, 0.25]);
+  function gateStage(hp, max, broken) {
+    if (broken) return 4;
+    const mx = num(max, 0) > 0 ? max : 75, h = num(hp, mx);
+    if (h <= 0) return 4;
+    let st = 0;
+    for (const k of GATE_STAGES) if (h / mx < k) st++;
+    return st;
+  }
+  // The damage, in the engine gate's own units around its wall centre (TWC.draw.gate: 150 wide; five merlons 11 wide at x -43.5,
+  // -24.5, -5.5, 13.5 and 32.5, y -20 to -8; the wall x -55 to 55, its top y -12, its base y 20, the side band y 13 to 20; corner
+  // towers 24 wide centred on x -63 and 63, y -18 to 20, their caps x +-15, y -24 to -16). Drawn for side 'you'; the Rival's gate
+  // is the same picture mirrored, so the two gates break differently. In a match the HP bar covers x -44 to 44, y -6 to 10 (and a
+  // Gate shield bar y -21 to -9), so every stage puts some of its damage on the corner towers, the top and bottom edges and the
+  // ground: on the sheet the whole wall shows. Each list holds what its stage adds; a stage draws its own and every earlier one,
+  // except the breach, where stage 3's wide hole covers stage 2's.
+  const GD = {
+    // broken stone faces (a darker break with an ink edge, painted over the stone)
+    faces: [null,
+      [[15.4, -20.6, 25, -20.6, 25, -12.8, 22.2, -14.6, 20.6, -17, 17.6, -17.6]],                         // merlon 4's top right corner
+      [[-44, -20.6, -35.6, -20.6, -37.2, -17.2, -40, -16.4, -41.2, -13, -44, -12.6]],                     // merlon 1's top left corner
+      [[32, -20.6, 44, -20.6, 44, -15.2, 41.2, -17, 38.6, -14.6, 36, -16.8, 33.6, -14.8, 32, -16.4],     // merlon 5's top broken off
+        [-6, -20.6, 6, -20.6, 6, -16.4, 3, -18, 0.5, -15.4, -2.5, -17.6, -6, -15.6],                       // merlon 3's top
+        [69.5, -24.6, 78.6, -24.6, 78.6, -16.4, 75.6, -18.2, 73.4, -21.2]]],                              // the right tower's cap
+    // the breach in the wall's top edge: its broken rim (the merlon's stumps and the cracked stone round the hole), then the dark
+    // hole, split down through the merlon from its top (stage 2: merlon 2; stage 3: merlons 2 and 3 and the gap between them)
+    breach: [null, null,
+      { rim: [-25.2, -21.2, -23, -21.2, -22, -16, -16, -16, -15, -21.2, -12.8, -21.2, -12.4, -14.4, -9.2, -11.6, -8.8, -7.6, -11.6, -3.8, -15, -2.2, -19, -3.6, -23, -2.4, -26.2, -6, -28.8, -10, -25.6, -13.8],
+        hole: [-22.6, -21.6, -20.4, -18.8, -18.6, -21.8, -16.2, -19.2, -14.6, -21.6, -13.6, -14.6, -11.6, -10, -12.8, -6.4, -15.6, -5, -19, -6.6, -22.4, -5.4, -24.4, -8.6, -24.8, -13.4] },
+      { rim: [-25.6, -21.2, -23, -21.2, -23, -14, 4, -14, 4, -21.2, 6.6, -21.2, 6.8, -13.2, 10, -10.8, 9.6, -6.2, 6.4, -2.2, 1.6, -0.6, -3, -2.4, -7.4, 0.6, -12, -1.4, -16.6, 0.2, -20.8, -3.6, -25, -2.6, -27.8, -7.4, -30.4, -10.2, -26, -13.6],
+        hole: [-22.8, -22, -20.6, -18.4, -18.2, -21.4, -15.6, -17.6, -13, -19.6, -10.2, -16.4, -7.4, -20.6, -4.6, -18, -1.4, -21.6, 1.2, -17.8, 3.8, -21.8, 4.8, -13.4, 7, -9.6, 5.8, -5.6, 2.2, -4, -2.4, -5.6, -6.6, -2.6, -10.8, -4.8, -15.2, -2.2, -19, -5.8, -22.8, -5.2, -24.8, -9.2, -24, -14.6] }],
+    // cracks: a pale line under an ink line (the field's crack look); the heavy ones are wider
+    cracks: [null,
+      [[66, -16, 62.5, -10.5, 66, -5.5, 63, 0],                                                           // down the right tower
+        [-19, -20.4, -17, -15.6, -20.4, -10.6, -17.6, -5, -20.6, 1, -18, 7]],                              // down merlon 2 (stage 2 opens it)
+      [[63, 0, 66.5, 6, 63, 12, 65, 18], [62.5, -10.5, 57.6, -8.2],                                        // the tower crack runs on
+        [36, 20, 33, 15.5, 36.5, 11.5, 33.5, 6],                                                           // up from the base, right
+        [-60, -16, -64, -11, -61, -6, -64.5, -1],                                                          // the left tower
+        [-18, 7, -21, 12, -18.6, 16.5, -20.6, 20],                                                         // the merlon crack to the base
+        [-48, -12, -46, -6, -49, 0, -46.6, 6]],                                                            // the wall's left end
+      []],
+    heavy: [null, [], [],
+      [[57.6, -23, 60.4, -17, 57, -11, 60.8, -4, 57.4, 3, 60.2, 10, 57.8, 19.4],                           // the right tower, through
+        [-51, 9, -44, 12, -36, 10, -27, 13, -18, 11, -9, 14, 0, 12, 8, 14.5, 16, 12.5],                    // across the wall's foot
+        [9, -11.4, 15, -8, 24, -10, 32, -7, 40, -9.5, 47, -6.4, 51, -8.4]]],                               // across the wall's top
+    // scorch: soot clouds of overlapping blots under everything else (stage 3), x, y, r: round the breach, on the left tower, on the
+    // band, on the right tower's top
+    scorch: [[-29, -10, 7], [-21, -5, 8], [7, -8, 7], [12, -12, 5], [-63, -9, 7], [-60, -1, 8], [-65, 7, 6],
+      [16, 15, 6], [24, 14, 7.5], [31, 16, 5], [62, -13, 6], [67, -5, 5]],
+    // loose stones at the foot (stage 2 on), and in stage 3 more, a fallen merlon block and rubble on the breach's lip
+    stones: [null, [],
+      [[-38, 24, -35, 19.5, -30, 19, -28, 23.5, -31, 25.5], [-24, 25, -22.5, 21.5, -19, 21.5, -18, 25], [22, 25, 23.5, 20.5, 28, 20, 29.5, 24, 26, 26]],
+      [[-13, 26.5, -14, 19.6, -6.6, 18.6, -4.6, 25], [5, 25.5, 6, 22, 9.5, 22, 10, 25.5], [42, 24.5, 44, 20, 49, 20.5, 49.5, 24.5, 46, 26],
+        [-49, 25, -47.4, 22.2, -44, 22.8, -44.6, 25.6], [-4, -12.2, -2.2, -16, 2.6, -16.4, 4.8, -12.4], [-16, -12.2, -14.4, -15.2, -10.6, -15.4, -9.6, -12.2]]],
+  };
+  // gateDamage(ctx, th, x, y, stage, o): paints stage 1, 2 or 3's damage over a gate whose wall centre is x, y (the x, y given to
+  // TWC.draw.gate); nothing for any other stage. o { side 'you' (default) or 'foe' (or 1): the Rival's is the mirror picture; scale
+  // (default 1): the gate's scale about x, y }. Paint only, on top of the gate (no composite operation, nothing cut out), the same
+  // calls for the same arguments.
+  function gateDamage(ctx, th, x, y, stage, o) {
+    const st = num(stage, 0);
+    if (!ctx || !(st === 1 || st === 2 || st === 3)) return;
+    th = th && th.c ? th : TWC.themes.toy;
+    o = o && typeof o === 'object' ? o : {};
+    const P = TWC.path, sc = num(o.scale, 1) > 0 ? num(o.scale, 1) : 1, mir = o.side === 'foe' || o.side === 1 ? -1 : 1;
+    const ink = th.c.ink, pale = TWC.rgba(TWC.col(th, 'white'), 0.75);
+    ctx.save();
+    ctx.translate(num(x, GATE[0].x), num(y, GATE[0].y)); ctx.scale(sc * mir, sc);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const polys = (lists) => { for (const l of lists) for (const pts of l) P.poly(ctx, pts); };
+    const upTo = (key) => GD[key].slice(1, st + 1).filter(Boolean);
+    const lines = (list, wPale, wInk) => {
+      P.begin(ctx);
+      for (const pts of list) { P.moveTo(ctx, pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) P.lineTo(ctx, pts[i], pts[i + 1]); }
+      ctx.strokeStyle = pale; ctx.lineWidth = wPale; ctx.stroke();
+      ctx.strokeStyle = ink; ctx.lineWidth = wInk; ctx.stroke();
+    };
+    // scorch (stage 3), under the rest
+    if (st === 3) {
+      P.begin(ctx);
+      for (const e of GD.scorch) P.circle(ctx, e[0], e[1], e[2]);
+      ctx.fillStyle = TWC.rgba(ink, 0.2); ctx.fill();
+    }
+    // the broken faces
+    P.begin(ctx); polys(upTo('faces'));
+    TWC.paint(ctx, th, 'stoneDark', { lw: 0.6 });
+    // the cracks, then the heavy ones (the breach opens over them)
+    const cr = [].concat(...upTo('cracks'));
+    if (cr.length) lines(cr, 3.8, 1.9);
+    if (st === 3) lines(GD.heavy[3], 5.2, 2.7);
+    // the breach: its rim, then the dark hole with an ink edge
+    const br = GD.breach[st];
+    if (br) {
+      P.begin(ctx); P.poly(ctx, br.rim); TWC.paint(ctx, th, 'stoneDark', { lw: 0.7 });
+      P.begin(ctx); P.poly(ctx, br.hole);
+      ctx.fillStyle = TWC.mix(TWC.col(th, 'dark'), TWC.col(th, 'stoneDark'), 0.18); ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = 1.8; ctx.stroke();
+    }
+    // the stones
+    const stn = upTo('stones');
+    if (stn.some((l) => l.length)) { P.begin(ctx); polys(stn); TWC.paint(ctx, th, 'stone', { lw: 0.7 }); }
+    ctx.restore();
+  }
+  // The field's stage drawing: over gate gi's back part at its drawn x (shake included), inside its popGate. Nothing with FEEL.gate
+  // off, when the gate is whole or broken. A gate at 0 HP not yet broken (its last ball still landing) shows stage 3.
+  function drawGateStage(ctx, th, v, gi, gx) {
+    const G = v.gates[gi];
+    if (!FEEL.gate.on || G.broken || !(G.stage >= 1)) return;
+    gateDamage(ctx, th, gx, GATE[gi].y, Math.min(3, G.stage), { side: sideKey(gi) });
+  }
+  // The drop's age 0..1 for gate gi over `dur` seconds of FEEL.gate, or -1 when there is no drop on (switch off, none yet, or past).
+  function dropK(v, gi, dur) {
+    const G = v.gates[gi];
+    if (!FEEL.gate.on || G.dropT < -8) return -1;
+    const k = (v.time - G.dropT) / Math.max(0.05, num(dur, 0.3));
+    return k >= 0 && k < 1 ? k : -1;
+  }
+  // The drop's pop (a quick swell and back, scale about the gate's centre; 1 when not popping) and shake (px, sideways; 0 when not).
+  function dropScale(v, gi) {
+    const k = dropK(v, gi, FEEL.gate.pop);
+    return k < 0 ? 1 : 1 + FEEL.gate.scale * Math.sin(PI * k) * (1 - k * 0.5);
+  }
+  function dropShakeX(v, gi) {
+    const k = dropK(v, gi, FEEL.gate.shakeTime);
+    return k < 0 ? 0 : Math.sin(v.time * 80 + gi * 3) * FEEL.gate.shake * (1 - k) * (1 - k);
+  }
+  // Where a drop's chips and dust start, by the stage dropped to (gate units, side 'you'): the damage that stage adds.
+  const DROP_AT = [null, [[20, -17], [-18, -15], [64, -10]], [[-19, -14], [-39, -17], [-61, -10]], [[-8, -14], [59, -14], [38, -17], [72, -21]]];
+  // The drop moment over gate gi (FEEL.gate): stone chips thrown up and out of the new damage, falling, spinning and fading, and a dust
+  // puff swelling and fading where they break off. Every chip from the drop's clock and TWC.hash of its index, the drop's count and the
+  // view's seed: nothing random, nothing kept. Over the gate's bars, under the effects layer.
+  function drawGateDrop(ctx, th, v, gi) {
+    const F = FEEL.gate, G = v.gates[gi];
+    if (!F.on || G.broken || G.dropT < -8) return;
+    const age = v.time - G.dropT, life = Math.max(0.1, F.life);
+    if (age < 0 || age >= life) return;
+    const st = clamp(G.dropS, 1, 3), at = DROP_AT[st], mir = gi === 1 ? -1 : 1, gx = GATE[gi].x, gy = GATE[gi].y;
+    const P = TWC.path, H1 = TWC.hash, sd = G.dropN * 7.31 + gi * 3.17 + v.seed * 0.618;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // the dust puff: three soft balls at each source, rising a little as they swell
+    const pk = age / Math.max(0.05, F.puff);
+    if (pk < 1) {
+      P.begin(ctx);
+      const grow = TWC.ease.outCubic(pk);
+      at.forEach((p, j) => {
+        for (let b = 0; b < 3; b++) {
+          const h = H1(j * 4.3 + b * 1.9 + sd);
+          P.circle(ctx, gx + mir * (p[0] + (b - 1) * 7 + (h - 0.5) * 4), gy + p[1] - 3 - grow * (5 + 7 * h), F.puffR * (0.3 + 0.7 * grow) * (0.6 + 0.4 * h));
+        }
+      });
+      // one fill for the whole cloud (the balls merge), stone dust over smoke
+      ctx.fillStyle = TWC.rgba(TWC.mix(TWC.col(th, 'smoke'), TWC.col(th, 'stoneDark'), 0.3), F.puffAlpha * (1 - pk) * (1 - pk)); ctx.fill();
+    }
+    // the chips: small stone pieces in one path, fading over the last third of their flight
+    const n = Math.max(0, Math.round(F.chips)) + 2 * (st - 1), big = 1 + 0.15 * (st - 1);
+    P.begin(ctx);
+    for (let i = 0; i < n; i++) {
+      const h1 = H1(i * 1.37 + sd), h2 = H1(i * 2.11 + sd + 3.3), h3 = H1(i * 3.07 + sd + 7.7), p = at[i % at.length];
+      const vx = (h1 * 2 - 1) * F.spread, vy = -F.up * (0.55 + 0.45 * h2);
+      const x = gx + mir * p[0] + vx * age, y = gy + p[1] + vy * age + 0.5 * F.fall * age * age;
+      const r = F.size * (0.7 + 0.6 * h3) * big, a = h3 * 6 + age * F.spin * (h1 > 0.5 ? 1 : -1);
+      const ca = Math.cos(a), sa = Math.sin(a);
+      P.moveTo(ctx, x + ca * r, y + sa * r);
+      P.lineTo(ctx, x - sa * r * 0.8, y + ca * r * 0.8);
+      P.lineTo(ctx, x - ca * r * 0.9, y - sa * r * 0.9);
+      P.lineTo(ctx, x + sa * r * 0.6, y - ca * r * 0.6);
+      P.close(ctx);
+    }
+    ctx.globalAlpha *= c01((life - age) / (life / 3));
+    TWC.paint(ctx, th, 'stone', { lw: 0.6 });
+    ctx.restore();
+  }
+  // count: the whole seconds left (the last FEEL.count.from) as one big faint numeral in the lane, centred in the half away from the
+  // line, popping in with a small overshoot as each second starts and fading a little through it; red from FEEL.count.warn down.
+  function drawCountdown(ctx, th, v, m, ky) {
+    const F = FEEL.count;
+    if (!F.on || m.over) return;
+    const left = capOf(m) - shownT(v, m);
+    if (!(left > 1e-6) || left > num(F.from, 10)) return;
+    const n = Math.ceil(left - 1e-6), into = c01(n - left);
+    const pk = c01(into / Math.max(0.05, F.pop)), sc = 1 + F.grow * (1 - TWC.ease.outBack(pk));
+    const y = Math.abs(ky - LABEL_Y.them) >= Math.abs(ky - LABEL_Y.you) ? LABEL_Y.them : LABEL_Y.you;
+    ctx.save();
+    ctx.translate(CX, y); ctx.scale(sc, sc);
+    TWC.draw.text(ctx, th, String(n), 0, 0, { size: F.size, weight: 900, colourKey: n <= F.warn ? 'hpLow' : 'white', outline: true, alpha: F.alpha * (1 - 0.45 * into), glow: false, role: 'head' });
+    ctx.restore();
+  }
+  // streak: while the line moves fast, short white streaks on both lane edges trail behind it (the way it came), flowing away from it.
+  function drawStreaks(ctx, th, v, ky) {
+    const F = FEEL.streak, k = v.streakK;
+    if (!F.on || !(k > 0.01) || !v.lineDir) return;
+    const P = TWC.path, back = v.lineDir > 0 ? 1 : -1, n = Math.max(1, Math.round(num(F.n, 4)));
+    ctx.save();
+    ctx.lineCap = 'round';
+    P.begin(ctx);
+    for (let i = 0; i < n; i++) {
+      const u = (i / n + v.streakPh) % 1, y0 = ky + back * (8 + u * F.reach), len = F.len * (1 - u) * k, dx = (i % 2) * 7;
+      if (len < 1) continue;
+      P.seg(ctx, LANE_X0 + 5 + dx, y0, LANE_X0 + 5 + dx, y0 + back * len);
+      P.seg(ctx, LANE_X1 - 5 - dx, y0, LANE_X1 - 5 - dx, y0 + back * len);
+    }
+    ctx.strokeStyle = TWC.rgba(th.c.ink, 0.35 * k); ctx.lineWidth = 4.5; ctx.stroke();
+    ctx.strokeStyle = TWC.rgba(TWC.col(th, 'white'), F.alpha * k); ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.restore();
+  }
+  // edge: a glow down both screen edges of the field (three stacked strips, densest at the edge; no blur), pulsing: your colour while
+  // you raid, the Rival's while you are raided, a slower red pulse while your gate is low.
+  function drawEdges(ctx, th, v, bottom) {
+    const F = FEEL.edge;
+    if (!F.on) return;
+    for (let i = 0; i < 3; i++) {
+      const k = v.edgeK[i];
+      if (!(k > 0.01)) continue;
+      const low = i === 2, a = k * (low ? F.lowAlpha : F.alpha) * (0.6 + 0.4 * Math.sin(v.time * (low ? F.lowRate : F.rate)));
+      ctx.save();
+      ctx.fillStyle = TWC.rgba(TWC.col(th, EDGE_KEYS[i]), a / 3);
+      for (let j = 1; j <= 3; j++) { const w = F.w * j / 3; ctx.fillRect(0, 0, w, bottom); ctx.fillRect(W - w, 0, w, bottom); }
+      ctx.restore();
+    }
+  }
+  // late: double damage's red flash over the field, fading fast (FEEL.late.flash s).
+  function drawLateFlash(ctx, th, v, bottom) {
+    const F = FEEL.late;
+    if (!F.on || v.lateT < -8) return;
+    const k = (v.time - v.lateT) / Math.max(0.05, F.flash);
+    if (k < 0 || k >= 1) return;
+    ctx.save();
+    ctx.fillStyle = TWC.rgba(TWC.col(th, 'hpLow'), F.alpha * (1 - k) * (1 - k));
+    ctx.fillRect(0, 0, W, bottom);
+    ctx.restore();
+  }
+  // late: the clock's pulse after double damage starts, 0 to 1 (FEEL.late.beats beats over FEEL.late.pulse s, dying away); 0 after.
+  function latePulse(v) {
+    const F = FEEL.late;
+    if (!F.on || v.lateT < -8) return 0;
+    const k = (v.time - v.lateT) / Math.max(0.05, F.pulse);
+    return k >= 0 && k < 1 ? Math.abs(Math.sin(PI * F.beats * k)) * (1 - k) : 0;
+  }
+  // end: on a win, confetti in your colours falls over the field (tumbling strips, one path per colour); on a loss, grey dust drifts
+  // down. Each piece is placed from the time since the end and TWC.hash of its index and the view's seed: nothing random, nothing kept.
+  function drawEnd(ctx, th, v, bottom) {
+    const F = FEEL.end;
+    if (!F.on || v.endT < -8 || !v.endWin) return;
+    const age = v.time - v.endT, life = Math.max(0.1, F.life);
+    if (age < 0 || age >= life) return;
+    const P = TWC.path, H1 = TWC.hash, sd = v.seed * 0.618, fade = c01((life - age) / 0.5);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, W, bottom); ctx.clip();
+    if (v.endWin > 0) {
+      const n = Math.max(0, Math.round(num(F.confetti, 40)));
+      for (let c = 0; c < CONFETTI_KEYS.length; c++) {
+        P.begin(ctx);
+        for (let i = c; i < n; i += CONFETTI_KEYS.length) {
+          const h1 = H1(i * 1.37 + sd), h2 = H1(i * 2.11 + sd + 3.3), h3 = H1(i * 3.07 + sd + 7.7), h4 = H1(i * 5.19 + sd + 1.9);
+          const p = age - h4 * 0.35;
+          if (p < 0) continue;
+          // a quick pop upward out of the top band, then a fall with a sway
+          const x = 16 + h1 * (W - 32) + Math.sin(p * (2.5 + 3 * h3) + h2 * 6) * (8 + 10 * h4);
+          const y = 30 + h2 * 90 - 70 * TWC.ease.outCubic(c01(p / 0.3)) + Math.max(0, p - 0.3) * F.fall * (0.7 + 0.6 * h3);
+          const a = h2 * 6 + p * (3 + 5 * h3), hw = 1 + 3.5 * Math.abs(Math.cos(p * (7 + 6 * h1) + h4 * 5)), hh = 2.6;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          P.moveTo(ctx, x + ca * hw - sa * hh, y + sa * hw + ca * hh);
+          P.lineTo(ctx, x - ca * hw - sa * hh, y - sa * hw + ca * hh);
+          P.lineTo(ctx, x - ca * hw + sa * hh, y - sa * hw - ca * hh);
+          P.lineTo(ctx, x + ca * hw + sa * hh, y + sa * hw - ca * hh);
+          P.close(ctx);
+        }
+        ctx.fillStyle = TWC.rgba(TWC.col(th, CONFETTI_KEYS[c]), 0.95 * fade); ctx.fill();
+      }
+    } else {
+      const n = Math.max(0, Math.round(num(F.dust, 30)));
+      P.begin(ctx);
+      for (let i = 0; i < n; i++) {
+        const h1 = H1(i * 1.37 + sd + 11), h2 = H1(i * 2.11 + sd + 13), h3 = H1(i * 3.07 + sd + 17);
+        const x = 12 + h1 * (W - 24) + Math.sin(age * (1 + h3) + h2 * 6) * 6;
+        const y = 40 + h2 * 380 + age * F.dustFall * (0.6 + 0.8 * h3);
+        P.circle(ctx, x, y, 1.2 + 2.2 * h3);
+      }
+      ctx.fillStyle = TWC.rgba(TWC.col(th, 'stoneDark'), 0.5 * fade * c01(age / 0.25)); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // fly: a card's tile in flight (FEEL.fly; the session makes them): it leaves big and settles smaller on an arc with a little tilt,
+  // then a ring pops where it lands.
+  function drawCardFly(ctx, th, v, f) {
+    const F = FEEL.fly, age = v.time - f.t0;
+    if (!F.on || age < 0) return;
+    const P = TWC.path, key = sideKey(f.side);
+    ctx.save();
+    if (age < f.dur) {
+      const k = age / f.dur, e = TWC.ease.outCubic(k), q = TWC.lob(f.x0, f.y0, f.x1, f.y1, e, f.arc);
+      const sc = k < 0.18 ? F.from * (0.7 + 0.3 * TWC.ease.outBack(k / 0.18)) : lerp(F.from, F.to, (k - 0.18) / 0.82);
+      ctx.translate(q.x, q.y - q.z); ctx.rotate(F.tilt * Math.sin(PI * k) * (f.side === 0 ? -1 : 1)); ctx.scale(sc, sc);
+      TWC.shape.rrect(ctx, th, -F.w / 2, -F.h / 2, F.w, F.h, 5, 'panel', { stroke: 'ink', lw: 0.8 });
+      TWC.shape.rrect(ctx, th, -F.w / 2 + 2, F.h / 2 - 6, F.w - 4, 4, 2, key, { lw: 0.5 });
+      cardIcon(ctx, f.card, 0, -2, F.w * 0.8, th, key, f.big);
+    } else {
+      const k = c01((age - f.dur) / Math.max(0.05, f.pop));
+      P.begin(ctx); P.circle(ctx, f.x1, f.y1, 8 + F.ring * TWC.ease.outCubic(k));
+      ctx.strokeStyle = TWC.rgba(TWC.col(th, key), 1 - k); ctx.lineWidth = 5 * (1 - k) + 1; ctx.stroke();
+    }
+    ctx.restore();
+  }
   // The pins holding now: [{ side, frac (of the pin left, 1 to 0), long }] (the rules' pinned, public as publicView's
   // pin; the ring empties over the length read when that pin started, so a 3.5 s pin runs down slower than a 1.5 s one
   // and its clamp is drawn bigger; pure).
@@ -1864,9 +2428,14 @@
   function drawCrown(ctx, th, r, y, sc, alpha, attack) {
     const P = TWC.path, face = r.side === 1 ? 1 : -1, bob = -Math.abs(Math.sin(r.phase * 5)) * 2.5;
     const lunge = attack > 0 ? face * 5 * Math.sin(PI * attack) : 0;
+    crownAt(ctx, th, r.sx, y + lunge, sc, alpha, bob);
+  }
+  // The crown itself (drawCrown on the field, kit.crown for a page): at x, y (the brute's body centre), scale sc, bob <= 0 its walk.
+  function crownAt(ctx, th, x, y, sc, alpha, bob) {
+    const P = TWC.path;
     ctx.save();
     ctx.globalAlpha *= alpha;
-    ctx.translate(r.sx, y + lunge); ctx.scale(sc, sc);
+    ctx.translate(x, y); ctx.scale(sc, sc);
     P.begin(ctx); P.poly(ctx, [-8, bob - 12, -8, bob - 19, -4, bob - 15, 0, bob - 21, 4, bob - 15, 8, bob - 19, 8, bob - 12]);
     TWC.paint(ctx, th, 'gold', { lw: 0.6 });
     ctx.restore();
@@ -1933,6 +2502,12 @@
     // round three's strike: a jab of GS_JAB px toward the target and back over GS_JAB_DUR s (read from the clock set by onGuardHit)
     const jk = (t - f.jabT) / GS_JAB_DUR, jab = f.out && jk > 0 && jk < 1 ? GS_JAB * Math.sin(PI * jk) : 0;
     const x = f.sx + jab * f.jx, y = f.sf - BODY.guard * sc - bob + jab * f.jy;
+    guardFigure(ctx, th, x, y, sc, bob, sk, face, alpha);
+  }
+  // The guard's figure (drawGuard on the field, kit.guard for a page): translated to x, y (his body's centre, bob already taken off),
+  // at scale sc; bob lowers his shadow by as much; sk his side's palette key; face -1 looking up the field (yours), +1 down.
+  function guardFigure(ctx, th, x, y, sc, bob, sk, face, alpha) {
+    const P = TWC.path;
     ctx.save();
     ctx.globalAlpha *= alpha;
     ctx.translate(x, y); ctx.scale(sc, sc);
@@ -2142,6 +2717,7 @@
     if (!v || !v.flies || !v.flies.length) return;
     const P = TWC.path;
     for (const f of v.flies) {
+      if (f.card) { drawCardFly(ctx, th, v, f); continue; }   // run 1 (FEEL.fly): a played card's tile
       const age = v.time - f.t0;
       if (age < 0) continue;
       ctx.save();
@@ -2162,14 +2738,20 @@
       ctx.restore();
     }
   }
-  function drawHud(ctx, th, m, O) {
+  function drawHud(ctx, th, m, O, v) {
     const D = TWC.draw;
     D.pill(ctx, th, RIVAL_TAG.x, RIVAL_TAG.y, 'Rival', { size: 12, colourKey: 'foe' });
     // opts.rivalName (a hosted session's TWC.host.name) stands in for the style's name
     const nm = typeof O.rivalName === 'string' && O.rivalName ? O.rivalName : styleName(O.rival);
     if (nm) D.text(ctx, th, nm, RIVAL_NAME.x, RIVAL_TAG.y + 0.5, { size: 12, weight: 900, colourKey: 'white', outline: true, align: 'left', maxW: RIVAL_NAME.w });
-    D.pill(ctx, th, CLOCK.x + CLOCK.w / 2, CLOCK.y + CLOCK.h / 2, fmtClock(Math.min(num(m.t, 0), capOf(m))), { size: 14, icon: 'clock', minW: CLOCK.w });
-    if (m.late) D.pill(ctx, th, LATE_TAG.x, LATE_TAG.y, 'Damage x2', { size: 12, colourKey: 'hpLow' });
+    // run 1 (FEEL.late): after double damage starts the clock and its "Damage x2" pill pulse; with no pulse, drawn as before
+    const lp = v ? latePulse(v) : 0, grow = 1 + FEEL.late.scale * lp;
+    const pulsed = (x, y, fn) => {
+      if (!(lp > 0)) { fn(); return; }
+      ctx.save(); ctx.translate(x, y); ctx.scale(grow, grow); ctx.translate(-x, -y); fn(); ctx.restore();
+    };
+    pulsed(CLOCK.x + CLOCK.w / 2, CLOCK.y + CLOCK.h / 2, () => D.pill(ctx, th, CLOCK.x + CLOCK.w / 2, CLOCK.y + CLOCK.h / 2, fmtClock(Math.min(num(m.t, 0), capOf(m))), { size: 14, icon: 'clock', minW: CLOCK.w }));
+    if (m.late) pulsed(LATE_TAG.x, LATE_TAG.y, () => D.pill(ctx, th, LATE_TAG.x, LATE_TAG.y, 'Damage x2', { size: 12, colourKey: 'hpLow' }));
     if (O.you !== false) D.pill(ctx, th, YOU_TAG.x, YOU_TAG.y, 'You', { size: 12, colourKey: 'you' });
   }
   function drawBanner(ctx, th, v) {
@@ -2403,7 +2985,9 @@
 
   /* ------------------------------------------------------------------ the play session */
   const HINT_MIN = 2.5, HINT_GAP = 0.8, HINT_FADE = 0.3, HINT_MOVE = 0.15;
-  const SYSTEM_IDS = ['round3', 'round3b', 'round2', 'base'];   // the four tabs, in the site's order; the first is the default
+  // the tab ids a session accepts; the first is the default for an unknown id. Run 1 (step 4) added round4 "Round four" and round4b
+  // "Lighter wall" at the end, so the default and the four older tabs are unchanged (the site's order and default are site.js's)
+  const SYSTEM_IDS = ['round3', 'round3b', 'round2', 'base', 'round4', 'round4b'];
   function status(s) {
     const m = s && s.m;
     if (!m) return { started: false, over: false, result: null, t: 0 };
@@ -2420,15 +3004,36 @@
     const a = { type: typeof action.type === 'string' ? action.type : '' };
     if (a.type === 'play') a.card = action.card;
     else if (a.type === 'lock') a.slot = action.slot;
+    // run 1: the tap's sound, worked out from your dock before the tap changes it (only when this session's view sounds)
+    const snd = s.view && s.view.sound === true ? inputSound(s, a) : null;
+    let ok;
     // driven: the tap goes to the driver (this copy of it) and nothing else happens here
-    if (s.host && s.host.driver) return driverCall(s.host, 'send', [a]) === true;
-    if (!s.pub) s.pub = P.publicView(s.m);
-    return P.input(s.m, 0, a) === true;
+    if (s.host && s.host.driver) ok = driverCall(s.host, 'send', [a]) === true;
+    else {
+      if (!s.pub) s.pub = P.publicView(s.m);
+      ok = P.input(s.m, 0, a) === true;
+    }
+    if (ok && snd) sfx(s.view, snd.id, snd.o);
+    return ok;
+  }
+  // Run 1: what an accepted tap sounds like: play (step: what it costs now, a big play's double cost included), reroll, lock (step 1
+  // locking, 0 releasing). Reads dockOf(s.m, 0) only (your own dock).
+  function inputSound(s, a) {
+    let dk = null;
+    try { dk = TWC.slots.dockOf(s.m, 0); } catch (e) { dk = null; }
+    if (a.type === 'play') {
+      const o = dk && Array.isArray(dk.options) ? dk.options.find((x) => x && x.card === a.card) : null;
+      return { id: 'play', o: { step: Math.max(0, Math.round(num(o && o.cost, 0))) } };
+    }
+    if (a.type === 'reroll') return { id: 'reroll', o: null };
+    if (a.type === 'lock') return { id: 'lock', o: { step: a.slot === -1 || (dk && dk.lock === a.slot) ? 0 : 1 } };
+    return null;
   }
   function nope(s, where, text) {
     if (!s || !where) return;
     const r = Number.isFinite(where.w) && Number.isFinite(where.h) ? copy(where) : { x: num(where.x, 180) - 24, y: num(where.y, 320) - 24, w: 48, h: 48 };
     s.nopeI = { rect: r, text: String(text == null ? 'Not now' : text), t0: s.t };
+    sfx(s.view, 'nope');   // run 1
   }
   function shakeX(s) {
     const n = s && s.nopeI;
@@ -2594,7 +3199,12 @@
         fx: TWC.fx.create(seed + 41), ui: {}, ptr: { down: false, x: 0, y: 0, id: null, t0: -9 },
         evCur: 0, fresh: [], log: [], swallow: false, overT: null, stats: null, nopeI: null, pickT: -9, pub: null,
         hint: { cur: null, cool: HINT_GAP, counts: {}, ended: {} },
+        // run 1: your hand as of the last step (where a card you play flies from: FEEL.fly) and the music's part in this match
+        // (0 not begun, 1 running, 2 ended)
+        hand: null, music: 0,
       };
+      // run 1: this session's own view plays sound (see SOUND in the header); never in capture mode
+      s.view.sound = !capture;
       if (host) s.host = host;
       if (driven) {
         // a match already under way: its past events are not news (the view skips them too)
@@ -2641,21 +3251,62 @@
       }
       const ev = m.events;
       // the Rival's private events (its offers, slots, belt) never reach s.fresh, the log or the view
-      while (s.evCur < ev.length) { const e = ev[s.evCur++]; if (!visible(e)) continue; s.fresh.push(e); logEvent(s, e); }
+      while (s.evCur < ev.length) { const e = ev[s.evCur++]; if (!visible(e)) continue; s.fresh.push(e); logEvent(s, e); feelEvent(s, e); }
       // driven: the shown match may be a new object every frame with the same history; the view follows it (by unit id) instead
       // of starting over, as it would for a different match (a shorter event list still starts it over)
       if (driven) s.view.match = m;
       update(s.view, m, dt);
+      // run 1, the music: begin on the first step of a started match, the layers every step while it runs
+      if (s.started && s.music === 0) { s.music = 1; tune(s, 'match', ['begin']); }
+      if (s.music === 1 && !m.over) tune(s, 'set', [{ raid: m.zone === 0 || m.zone === 1, late: !!m.late }]);
       if (m.over && s.overT == null) {
         s.overT = s.t;
         const st = call('stats', s);
         s.stats = Array.isArray(st) ? st.slice(0, 2).map((x) => (x == null ? '' : String(x))) : null;
         // hosted: the result, host.onEnd once and a buttons function, on this frame (never from draw)
         if (s.host && !s.host.ended) hostEnd(s);
+        // run 1: the music's end (a win, a loss, or a draw's fade)
+        if (s.music === 1) { s.music = 2; tune(s, 'match', ['end', m.over.winner === 0 ? true : m.over.winner === 1 ? false : null]); }
       }
+      // run 1: your hand now, so a card played by the next step is found in the slot it left (FEEL.fly)
+      if (FEEL.fly.on) s.hand = handOf(s.m);
       hintStep(s, dt);
       call('step', s, dt);
       TWC.fx.step(s.fx, dt);
+    }
+    // Run 1, the session's part of one fresh event: your deal's sounds (deal per new card, DEAL_GAP s apart as the dock flips them,
+    // and rare for a rare one) and a played card's flight (FEEL.fly: yours from its slot, the Rival's from its chip, to that gate).
+    function feelEvent(s, e) {
+      if (e.type === 'deal' && e.side === 0 && Array.isArray(e.cards)) {
+        if (s.view.sound !== true) return;
+        let n = 0;
+        for (let i = 0; i < e.cards.length && i < 3; i++) {
+          const c = e.cards[i];
+          if (!c || e.kept === i) continue;
+          const o = { delay: DEAL_GAP * n++ };
+          sfx(s.view, 'deal', o);
+          if (rarity(c, s.m) === 'rare') sfx(s.view, 'rare', o);
+        }
+      } else if (e.type === 'cardPlayed' && typeof e.card === 'string' && FEEL.fly.on) {
+        const side = e.side === 1 ? 1 : 0, F = FEEL.fly;
+        let from = RIVAL_CHIP;
+        if (side === 0) {
+          const slot = Array.isArray(s.hand) ? s.hand.indexOf(e.card) : -1, at = slot >= 0 && typeof cfg.slotAt === 'function' ? cfg.slotAt(slot) : null;
+          from = at && Number.isFinite(at.x) && Number.isFinite(at.y) ? at : SLOT_AT[slot >= 0 ? slot : 1];
+        }
+        const to = GATE[side];
+        s.view.flies.push({ card: e.card, big: !!e.big, side, t0: s.view.time, dur: F.dur, pop: F.pop, arc: F.arc, x0: from.x, y0: from.y, x1: to.x, y1: to.y + (side === 0 ? -10 : 10) });
+      }
+    }
+    // your three slots now (null for an empty one), or null when the match has no dock for you
+    function handOf(m) {
+      try { const dk = TWC.slots.dockOf(m, 0); return dk && Array.isArray(dk.slots) ? dk.slots.slice(0, 3) : null; } catch (e) { return null; }
+    }
+    // a music call (TWC.slotsTune[name](...args)) when this session's view sounds and the script is loaded; a side effect only
+    function tune(s, name, args) {
+      const T = TWC.slotsTune;
+      if (s.view.sound !== true || !T || typeof T[name] !== 'function') return;
+      try { T[name].apply(T, args); } catch (e) { /* music never stops the game */ }
     }
     function hintStep(s, dt) {
       const Hs = s.hint, live = s.started && !s.m.over;
@@ -2709,11 +3360,15 @@
       else if (type === 'move') { s.ptr.x = x; s.ptr.y = y; }
       else if (type === 'up') s.ptr.down = false;
       if (s.capture) return;
+      // run 1: a touch may open the page's audio (safe to repeat; it resumes a suspended context)
+      if (type === 'down' && s.view.sound === true && TWC.slotsSfx && typeof TWC.slotsSfx.unlock === 'function') {
+        try { TWC.slotsSfx.unlock(); } catch (e) { /* no audio */ }
+      }
       if (!s.started) {
         if (type !== 'down') return;
         const c = chipAt(PICK.start, x, y);
-        if (c) { pickChip(s, c); return; }
-        if (inRect(x, y, PLAY_BTN)) { begin(s); s.swallow = true; TWC.fx.ring(s.fx, x, y, 26, 'white'); }
+        if (c) { pickChip(s, c); sfx(s.view, 'tap'); return; }
+        if (inRect(x, y, PLAY_BTN)) { begin(s); s.swallow = true; TWC.fx.ring(s.fx, x, y, 26, 'white'); sfx(s.view, 'tap'); }
         return;
       }
       if (s.swallow) { if (type === 'up') s.swallow = false; return; }
@@ -2724,13 +3379,14 @@
           // (the driver owns the match: no restart here); nothing else
           const hb = s.host.buttons.find((b) => inRect(x, y, b.rect));
           if (!hb) return;
+          sfx(s.view, 'tap');
           if (s.host.onButton) hostCall(s, s.host.onButton, [hb.id, s.host.result || hostResult(s)]);
           else if (hb.id === 'again' && !s.host.driver) playAgain(s);
           return;
         }
         const c = chipAt(PICK.card, x, y);
-        if (c) { pickChip(s, c); return; }
-        if (inRect(x, y, CARD.btn)) playAgain(s);
+        if (c) { pickChip(s, c); sfx(s.view, 'tap'); return; }
+        if (inRect(x, y, CARD.btn)) { sfx(s.view, 'tap'); playAgain(s); }
         return;
       }
       call('onPointer', s, type, x, y);
@@ -3151,8 +3807,28 @@
       return { x: CX, y: yOf(line) + FRONT_FEET[s] };
     },
   };
-  const kit = { inRect, centre, fmtClock, fmtN, clamp, c01, pressK, shakeX, rarity, rarityKey, rim, cardIcon, flame, padlock, cardName, CARD_NAMES: Object.assign({}, CARD_NAMES), SHIELD_KEY };
+  // Run 1: the field's two private figures for a page (the pack page's sheet), the same drawings (guardFigure, crownAt).
+  // guard(ctx, th, x, y, o): x, y his body's centre; o { side 'you' | 'foe' (or 1), scale 1, alpha 1, phase 0 (his bob) }.
+  function guard(ctx, th, x, y, o) {
+    if (!ctx) return;
+    th = th && th.c ? th : TWC.look();
+    o = o && typeof o === 'object' ? o : {};
+    const sk = o.side === 'foe' || o.side === 1 ? 'foe' : 'you', sc = Math.max(0.05, num(o.scale, 1));
+    const bob = Math.abs(Math.sin(num(o.phase, 0) * 8)) * 1.6;
+    guardFigure(ctx, th, num(x, 0), num(y, 0) - bob, sc, bob, sk, sk === 'you' ? -1 : 1, c01(num(o.alpha, 1)));
+  }
+  // crown(ctx, th, x, y, scale, phase): x, y the centre of the brute's body it sits over (the engine's brute at that scale, default 1;
+  // the field's Giant is 1.55), phase that brute's walk phase (the bob, default 0).
+  function crown(ctx, th, x, y, scale, phase) {
+    if (!ctx) return;
+    th = th && th.c ? th : TWC.look();
+    crownAt(ctx, th, num(x, 0), num(y, 0), Math.max(0.05, num(scale, 1)), 1, -Math.abs(Math.sin(num(phase, 0) * 5)) * 2.5);
+  }
+  // kit.FEEL and TWC.slotsView.FEEL are the one FEEL table (not a copy): a switch flipped through either is the view's switch.
+  // GATE_STAGES, gateStage and gateDamage (pack sheet v2): the field's gate stages, the same drawing the pack page puts on its sheet.
+  const kit = { inRect, centre, fmtClock, fmtN, clamp, c01, pressK, shakeX, rarity, rarityKey, rim, cardIcon, flame, padlock, cardName, CARD_NAMES: Object.assign({}, CARD_NAMES), SHIELD_KEY, guard, crown, FEEL,
+    GATE_STAGES, gateStage, gateDamage };
   const styles = STYLES.map((st) => Object.assign({}, st));
 
-  TWC.slotsView = { create, update, draw, layout, hitTest, session, preview, status, send, nope, kit, styles, picker };
+  TWC.slotsView = { create, update, draw, layout, hitTest, session, preview, status, send, nope, kit, styles, picker, FEEL };
 })(globalThis);

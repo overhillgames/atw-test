@@ -6,8 +6,8 @@
 <meta name="format-detection" content="telephone=no">
 <title>Tower slots</title>
 <!-- Tower slots inside the game: the full-screen host page (plan .plans/ltw-tower-slots-full-ui.md, step 2). It loads
-     ../build-info.js (the storage prefix), the four scripts copied from concept sheet 7 unchanged (engine, rules, view, dock;
-     written only by tools/sync-slots.mjs), the toy UI kit slots-ui.js, the app core slots-app.js and the screen files, then
+     ../build-info.js (the storage prefix), the six scripts copied from concept sheet 7 unchanged (engine, rules, the sound
+     effects slots-sfx.js, the code-made music slots-tune.js, view, dock; written only by tools/sync-slots.mjs), the toy UI kit slots-ui.js, the app core slots-app.js and the screen files, then
      calls TWC.slotsApp.boot(document). One slim strip above the canvas holds Back (sub-screens), Menu (a solo or Gauntlet
      match) and Leave (an online match); one slot holds the canvas, sized by CSS to the largest 9:16 box that fits under the
      strip inside the safe area and centred both ways. The "Paused" card and the online "Leave the match?" card are small DOM
@@ -124,6 +124,8 @@
 <script src="../build-info.js"></script>
 <script src="engine.js"></script>
 <script src="rules-slots.js"></script>
+<script src="slots-sfx.js"></script>
+<script src="slots-tune.js"></script>
 <script src="slots-view.js"></script>
 <script src="slots-dock.js"></script>
 <script src="slots-ui.js"></script>
