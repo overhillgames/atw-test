@@ -101,7 +101,18 @@
      Re-roll      x 242, y 590, 106 x 44 (touch area padded 2 px: y 588 to 636; the cards' play areas end at y 588)
      The Rival    rivalBox { 4, 38, 96, 64 }: three card backs at y 42, its energy beside them, its energy bar at y 62 (shorter, with
                   a shield pill beside it, while it has a Gate shield), its last card chip y 71 to 98 (a big play: a flame 0.45 x the
-                  icon behind its icon, y 70 to 94) */
+                  icon behind its icon, y 70 to 94)
+
+   THE SKIN (plan .plans/ltw-slots-plain-design.md, step 2). The theme handed to drawDock may carry th.skin (slots-packs.js: the
+   designed UI styles); this file reads th.skin from that theme only, never a theme id. With no skin every draw is as before. Each
+   flag here, and nothing else (no layout number moves):
+     cardShadow   under each card, before anything else of it: rrect(x + 1, y + lip + 3, w - 2, face height, 11) in th.c.shade
+     plate        a normal card's picture sits on a 28 x 28 plate (r 8, centred on the picture) in 'plate', rimmed 2 px in the card's
+                  TINT colour, in place of the tinted disc (a big card keeps its flame); the Rival's last-card chip puts a normal
+                  card's icon on an icon-sized plate (r 6) in 'plate' (no plate for a big play or with no last card)
+     well         an empty slot is a solid well: the frame's path filled in 'well', a 1.5 px line in 'trayEdge' at 0.6, no dash
+     tray         the energy number is drawn in 'trayInk' in place of 'ink'
+   (tray and sheet also change the dock base and the result card, in slots-view.js.) */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
@@ -615,9 +626,14 @@
     const face = { x: r.x, y: top, w: r.w, h: fh };
     const rar = K.rarity(card, s.m), sc = num(o.scale, 1);
     const F = part.face || faceOf(s.m.R, card, big);
+    const SK = (th && th.skin) || {};
     ctx.save();
     ctx.globalAlpha *= K.c01(num(o.alpha, 1));
     ctx.translate(cx + num(o.dx, 0), r.y + r.h / 2); ctx.scale(sc, sc); ctx.translate(-cx, -(r.y + r.h / 2));
+    if (SK.cardShadow) {                              // the skin: a soft drop shadow under the card (under the gold frame too)
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, r.x + 1, r.y + lip + 3, r.w - 2, fh, 11);
+      ctx.fillStyle = th.c.shade; ctx.fill();
+    }
     if (part.locked) {                                // the locked card: a gold frame round the whole button
       TWC.path.begin(ctx); TWC.path.rrect(ctx, r.x - 3, r.y - 3, r.w + 6, r.h + 6, 14);
       ctx.strokeStyle = TWC.rgba(th.c.ink, 0.8); ctx.lineWidth = 6; ctx.stroke();
@@ -635,7 +651,11 @@
       K.flame(ctx, px, py, FLAME_K * BIG_ICON, s.t, th, 1, part.slot);
       K.cardIcon(ctx, card, px, py, BIG_ICON, th, 'you', true);
     } else {
-      TWC.shape.circle(ctx, th, px, py, 13, TINT[card] || 'panelDark', { lw: 0.6 });
+      if (SK.plate) {                                 // the skin: a dark plate rimmed in the card's tint, in place of the disc
+        TWC.path.begin(ctx); TWC.path.rrect(ctx, px - 14, py - 14, 28, 28, 8);
+        ctx.fillStyle = TWC.col(th, 'plate'); ctx.fill();
+        ctx.strokeStyle = TWC.col(th, TINT[card] || 'panelDark'); ctx.lineWidth = 2; ctx.stroke();
+      } else TWC.shape.circle(ctx, th, px, py, 13, TINT[card] || 'panelDark', { lw: 0.6 });
       K.cardIcon(ctx, card, px, py, ICON, th, 'you', false);
     }
     DR.text(ctx, th, K.cardName(card), cx, top + F.nameDy, { size: 12, weight: 900, colourKey: 'ink', role: 'head', maxW: r.w - 12, glow: false });
@@ -692,11 +712,17 @@
     ctx.restore();
   }
   function drawFrame(ctx, th, r) {
+    const SK = (th && th.skin) || {};
     ctx.save();
     TWC.path.begin(ctx); TWC.path.rrect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2 - (th.flat ? 0 : LIP), 11);
-    ctx.fillStyle = TWC.rgba(TWC.col(th, 'panelDark'), 0.55); ctx.fill();
-    ctx.setLineDash([6, 5]);
-    ctx.strokeStyle = TWC.rgba(th.c.ink, 0.35); ctx.lineWidth = 2; ctx.stroke();
+    if (SK.well) {                                    // the skin: a solid inset well, no dash
+      ctx.fillStyle = TWC.col(th, 'well'); ctx.fill();
+      ctx.strokeStyle = TWC.rgba(TWC.col(th, 'trayEdge'), 0.6); ctx.lineWidth = 1.5; ctx.stroke();
+    } else {
+      ctx.fillStyle = TWC.rgba(TWC.col(th, 'panelDark'), 0.55); ctx.fill();
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = TWC.rgba(th.c.ink, 0.35); ctx.lineWidth = 2; ctx.stroke();
+    }
     ctx.restore();
   }
   // The card you just played, leaving: it grows and fades where it was (only over a slot that shows nothing now).
@@ -770,7 +796,8 @@
       DR.text(ctx, th, P.ocTag.text, P.ocTag.rect.x, EROW.tagY + 0.5, { size: 10, weight: 900, colourKey: 'gold', outline: true, align: 'left', maxW: OC_TAG_W });
     }
     DR.icon(ctx, th, 'bolt', EROW.iconX, cy, 8);
-    DR.text(ctx, th, String(Math.floor(energy + 1e-6)), EROW.numX, cy + 0.5, { size: 18, weight: 900, colourKey: 'ink', align: 'left', maxW: 20, glow: false });
+    const numKey = th && th.skin && th.skin.tray ? 'trayInk' : 'ink';   // the skin: the number in the tray's ink
+    DR.text(ctx, th, String(Math.floor(energy + 1e-6)), EROW.numX, cy + 0.5, { size: 18, weight: 900, colourKey: numKey, align: 'left', maxW: 20, glow: false });
     // juice item 8: the pip that has just filled swells and eases back (drawn last, so it sits over its neighbours); no other pip changes
     const popI = pipPop(s, energy, cap);
     for (let i = 0; i < cap; i++) {
@@ -861,6 +888,10 @@
     ctx.translate(ccx, ccy); ctx.scale(1 + 0.1 * pk, 1 + 0.1 * pk); ctx.translate(-ccx, -ccy);
     TWC.shape.rrect(ctx, th, chip.x, chip.y, chip.w, chip.h, 8, bright ? 'panel' : 'panelDark', { lw: 0.6 });
     if (big) K.flame(ctx, chip.x + 13, ccy, 0.45 * isz, s.t, th, bright ? 1 : 0.6, 7);
+    else if (th && th.skin && th.skin.plate) {        // the skin: a normal card's icon on a dark plate (chip.x + 2 to + 24, clear of the name at + 25)
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, chip.x + 13 - isz / 2, ccy - isz / 2, isz, isz, 6);
+      ctx.fillStyle = TWC.col(th, 'plate'); ctx.fill();
+    }
     K.cardIcon(ctx, last, chip.x + 13, ccy, isz, th, 'foe', big);
     // the name from x + 25 to 3 px inside the rim (60 wide), so the longest, "Big Chargers", keeps at least 9 px
     DR.text(ctx, th, (big ? 'Big ' : '') + SHORT[last], chip.x + 25, ccy + 0.5, { size: 11, weight: 900, colourKey: 'ink', role: 'head', align: 'left', maxW: chip.w - 28, glow: false });

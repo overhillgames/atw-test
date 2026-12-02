@@ -18,12 +18,20 @@
       "bytes": 69665
     },
     "slots-view.js": {
-      "sha256": "07844ac344ef6bf3984f386960df6a74e01b5ea8db0e092353b14271f47b4363",
-      "bytes": 257481
+      "sha256": "df358deb5cd285123e493406da5b243347f97ce6190f25423f31ba2688c332d9",
+      "bytes": 282229
     },
     "slots-dock.js": {
-      "sha256": "eb43a0772bbfaa51982881438454ffa0a0efdde52670f563e8cbd4ed55184fcc",
-      "bytes": 88065
+      "sha256": "8a2a9e585b8e980380a06821333413032fd7197c5020b0baf8f0ecd4c1653510",
+      "bytes": 90629
+    },
+    "pack-page.js": {
+      "sha256": "bbfa76498632befd9501905bc24504fb54ddbc48beaf34d0c4188209ce177f22",
+      "bytes": 85885
+    },
+    "slots-packs.js": {
+      "sha256": "7374adf5a344bbb040da8bc84d2ab0eb43794e651febb7ce95fd95016b0df1c6",
+      "bytes": 42606
     },
     "gauntlet-kit.js": {
       "sha256": "2eb343c3b714c85955ee3ecc732728c36f2e7b91e7f8b4204cce42e6fc8f3cca",

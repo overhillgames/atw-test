@@ -7,15 +7,18 @@
 <title>Tower slots</title>
 <!-- Tower slots inside the game: the full-screen host page (plan .plans/ltw-tower-slots-full-ui.md, step 2). It loads
      ../build-info.js (the storage prefix), the six scripts copied from concept sheet 7 unchanged (engine, rules, the sound
-     effects slots-sfx.js, the code-made music slots-tune.js, view, dock; written only by tools/sync-slots.mjs), the toy UI kit slots-ui.js, the app core slots-app.js and the screen files, then
-     calls TWC.slotsApp.boot(document). One slim strip above the canvas holds Back (sub-screens), Menu (a solo or Gauntlet
+     effects slots-sfx.js, the code-made music slots-tune.js, view, dock, then the pack page's drawing pack-page.js and the packs
+     and looks slots-packs.js; written only by tools/sync-slots.mjs), the toy UI kit slots-ui.js, the app core slots-app.js and
+     the screen files (the Look screen slots-look.js last), then calls TWC.slotsApp.boot(document). pack-page.js only defines
+     TWC.packPage here: its boot runs on the sheet's packs.html alone. One slim strip above the canvas holds Back (sub-screens), Menu (a solo or Gauntlet
      match) and Leave (an online match); one slot holds the canvas, sized by CSS to the largest 9:16 box that fits under the
      strip inside the safe area and centred both ways. The "Paused" card and the online "Leave the match?" card are small DOM
      overlays over the canvas. The strip never covers the canvas. A screen file that is missing leaves its screens
      unregistered (the menu dims their buttons). Online play (plan .plans/ltw-tower-slots-pvp.md, step 5) adds the game's
      three Firebase compat SDK files (deferred; the only remote addresses on this page), ../multiplayer.js, slots-mirror.js,
      slots-lockstep.js and slots-net.js before slots-app.js. Otherwise document-relative paths only, no fonts to load. The
-     --toy-* colours below are fallbacks: boot sets them from TWC.themes.toy. -->
+     --toy-* colours below are fallbacks: boot sets them from TWC.themes.toy, and while a match is shown the app sets them from
+     the theme of the look you wear (so the strip and the Paused card follow Neon), then back to the toy theme. -->
 <style>
   :root {
     --toy-bg: #8ccf72; --toy-ink: #2b2238; --toy-panel: #fff7e6; --toy-panel-dark: #ead8b2; --toy-shade: rgba(43,30,20,0.2);
@@ -128,6 +131,8 @@
 <script src="slots-tune.js"></script>
 <script src="slots-view.js"></script>
 <script src="slots-dock.js"></script>
+<script src="pack-page.js"></script>
+<script src="slots-packs.js"></script>
 <script src="slots-ui.js"></script>
 <!-- Online play: the game's own Firebase compat SDK (the same three files as www/index.html), deferred so that a slow or
      failed download (an offline phone, a capture tool that blocks outside requests) never holds up the solo game: the page
@@ -147,6 +152,7 @@
 <script src="slots-gauntlet.js"></script>
 <script src="slots-howto.js"></script>
 <script src="slots-music.js"></script>
+<script src="slots-look.js"></script>
 <script>TWC.slotsApp.boot(document);</script>
 </body>
 </html>

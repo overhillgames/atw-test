@@ -17,9 +17,12 @@
 //   available()     -> boolean: the backend's pieces are there (firebase: window.MP and the Firebase SDK are loaded; local:
 //                   BroadcastChannel and localStorage work) and the last connect attempt did not fail. find() always tries
 //                   again, whatever this says.
-//   find({ onState(state, info) })   starts connecting and searching. A search or match still running is ended first (a match
+//   find({ onState(state, info), look })   starts connecting and searching. A search or match still running is ended first (a match
 //                   as by leave('new-search'), a search as by cancel()). onState is called on a fresh timer task, never inside
 //                   find or a database callback, in the order the states happened, and never after cancel(), leave() or reset().
+//                   look (optional, plan .plans/ltw-slots-run-2-packs.md, step 8): my pick, the pack I wear, sent with the room.
+//                   Cleaned first (cleanLook: a string of 1 to 24 characters from a-z, 0-9, '_' and '-'); anything else is not
+//                   written at all (never undefined or null).
 //   cancel()        while connecting / searching / found / starting: stops, cleans up (below) and goes quiet. During 'playing'
 //                   it acts as leave('cancel'). Returns true when something was running.
 //   leave(reason)   during found / starting / playing: writes my left mark (unless reason is 'over'), marks the room finished,
@@ -54,7 +57,11 @@
 // THE SESSION (the info of 'found' and every later state)
 //   role ('host' | 'guest'), me (0 host | 1 guest: my side in the real match), seed (uint32, the host's), startAt (server ms),
 //   opponentName, myName, roomId, backend,
-//   lock            an L from TWC.slotsLock.create({ seed, mods: {}, me, delay: DELAY, hashEvery: HASH_EVERY, system: SYSTEM, out }).
+//   opponentLook    the opponent's pick (a cleaned look string) or null: read from the room at the same moment and by the same
+//                   path as opponentName (the host: slots/guestLook as it stood when the guest was accepted, else in the room
+//                   at the start; the guest: slots/hostLook in the room at the start). A room without it (an older build, or a
+//                   player who sent no look) and a value that fails cleanLook both give null.
+//   lock           an L from TWC.slotsLock.create({ seed, mods: {}, me, delay: DELAY, hashEvery: HASH_EVERY, system: SYSTEM, out }).
 //                   Two things are this file's: lock.advance is wrapped (it notes the time of the app's call, then checks for
 //                   the end) and lock.onDesync is set; the app must not replace either.
 //   targetTick()    the tick the match should be at now from the server clock: 0 before startAt, then whole ticks since startAt
@@ -84,13 +91,20 @@
 //       front: { host: { n, s }, guest: { n, s } }                  the latest front, overwritten (each value supersedes the last)
 //       hash: { host: { '0000020': h, ... }, guest: { ... } }       every hash, one child per tick (7 digits), never overwritten
 //       left: { host: null | ts, guest: null | ts }                 a player left (leave, or a give-up before the start)
-//       gone: { host: null | ts, guest: null | ts } } }             the on-disconnect mark, cleared again on every connect
+//       gone: { host: null | ts, guest: null | ts }                 the on-disconnect mark, cleared again on every connect
+//       hostLook: look      the host's pick, written inside the slots node of the set that makes the room (only when find got a
+//                           clean look); never written again
+//       guestLook: look } } the guest's pick, written as slots/guestLook in the same update as its claim (only when clean)
+//   Every later write under slots is a path write (slots/with, slots/startAt, slots/left/<role>, slots/in/..., slots/front/...,
+//   slots/hash/..., slots/gone/...), never a whole-node set, so neither look is wiped. Both are optional: a build that sends no
+//   look (before step 8) meets this one as before, and its player is shown in the other pack.
 //   Names: 'Player-' + the first four characters of my uid (tug's rule; neither the game nor tug keeps a player name). In local
 //   mode the uid is 8 random base-36 characters.
 //
 // MATCHMAKING (tug's steps). Scan the newest SCAN_LIMIT rooms with status 'slots-waiting'. Joinable: mode 'slots', the same build,
 //   no guest, a host and a numeric seed, not mine (hostTabId, else host uid), createdAt within STALE_MS of the server clock. Oldest
-//   first: claim = read, check, update { guest, guestName, guestTabId, status 'slots-active' }, read again (the adapter's
+//   first: claim = read, check, update { guest, guestName, guestTabId, status 'slots-active' } (plus 'slots/guestLook' when I
+//   have a clean look; a room's look is never a reason to skip it), read again (the adapter's
 //   exclusive(), when it has one, wraps those four steps); the room still there, active and not given to another tab: wait for
 //   the host's answer (below), at most HANDSHAKE_MS. Nothing joinable: host my own waiting room
 //   (an on-disconnect remove guards it) and scan again every POLL_MS, yielding to an older room (mine is removed first). A guest
@@ -194,6 +208,10 @@
   const isFn = (f) => typeof f === 'function';
   const str = (v) => (typeof v === 'string' ? v : '');
   const pad = (n, d) => String(n).padStart(d, '0');
+  // A look (a pack id) as it may travel with the room: 1 to 24 characters from a-z, 0-9, '_' and '-', else null (not written,
+  // and read as no look).
+  const LOOK_RE = /^[a-z0-9_-]+$/;
+  const cleanLook = (v) => (typeof v === 'string' && v.length <= 24 && LOOK_RE.test(v) ? v : null);
 
   // ---------------------------------------------------------------------------------------------- seams and helpers
   const seams = { adapter: null, clock: null, timers: null, location: null };
@@ -323,7 +341,7 @@
     const run = {
       onState: isFn(o.onState) ? o.onState : null, phase: 'connecting', state: null, ad: null, me: null, build: null,
       roomId: null, room: null, role: null, accepted: null, offs: [], connTimer: null, pollTimer: null, goTimer: null,
-      waitTimer: null, busy: false, failures: 0, sess: null
+      waitTimer: null, busy: false, failures: 0, sess: null, look: cleanLook(o.look)
     };
     M.run = run;
     const backend = backendName();
@@ -450,8 +468,10 @@
       try { latest = await ad.get(path); } catch (e) { warn('candidate ' + id + ' read failed', e && e.message); return null; }
       if (M.run !== run || run.phase !== 'joining') return null;
       if (!joinable(run, id, latest, serverNow(ad))) return null;
+      const patch = { guest: run.me.uid, guestName: run.me.name, guestTabId: run.me.tabId, status: 'slots-active' };
+      if (run.look) patch['slots/guestLook'] = run.look;   // my pick, in the claim's one update (only when clean)
       try {
-        await ad.update(path, { guest: run.me.uid, guestName: run.me.name, guestTabId: run.me.tabId, status: 'slots-active' });
+        await ad.update(path, patch);
       } catch (e) {
         warn('claim on ' + id + ' failed', e && e.message);
         return null;
@@ -493,7 +513,7 @@
       await ad.set(path, {
         createdAt: ad.stamp(), status: 'slots-waiting', mode: 'slots', build: run.build,
         host: run.me.uid, hostTabId: run.me.tabId, hostName: run.me.name, guest: null, guestTabId: null, guestName: null,
-        seed: random32(run.me.uid + id), slots: { startAt: null }
+        seed: random32(run.me.uid + id), slots: run.look ? { startAt: null, hostLook: run.look } : { startAt: null }
       });
     } catch (e) {
       write('waiting room cancel', () => ad.cancelDisconnect(path));
@@ -552,7 +572,9 @@
     const ad = run.ad, path = 'rooms/' + id;
     if (role === 'host') {
       const startAt = Math.round(serverNow(ad)) + C.START_DELAY_MS;
-      run.accepted = { tabId: str(room.guestTabId) || str(room.guest), name: str(room.guestName) };
+      run.accepted = {
+        tabId: str(room.guestTabId) || str(room.guest), name: str(room.guestName), look: cleanLook(room.slots && room.slots.guestLook)
+      };
       write('waiting room keep', () => ad.cancelDisconnect(path));
       write('startAt', () => ad.update(path, { 'slots/with': run.accepted.tabId, 'slots/startAt': startAt }));
       return;
@@ -594,7 +616,10 @@
     try {
       sess = makeSession(run, {
         role, me: role === 'host' ? 0 : 1, seed: seed >>> 0, startAt,
-        opponentName: (role === 'host' ? (run.accepted && run.accepted.name) || str(room.guestName) : str(room.hostName)) || 'Opponent'
+        opponentName: (role === 'host' ? (run.accepted && run.accepted.name) || str(room.guestName) : str(room.hostName)) || 'Opponent',
+        opponentLook: (role === 'host'
+          ? (run.accepted && run.accepted.look) || cleanLook(room.slots && room.slots.guestLook)
+          : cleanLook(room.slots && room.slots.hostLook)) || null
       });
     } catch (e) {
       warn('the session did not start', e && e.message);
@@ -651,7 +676,7 @@
     };
     lock.onDesync = () => { if (!sess.closed) endSession(sess, 'desync'); };
     sess.pub = {
-      role, me: o.me, seed: o.seed, startAt: o.startAt, opponentName: o.opponentName, myName: run.me.name,
+      role, me: o.me, seed: o.seed, startAt: o.startAt, opponentName: o.opponentName, opponentLook: o.opponentLook, myName: run.me.name,
       roomId: run.roomId, backend: backendName(), lock, state: 'found', end: null, opponentAway: false,
       targetTick: () => targetTick(sess), serverNow: () => serverNow(ad)
     };

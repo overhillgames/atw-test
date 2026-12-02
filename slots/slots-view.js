@@ -272,7 +272,8 @@
        arrow; overclock a gold clock with a bolt; spark a lightning bolt; (sheet 7) garrison a guard behind his big shield with a
        "+" badge; gshield a blue shield plate; barricade a timber palisade. Any other id draws a plain grey disc. side 'you'
        (default) or 'foe' (or 1) colours the figures. big true (round two's big version): brute, giant and spark drawn a size
-       bigger, chargers as two bigger runners; draw kit.flame behind it first. Sizes 24 to 48 read well,
+       bigger, chargers as two bigger runners; draw kit.flame behind it first. Sizes 24 to 48 read well. With looks worn and a
+       UI in force the five figure pictures come from the look of the side asked for (see THE UI),
      flame(ctx, x, y, size, t, th?, alpha?, seed?) (round two) the purple flame the field draws behind every big unit, the same
        function: x, y the centre of the body it wraps, size that body's width in px (it spans about 1.8 x size across, rises
        about 1.3 x size above y, embers to 1.5 x, and closes 0.6 x size below y), t a clock that advances in step (s.t), alpha
@@ -487,6 +488,80 @@
    FEEL.gate.on false removes the stage drawing and the drop's drawing, pop and shake: every frame is then what it was before. The
    gateCrack sound follows the view's sound flag, not the switch (as start does with FEEL.fight). Stages show everywhere the view
    draws (previews, the menu backdrop, hosted and driven sessions); the sound only from a session's own view.
+
+   THE LOOKS (run 2, plan .plans/ltw-slots-run-2-packs.md, step 3). draw(ctx, v, m, th, opts) reads the looks once a frame
+   (looksNow): opts.looks when given ({ you, them } as TWC.slotsPacks.worn() gives them; null forces none), else
+   TWC.slotsPacks.worn() behind a typeof guard (slots-packs.js loads after this script). With no looks every line draws exactly
+   what it drew before run 2. With looks, A (you, side 0, at the bottom) and B (side 1): each side's units and chargers
+   (drawRec), guards (drawGuard), gate back part with its damage stage (the gate item), tower (drawTowerItem) and darts (drawProj)
+   go through TWC.slotsPacks.draw.unit, guard, gate, tower and dart with that side's look (o.top true for side 1); a helper that
+   returns false (no ready sheet, ART 'code') leaves today's call, drawn in that look's theme (look.th): the engine's unit and the
+   Giant's crown, the guard's figure, the gate's back part and stage, the tower, the shot. The helpers draw the figure's ground
+   shadow, so a figure has one shadow either way. Today's offsets stay: the birth pop, death fade and fade once gone (recLook),
+   the guard's jab (added to his x and feet; his bob is in the frames), the gate's pop and shake (popGate and gateShakeX around
+   the helper), the tower's size by level, the dart's size (big) about its tip. A helper that draws is given A's theme for the hit flash,
+   the health bar and the tower's pop ring. FEEL.ring: before each unit, charger and guard of both sides, an oval under its feet
+   (TWC.slotsPacks.draw.ring, RING_HW x its scale) in A's theme, 'you' for side 0 and 'foe' for side 1, at the figure's alpha;
+   none under gates, towers or a charger bouncing off a Barricade; FEEL.ring.on false draws none. Everything else (the ground and
+   zones, rally glow, speed lines, flames, trails, cracks, posts, the "n darts" pill, bounces, every bar, the HUD) is drawn as
+   before in the theme draw is given. Step 4 adds the ground, territory, the sweep and the session's theme (below).
+   The ground with looks worn (step 4): the one field and drawZones are replaced by two passes split at a y (the split), both under
+   the screen shake: below it A (TWC.slotsPacks.draw.ground with A's look over the 360 x 640 board, clipped to x -14 to 374 and the
+   split to the field's foot, bottom + 14; with no picture the helper draws the engine's field in A's theme itself, the lane and
+   the -14 / bottom + 14 extent of today's field; with no helper at all the view draws that field in A's theme), then drawZones in
+   A's theme in the same clip; above it B the same way from -14 to the split. A half with no height is not drawn. Then a 2 px seam
+   in A's ink at 0.5 across the full width at the split, under the line band (none once the split has left the field). The split
+   is the line's y as the line band draws it (layout.knot); FEEL.sweep: once the view has seen the end with a winner (v.endT,
+   v.endWin), it moves from the line to -14 (you won: A covers the board) or to bottom + 14 (they won) over FEEL.sweep.dur s with
+   an ease out (TWC.ease.outCubic), under the result card (CARD_DELAY); a draw, or FEEL.sweep.on false, leaves it at the line.
+   FEEL.territory: when both sides wear the same pack (LK.same: the two looks' ids are equal, as TWC.slotsPacks.worn().same says),
+   each half is washed after its zones in A's theme, 'you' below and 'foe' above, at FEEL.territory.tint over its clip rect; off,
+   or with different packs, no wash. The session (sdraw) with looks worn draws everything in A's theme (the look you wear, read
+   through TWC.slotsPacks.worn() behind a typeof guard; a session passes no looks option): the view, the dock base, cfg.drawDock,
+   the badges, the driver's note, the hints, the result card, the start screen and the effects layer. It sets the engine's look to
+   A's theme with TWC.setLook at the start of the frame and again after the view (whose figures adopt each side's theme), and puts
+   back the look it found (the mount's) when the frame is done, even on a throw. Mounts keep passing their theme; with nothing
+   worn the session draws exactly as before and never calls TWC.setLook.
+
+   THE UI (plan .plans/ltw-slots-neutral-ui.md, step 2). A pack changes the characters and the ground; the UI has its own style,
+   one engine theme for the whole screen, the same whatever either side wears. What a pack changes and what it does not:
+     drawn from the pack (each side's own look): units, Chargers, guards, gates, towers, darts (the sheet's pictures, or the
+       engine's figures in the look's theme while a sheet is not ready or ART is 'code'); the ground (the background picture, or
+       the engine's field in the look's theme); each figure's ground shadow (it follows the look's theme); the figure pictures on
+       cards (Brute, Giant, Chargers, Garrison's guard, Tower upgrade's tower).
+     drawn in the UI style (one for the whole screen): the dock, cards, energy row, Re-roll, padlocks, the Rival readout; the HUD,
+       zone tints and zone labels, the line band, flag and "n vs n" pill, banners, the countdown, buff timers; every effect
+       (sparks, puffs, confetti, flames, streaks, edge glows, flashes, the swoosh and the ground crack of an attack, hit flashes,
+       health bars, pop rings, shields, walls, posts); the rings under units, the same-pack wash, the seam at the split, hints,
+       the start screen, the result card.
+   The UI style in force (U): looksNow also returns U, read only while looks are worn: opts.ui when it is not undefined (a theme
+   with .c, or null for none), else TWC.slotsPacks.ui().th behind typeof guards (null when ui() is null or missing). With U, draw
+   swaps its th for U right after the looks are read, so a direct draw no longer depends on the theme the caller passed; the ring,
+   the th option handed to the unit and tower helpers, the wash, the seam and both halves' zone tints use U (uiTh(LK, th) =
+   U || A's theme). The ground, the engine field fallback, the gate fallback, the guard's and the tower's and the dart's fallback
+   themes and every figure helper's look stay each side's. The session (sdraw) uses U when looks are worn and a UI is in force,
+   else A's theme as above, else the mount's theme, with the same TWC.setLook handling. kit.cardIcon, while looks are worn and a
+   UI is in force (TWC.slotsPacks.worn() and ui(), behind typeof guards; side 'you' reads worn().you, 'foe' worn().them), draws
+   the figure pictures from that look: brute and giant through TWC.slotsPacks.draw.unit, chargers as two 'charger' calls,
+   garrison's guard through draw.guard, upgrade's tower through draw.tower, always top false, shadow false, phase 0, at the
+   scale and place of today's engine picture (feet = the engine's body centre + BODY x scale; the guard's body centre 3 x k
+   above the old drawing's origin, where its shield sat; the tower on the same base point and scale). A helper that returns
+   false leaves today's engine drawing in that look's theme (the Giant's crown only there: the sheet's Giant already wears one,
+   pack-page.js drawFigure). The symbol parts stay in th: Garrison's "+" badge, the upgrade's gold arrow and every other card's
+   picture. With no UI in force the card pictures stay as in run 2 (the engine's, in the theme given), so the second rule holds.
+   Rules that hold: with nothing worn every draw call equals the trace before run 2 (a UI set while nothing is worn is ignored);
+   with looks worn and no UI in force (ui() null, or opts.ui null) every draw call equals run 2's, cardIcon included; page
+   scripts still load in a bare node:vm context.
+   The skin (plan .plans/ltw-slots-plain-design.md, step 3). The theme handed in may carry th.skin (slots-packs.js: the designed UI
+   styles Clean and Deck); this file reads th.skin from that theme only, never a theme id and never TWC.slotsPacks. A theme with no
+   skin is drawn as before: no skin, no change. Two flags are read here, and nothing else (no layout number moves):
+     tray    drawDockBase: the tray's shadow onto the field (fillRect(0, DOCK.y - 5, W, 5) in 'dark' at 0.10, then fillRect(0, DOCK.y
+             - 2, W, 2) at 0.14), then fillRect(DOCK) in 'tray', then fillRect(0, DOCK.y, W, 2) in 'trayEdge'; in place of the panelDark
+             fill, the boxed inner panel and the 3 px ink line (so no outlined panel is drawn)
+     sheet   drawCard (the result card): a drop shadow first (rrect(CARD.x + 2, CARD.y + 6, CARD.w, CARD.h, 18) in 'dark' at 0.28), the
+             panel as before, then in place of the boxed band a full-width cap clipped to the card's outline (fillRect from CARD.y to
+             CARD_Y.band + 52, the outcome's colour, with a 2 px ink line at 0.25 along its foot), and the card's outline stroked again
+             in ink at th.lw over the cap's corners; the word, pills, texts, picker and button as before
 
    SOUND (run 1, step 4). The view plays sound effects through TWC.slotsSfx and the session drives the music through
    TWC.slotsTune, both behind typeof guards: with neither script loaded nothing changes, and no sound call ever feeds back into
@@ -721,7 +796,15 @@
     // their fall (px a second squared), size and spin (radians a second); the dust puff's life, radius and alpha; the gate's pop time
     // and growth; its shake (px) and how long it lasts
     gate: { on: true, life: 0.75, chips: 8, up: 95, spread: 60, fall: 420, size: 3.4, spin: 9, puff: 0.6, puffR: 17, puffAlpha: 0.8, pop: 0.32, scale: 0.08, shake: 3.5, shakeTime: 0.35 },
+    // run 2 (THE LOOKS in the header): the ring under every unit, charger and guard of both sides while looks are worn
+    ring: { on: true },
+    // run 2, step 4 (THE LOOKS in the header): the wash on each half of the ground when both sides wear the same pack (its alpha),
+    // and the win sweep of the split from the line to the loser's far edge (its time in seconds)
+    territory: { on: true, tint: 0.1 },
+    sweep: { on: true, dur: 0.9 },
   };
+  // run 2: the ring's half width under each figure at scale 1 (about half the engine's ground shadow under it), times the figure's scale
+  const RING_HW = { grunt: 12, brute: 18, giant: 18, charger: 9, guard: 14 };
   // Run 1, sound (see SOUND in the header): the Rival's sounds play at this gain; the deal's cards sound this far apart (the dock's
   // flip gap, slots-dock.js FLIP_GAP, above the deal sound's 0.04 s minGap); the tick sounds over the last TICK_FROM seconds.
   const RIVAL_GAIN = 0.6, DEAL_GAP = 0.08, TICK_FROM = 10;
@@ -1676,6 +1759,9 @@
     th = th && th.c ? th : TWC.themes.toy;
     const O = Object.assign({}, v.opts, opts && typeof opts === 'object' ? opts : {});
     const D = TWC.draw, t = v.time, bottom = O.dock !== false ? DOCK.y : H, hud = O.hud !== false;
+    // run 2 (THE LOOKS in the header): the looks worn, read once a frame; null draws every line below as before run 2
+    const LK = looksNow(O);
+    if (LK && LK.U) th = LK.U;   // THE UI: with looks worn and a UI in force, everything that is not a figure or a ground in it
     ctx.save();
     ctx.save();
     ctx.beginPath(); ctx.rect(0, 0, W, bottom); ctx.clip();
@@ -1686,8 +1772,12 @@
       return;
     }
     ctx.translate(v.fx.shakeX, v.fx.shakeY);
-    D.field(ctx, th, { lanes: [{ x: CX, w: LANE_W }], top: -14, bottom: bottom + 14 });
-    drawZones(ctx, th, v, m);
+    // run 2, step 4 (THE LOOKS in the header): with looks worn, two grounds split at the line (territory, the wash, the sweep)
+    if (LK) drawTerritory(ctx, th, v, m, LK, bottom);
+    else {
+      D.field(ctx, th, { lanes: [{ x: CX, w: LANE_W }], top: -14, bottom: bottom + 14 });
+      drawZones(ctx, th, v, m);
+    }
     const ky = yOf(v.lineShown);
     // run 1 (FEEL.count): the last seconds, faint in the lane under everything standing on the field
     if (hud) drawCountdown(ctx, th, v, m, ky);
@@ -1705,21 +1795,24 @@
       // front and under the HP bar
       items.push({ y: TWC.gateDepth(GATE[gi].y), draw: () => popGate(ctx, v, gi, () => {
         const gx = GATE[gi].x + gateShakeX(v, gi);
-        D.gate(ctx, th, gx, GATE[gi].y, sideKey(gi), G.hp, gateMax(m, gi), { part: 'back', broken: G.broken, phase: t + gi });
-        drawGateStage(ctx, th, v, gi, gx);
+        // run 2: with looks worn, the gate's picture for its stage from that side's look (else today's two calls in its theme)
+        if (LK && drawGateLook(ctx, v, gi, gx, LK)) return;
+        const gth = LK ? lookTh(LK.side[gi], th) : th;
+        D.gate(ctx, gth, gx, GATE[gi].y, sideKey(gi), G.hp, gateMax(m, gi), { part: 'back', broken: G.broken, phase: t + gi });
+        drawGateStage(ctx, gth, v, gi, gx);
       }) });
     }
     for (const s of [0, 1]) {
       const b = towerBase(v, s);
-      items.push({ y: b.y + 0.5, draw: () => drawTowerItem(ctx, th, v, s) });
+      items.push({ y: b.y + 0.5, draw: () => drawTowerItem(ctx, th, v, s, LK) });
     }
-    for (const r of v.units.values()) items.push({ y: r.sf, draw: () => drawRec(ctx, th, v, r, m) });
+    for (const r of v.units.values()) items.push({ y: r.sf, draw: () => drawRec(ctx, th, v, r, m, LK) });
     // sheet 7: the guard posts (plates and outlines) under their guards, the guards, chargers bouncing off a Barricade
     for (const s of [0, 1]) {
       for (const f of v.posts[s] || []) {
         const p = postXY(s, f.key);
         items.push({ y: p.y - 0.5, draw: () => drawPost(ctx, th, v, s, f) });
-        if (f.on) items.push({ y: f.sf, draw: () => drawGuard(ctx, th, v, s, f) });
+        if (f.on) items.push({ y: f.sf, draw: () => drawGuard(ctx, th, v, s, f, LK) });
       }
     }
     for (const b of v.bounces) items.push({ y: b.f, draw: () => drawBounce(ctx, th, v, b) });
@@ -1738,7 +1831,7 @@
     drawLineFlag(ctx, th, v, m, ky);
     drawPinBolts(ctx, th, ky, pins);
     for (const s of [0, 1]) { const wall = barNow(v, m, s); if (wall) drawBarRing(ctx, th, v, s, wall); }
-    drawProj(ctx, th, v);
+    drawProj(ctx, th, v, LK);
     TWC.fx.draw(ctx, v.fx, th);
     ctx.restore();   // shake and clip
 
@@ -1762,6 +1855,101 @@
   function gateShakeX(v, gi) {
     const G = v.gates[gi], x = G.shake > 0.05 ? Math.sin(v.time * 70 + gi * 2) * G.shake : 0, d = dropShakeX(v, gi);
     return d ? x + d : x;
+  }
+
+  /* ------------------------------------------------------------------ run 2: the looks (THE LOOKS in the header) */
+  // The looks worn this frame: O.looks when the caller gave it (null forces none), else TWC.slotsPacks.worn() when that script is
+  // loaded. null, or { A (side 0's look, at the bottom), B (side 1's), side: [A, B], PD (TWC.slotsPacks.draw, or null) }.
+  function looksNow(O) {
+    let w = null;
+    if (O.looks !== undefined) w = O.looks;
+    else if (TWC.slotsPacks && typeof TWC.slotsPacks.worn === 'function') w = TWC.slotsPacks.worn();
+    if (!w || typeof w !== 'object' || !w.you || typeof w.you !== 'object' || !w.them || typeof w.them !== 'object') return null;
+    const PD = TWC.slotsPacks && TWC.slotsPacks.draw && typeof TWC.slotsPacks.draw === 'object' ? TWC.slotsPacks.draw : null;
+    // same: both sides wear one pack (the looks' ids equal, which is what worn().same says; also for looks given as opts.looks)
+    const same = w.you === w.them || (w.you.id != null && w.you.id === w.them.id);
+    // THE UI: U, the UI style in force while looks are worn: opts.ui when given (a theme, or null for none), else
+    // TWC.slotsPacks.ui().th; null when there is none
+    let U = null;
+    if (O.ui !== undefined) U = O.ui && typeof O.ui === 'object' && O.ui.c ? O.ui : null;
+    else U = uiNow();
+    return { A: w.you, B: w.them, side: [w.you, w.them], PD, same, U };
+  }
+  // THE UI: the theme of the UI style in force (TWC.slotsPacks.ui().th behind typeof guards), else null. Read only while looks are worn.
+  function uiNow() {
+    const SP = TWC.slotsPacks;
+    if (!SP || typeof SP.ui !== 'function') return null;
+    const u = SP.ui();
+    return u && typeof u === 'object' && u.th && typeof u.th === 'object' && u.th.c ? u.th : null;
+  }
+  // THE UI: the theme of everything the view draws for a side that is not a figure or a ground: the UI style, else A's theme, else th.
+  function uiTh(LK, th) { return LK && LK.U ? LK.U : lookTh(LK && LK.A, th); }
+  // Run 2, step 4: the ground with looks worn (THE LOOKS in the header). FIELD_PAD: how far today's field reaches past the board's
+  // top and the field's foot (so the screen shake never shows an edge); the halves, the split's sweep targets and the seam use it.
+  const FIELD_PAD = 14;
+  // The split's y this frame: the line's y (ky) during the match; once the view has seen a win or a loss (FEEL.sweep), eased out from
+  // the line to past the top (you won) or past the field's foot (they won) over FEEL.sweep.dur s from v.endT. A draw stays at ky.
+  function splitY(v, ky, bottom) {
+    const F = FEEL.sweep;
+    if (!F.on || v.endT < -8 || !v.endWin) return ky;
+    const k = c01((v.time - v.endT) / Math.max(0.05, num(F.dur, 0.9)));
+    const to = v.endWin > 0 ? -FIELD_PAD : bottom + FIELD_PAD;
+    return k >= 1 ? to : lerp(ky, to, TWC.ease.outCubic(k));
+  }
+  // The two grounds: A below the split, B above it, each its ground (TWC.slotsPacks.draw.ground, which draws the engine's field in
+  // the look's theme itself when the look has no picture; with no helper the view draws that field) then its zone tints in its
+  // theme, both in the half's clip; the same-pack wash (FEEL.territory) over each half; the seam at the split.
+  function drawTerritory(ctx, th, v, m, LK, bottom) {
+    const top = -FIELD_PAD, bot = bottom + FIELD_PAD, sy = splitY(v, yOf(v.lineShown), bottom);
+    const fn = packDraw(LK, 'ground'), T = FEEL.territory, tint = num(T.tint, 0), wash = T.on && LK.same && tint > 0;
+    const thA = uiTh(LK, th);   // THE UI: the wash and the seam in the UI style when one is in force, else A's theme
+    const halves = [{ L: LK.A, y0: sy, y1: bot, key: 'you' }, { L: LK.B, y0: top, y1: sy, key: 'foe' }];
+    for (const h of halves) {
+      if (!(h.y1 - h.y0 > 0)) continue;
+      const clip = { x: -FIELD_PAD, y: h.y0, w: W + 2 * FIELD_PAD, h: h.y1 - h.y0 }, lth = lookTh(h.L, th);
+      const clipTo = () => { ctx.beginPath(); ctx.rect(clip.x, clip.y, clip.w, clip.h); ctx.clip(); };
+      if (fn) fn(ctx, h.L, { x: 0, y: 0, w: W, h: H }, { clip, top, bottom: bot });
+      else {
+        ctx.save(); clipTo();
+        TWC.draw.field(ctx, lth, { lanes: [{ x: CX, w: LANE_W }], top, bottom: bot });
+        ctx.restore();
+      }
+      ctx.save(); clipTo();
+      drawZones(ctx, LK.U || lth, v, m);   // THE UI: both halves' zone tints in the UI style when one is in force
+      if (wash) { ctx.fillStyle = TWC.rgba(TWC.col(thA, h.key), tint); ctx.fillRect(clip.x, clip.y, clip.w, clip.h); }
+      ctx.restore();
+    }
+    if (sy > top && sy < bot) {
+      ctx.save();
+      ctx.fillStyle = TWC.rgba(thA.c.ink, 0.5);
+      ctx.fillRect(-FIELD_PAD, sy - 1, W + 2 * FIELD_PAD, 2);
+      ctx.restore();
+    }
+  }
+  // The session's theme while looks are worn (step 4): the theme of the look you wear (TWC.slotsPacks.worn().you), else null.
+  function wornTheme() {
+    const SP = TWC.slotsPacks;
+    if (!SP || typeof SP.worn !== 'function') return null;
+    const w = SP.worn();
+    return w && typeof w === 'object' && w.you && typeof w.you === 'object' && w.them && w.you.th && w.you.th.c ? w.you.th : null;
+  }
+  // A look's theme (the engine draws that side's figures in it when its pictures are not ready), else th.
+  function lookTh(L, th) { return L && L.th && L.th.c ? L.th : th; }
+  // One of TWC.slotsPacks.draw's helpers, or null.
+  function packDraw(LK, name) { return LK && LK.PD && typeof LK.PD[name] === 'function' ? LK.PD[name] : null; }
+  // Gate gi's back part from its side's look: the gate picture for its stage (broken 4, else its stage up to 3; 0 with FEEL.gate off,
+  // which draws no stage). True when the helper drew it; false leaves today's calls to the caller.
+  function drawGateLook(ctx, v, gi, gx, LK) {
+    const fn = packDraw(LK, 'gate'), G = v.gates[gi];
+    if (!fn) return false;
+    const stage = G.broken ? 4 : FEEL.gate.on ? Math.min(3, G.stage) : 0;
+    return fn(ctx, LK.side[gi], gx, GATE[gi].y, stage, { top: gi === 1 }) === true;
+  }
+  // The ring under a unit, charger or guard of side s (FEEL.ring), in A's theme: 'you' for side 0, 'foe' for side 1.
+  function drawLookRing(ctx, th, LK, x, feetY, halfW, s, alpha) {
+    const fn = packDraw(LK, 'ring');
+    if (!FEEL.ring.on || !fn || !(alpha > 0.01)) return;
+    fn(ctx, uiTh(LK, th), x, feetY, halfW, sideKey(s), alpha);
   }
 
   /* ------------------------------------------------------------------ run 1, the feel pass (FEEL; see THE FEEL PASS in the header) */
@@ -2286,7 +2474,9 @@
   // stood) and chargers (a big charger trails purple tongues instead of puffs). Rally: that side's units at the line flash when it
   // starts and stay tinted gold while it runs. Quick march: that side's walking units trail speed lines. A big unit's flame is
   // drawn under everything by drawFlames, so nothing here covers it and it covers nothing.
-  function drawRec(ctx, th, v, r, m) {
+  // Run 2 (THE LOOKS in the header): with looks worn (LK) the ring goes down first, then the figure comes from its side's look through
+  // TWC.slotsPacks.draw.unit (the Giant's crown is in its cells), else today's engine call (and crown) in that look's theme.
+  function drawRec(ctx, th, v, r, m, LK) {
     const look = recLook(v, r);
     if (!look) return;
     const t = v.time, alpha = look.alpha, sc = look.sc;
@@ -2296,9 +2486,12 @@
     const hit = Math.max(t >= r.hitAt ? c01(1 - (t - r.hitAt) / 0.2) : 0, flash, struck);
     const ak = (t - r.atk0) / 0.3, attack = ak > 0 && ak < 1 ? ak : 0;
     const sk = sideKey(r.side), hp = r.hpF < 0.999 ? r.hpF : undefined;
+    const L = LK ? LK.side[r.side === 1 ? 1 : 0] : null, fth = L ? lookTh(L, th) : th, unitFn = L ? packDraw(LK, 'unit') : null;
+    if (L) drawLookRing(ctx, th, LK, r.sx, r.sf, (RING_HW[r.kind] || RING_HW.grunt) * sc, r.side, alpha);
     if (r.kind === 'charger') {
       if (r.big) drawFlameTrail(ctx, th, r, sc, alpha, t); else drawTrail(ctx, th, r, alpha);
-      TWC.draw.unit(ctx, th, 'runner', r.sx, r.sf - BODY.charger * sc, { side: sk, phase: r.phase, scale: sc, alpha, hit });
+      if (unitFn && unitFn(ctx, L, 'charger', r.sx, r.sf, { top: r.side === 1, scale: sc, phase: r.phase, hit, alpha, th: uiTh(LK, th) }) === true) return;
+      TWC.draw.unit(ctx, fth, 'runner', r.sx, r.sf - BODY.charger * sc, { side: sk, phase: r.phase, scale: sc, alpha, hit });
       return;
     }
     const big = !!BIG[r.kind], kind = big ? 'brute' : 'grunt';
@@ -2306,8 +2499,11 @@
     const live = m && !r.dead && !r.gone;
     if (live && r.atLine && rallyOn(v, m, r.side)) drawRallyGlow(ctx, th, r, y, sc, alpha, t);
     if (live && !r.atLine && FIGHTER[r.kind] && marchOn(v, m, r.side)) drawSpeedLines(ctx, th, r, y, sc, alpha, t);
-    TWC.draw.unit(ctx, th, kind, r.sx, y, { side: sk, phase: r.phase, hp, hit, attack, scale: sc, alpha });
-    if (r.kind === 'giant') drawCrown(ctx, th, r, y, sc, alpha, attack);
+    const drew = !!unitFn && unitFn(ctx, L, r.kind, r.sx, r.sf, { top: r.side === 1, scale: sc, phase: r.phase, attack, hit, hp, alpha, th: uiTh(LK, th) }) === true;
+    if (!drew) {
+      TWC.draw.unit(ctx, fth, kind, r.sx, y, { side: sk, phase: r.phase, hp, hit, attack, scale: sc, alpha });
+      if (r.kind === 'giant') drawCrown(ctx, fth, r, y, sc, alpha, attack);
+    }
     if (big && r.cracked) drawCracks(ctx, th, r, y, sc, alpha, attack);
   }
   // Every big unit's purple flame (unit.big: a big Brute, a big Giant, a big charger; both sides, the same purple), in one pass
@@ -2494,7 +2690,9 @@
   // A guard (sheet 7): reads apart from a grunt at a glance. An iron-armoured body and helmet with a plume in his side's colour,
   // behind a big kite shield in his side's colour with a light cross (a grunt is a round body in the side's colour with a small
   // wooden shield).
-  function drawGuard(ctx, th, v, s, f) {
+  // Run 2 (THE LOOKS in the header): with looks worn (LK) the ring under his feet (the jab moves both), then the figure from his side's
+  // look through TWC.slotsPacks.draw.guard (the bob is in its frames), else today's figure in that look's theme.
+  function drawGuard(ctx, th, v, s, f, LK) {
     const P = TWC.path, t = v.time, sk = sideKey(s);
     const alpha = c01((t - f.born) / 0.25);
     if (alpha <= 0.01) return;
@@ -2502,6 +2700,13 @@
     // round three's strike: a jab of GS_JAB px toward the target and back over GS_JAB_DUR s (read from the clock set by onGuardHit)
     const jk = (t - f.jabT) / GS_JAB_DUR, jab = f.out && jk > 0 && jk < 1 ? GS_JAB * Math.sin(PI * jk) : 0;
     const x = f.sx + jab * f.jx, y = f.sf - BODY.guard * sc - bob + jab * f.jy;
+    if (LK) {
+      const L = LK.side[s === 1 ? 1 : 0], fn = packDraw(LK, 'guard'), feet = f.sf + jab * f.jy;
+      drawLookRing(ctx, th, LK, x, feet, RING_HW.guard * sc, s, alpha);
+      if (fn && fn(ctx, L, x, feet, { top: s === 1, scale: sc, phase: f.phase, alpha }) === true) return;
+      guardFigure(ctx, lookTh(L, th), x, y, sc, bob, sk, face, alpha);
+      return;
+    }
     guardFigure(ctx, th, x, y, sc, bob, sk, face, alpha);
   }
   // The guard's figure (drawGuard on the field, kit.guard for a page): translated to x, y (his body's centre, bob already taken off),
@@ -2636,17 +2841,23 @@
   // with a small tag beside it once upgraded: the darts it throws a volley, "2 darts" / "3 darts" (T.shots: the upgrade
   // event's shots, else publicView tower.shots, else 1 + level; "Lv N" if that is not above 1). The tag's inner edge
   // sits just clear of the body (right of yours, left of theirs) so a longer word grows away from the tower.
-  function drawTowerItem(ctx, th, v, s) {
+  // Run 2 (THE LOOKS in the header): with looks worn (LK) the tower from its side's look through TWC.slotsPacks.draw.tower, else
+  // today's engine call in that look's theme; the pill stays as it was.
+  function drawTowerItem(ctx, th, v, s, LK) {
     const T = v.tw[s], b = towerBase(v, s), o = towerOpts(v, s);
     const pop = T.popT > -9 ? c01((v.time - T.popT) / 0.6) : 1;
-    TWC.draw.tower(ctx, th, 'cannon', b.x, b.y, Object.assign(o, { recoil: T.rec, phase: v.time + s * 0.7, pop: pop < 1 ? pop : 0 }));
+    const L = LK ? LK.side[s === 1 ? 1 : 0] : null, fn = L ? packDraw(LK, 'tower') : null;
+    const drew = !!fn && fn(ctx, L, b.x, b.y, { top: s === 1, scale: o.scale, recoil: T.rec, pop: pop < 1 ? pop : 0, stage: o.stage, th: uiTh(LK, th) }) === true;
+    if (!drew) TWC.draw.tower(ctx, L ? lookTh(L, th) : th, 'cannon', b.x, b.y, Object.assign(o, { recoil: T.rec, phase: v.time + s * 0.7, pop: pop < 1 ? pop : 0 }));
     if (T.shown > 0) {
       const n = Number.isFinite(T.shots) ? T.shots : 1 + T.shown;
       const tx = b.x + (s === 0 ? 1 : -1) * 20 * o.scale / TS, ty = b.y - 34 * o.scale;
       TWC.draw.pill(ctx, th, tx, ty, n > 1 ? fmtN(n) + ' darts' : 'Lv ' + T.shown, { size: 9, colourKey: 'gold', align: s === 0 ? 'left' : 'right' });
     }
   }
-  function drawProj(ctx, th, v) {
+  // Run 2 (THE LOOKS in the header): with looks worn (LK) a dart comes from its side's look through TWC.slotsPacks.draw.dart (tip
+  // leading, at the dart's size), else today's engine shot in that look's theme; balls and sparks stay as they were.
+  function drawProj(ctx, th, v, LK) {
     const D = TWC.draw, P = TWC.path, t = v.time;
     for (const p of v.proj) {
       if (t < p.t0) continue;   // an extra dart waiting for its launch (onDart) is not drawn yet
@@ -2654,9 +2865,14 @@
       if (p.kind === 'dart') {
         // scaled about its tip: by the hit against the rules' base dart, an extra dart smaller (EXTRA_SCALE)
         const x = lerp(p.x0, p.tx, k), y = lerp(p.y0, p.ty, k), big = num(p.big, 1);
+        const L = LK ? LK.side[p.side === 1 ? 1 : 0] : null, fn = L ? packDraw(LK, 'dart') : null;
+        if (fn) {
+          const ang = x === p.x0 && y === p.y0 ? Math.atan2(p.ty - p.y0, p.tx - p.x0) : Math.atan2(y - p.y0, x - p.x0);
+          if (fn(ctx, L, x, y, ang, big) === true) continue;
+        }
         ctx.save();
         if (Math.abs(big - 1) > 0.001) { ctx.translate(x, y); ctx.scale(big, big); ctx.translate(-x, -y); }
-        D.shot(ctx, th, 'bolt', { x, y, x0: p.x0, y0: p.y0, side: sideKey(p.side) });
+        D.shot(ctx, L ? lookTh(L, th) : th, 'bolt', { x, y, x0: p.x0, y0: p.y0, side: sideKey(p.side) });
         ctx.restore();
       } else if (p.kind === 'ball') {
         const q = TWC.lob(p.x0, p.y0, p.tx, p.ty, k, p.h), r = (4 + num(p.depth, 0) * 0.1 + (p.late ? 1.5 : 0)) * num(p.big, 1);
@@ -2853,8 +3069,22 @@
     ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha *= a;
     ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
+    const SK = (th && th.skin) || {};
+    if (SK.sheet) {                                   // the skin: a drop shadow under the card
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, CARD.x + 2, CARD.y + 6, CARD.w, CARD.h, 18);
+      ctx.fillStyle = TWC.rgba(TWC.col(th, 'dark'), 0.28); ctx.fill();
+    }
     TWC.shape.rrect(ctx, th, CARD.x, CARD.y, CARD.w, CARD.h, 18, 'panel', { stroke: 'ink', lw: 1 });
-    TWC.shape.rrect(ctx, th, CARD.x + 14, CARD_Y.band, CARD.w - 28, 48, 12, key, { lw: 0.9 });
+    if (SK.sheet) {                                   // the skin: a full-width cap (CARD.y to CARD_Y.band + 52) in place of the boxed band
+      const capB = CARD_Y.band + 52;
+      ctx.save();
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 18); ctx.clip();
+      ctx.fillStyle = TWC.col(th, key); ctx.fillRect(CARD.x, CARD.y, CARD.w, capB - CARD.y);
+      ctx.fillStyle = TWC.rgba(th.c.ink, 0.25); ctx.fillRect(CARD.x, capB - 2, CARD.w, 2);
+      ctx.restore();
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 18);
+      ctx.strokeStyle = th.c.ink; ctx.lineWidth = th.lw; ctx.stroke();
+    } else TWC.shape.rrect(ctx, th, CARD.x + 14, CARD_Y.band, CARD.w - 28, 48, 12, key, { lw: 0.9 });
     D.text(ctx, th, win ? 'VICTORY' : lose ? 'DEFEAT' : 'DRAW', cx, CARD_Y.word, { size: 32, weight: 900, colourKey: 'white', outline: true, role: 'head' });
     const played = info && info.played ? info.played : info && info.rival;
     // info.name (a host's TWC.host.name) stands in for the style's name, shortened to fit the card's left half
@@ -3391,8 +3621,19 @@
       }
       call('onPointer', s, type, x, y);
     }
+    // Run 2, step 4 (THE LOOKS in the header): with looks worn the whole frame is drawn in A's (your look's) theme, the engine's look
+    // set to it for the frame (again after the view, whose figures adopt each side's theme) and the look found put back after it.
+    // With nothing worn: sframe exactly as before, no TWC.setLook. THE UI: with looks worn and a UI style in force, the frame is drawn
+    // in the UI style's theme instead of A's, with the same TWC.setLook handling.
     function sdraw(ctx, s, th) {
       th = th && th.c ? th : TWC.themes.toy;
+      const wt = wornTheme(), lt = wt ? uiNow() || wt : null;
+      if (!lt) { sframe(ctx, s, th, null); return; }
+      const was = TWC.look(), t = num(s && s.t, 0), relook = () => TWC.setLook(lt, t);
+      relook();
+      try { sframe(ctx, s, lt, relook); } finally { TWC.setLook(was, t); }
+    }
+    function sframe(ctx, s, th, relook) {
       const m = s.m, running = s.started && !m.over;
       // pressed only names a control the mode claimed for this touch (s.ptr.id); a touch on nothing shows nothing
       const o = { pressed: running && s.ptr.down && !s.swallow && s.ptr.id ? s.ptr.id : null, rival: m.over ? s.played : s.rival, you: !!s.started };
@@ -3402,6 +3643,7 @@
       if (extra && typeof extra === 'object') for (const k of ['highlight', 'hand', 'pressed']) if (extra[k] !== undefined) o[k] = extra[k];
       o.again = false; o.flies = false;
       draw(ctx, s.view, m, th, o);
+      if (relook) relook();   // run 2: the look back to A's theme for everything over the view
       if (cfg.dockBase !== false) drawDockBase(ctx, th);
       if (typeof cfg.drawDock === 'function') { ctx.save(); cfg.drawDock(ctx, s, th); ctx.restore(); }
       drawFlies(ctx, th, s.view);   // Overclock's clock badges land on the dock and the Rival readout, so over them
@@ -3454,7 +3696,17 @@
   }
 
   function drawDockBase(ctx, th) {
+    const SK = (th && th.skin) || {};
     ctx.save();
+    if (SK.tray) {                                    // the skin: a flat tray edge to edge with a soft shadow onto the field
+      const dk = TWC.col(th, 'dark');
+      ctx.fillStyle = TWC.rgba(dk, 0.10); ctx.fillRect(0, DOCK.y - 5, W, 5);
+      ctx.fillStyle = TWC.rgba(dk, 0.14); ctx.fillRect(0, DOCK.y - 2, W, 2);
+      ctx.fillStyle = TWC.col(th, 'tray'); ctx.fillRect(DOCK.x, DOCK.y, DOCK.w, DOCK.h);
+      ctx.fillStyle = TWC.col(th, 'trayEdge'); ctx.fillRect(0, DOCK.y, W, 2);
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = th.c.panelDark;
     ctx.fillRect(DOCK.x, DOCK.y, DOCK.w, DOCK.h);
     TWC.shape.rrect(ctx, th, DOCK_IN.x, DOCK_IN.y, DOCK_IN.w, DOCK_IN.h, 14, 'panel', { stroke: 'ink', lw: 0.8 });
@@ -3656,12 +3908,31 @@
     }
     ctx.restore();
   }
+  // THE UI: the cards whose picture is a figure, and the look a card picture of side sk ('you' or 'foe') is drawn from: worn().you or
+  // worn().them while looks are worn and a UI style is in force (TWC.slotsPacks.worn and ui behind typeof guards), else null.
+  const CARD_FIGURES = { brute: true, giant: true, chargers: true, garrison: true, upgrade: true };
+  function cardLook(sk) {
+    const SP = TWC.slotsPacks;
+    if (!SP || typeof SP.worn !== 'function' || !uiNow()) return null;
+    const w = SP.worn();
+    if (!w || typeof w !== 'object' || !w.you || typeof w.you !== 'object' || !w.them || typeof w.them !== 'object') return null;
+    return sk === 'foe' ? w.them : w.you;
+  }
+  // One of TWC.slotsPacks.draw's helpers for a card picture, or null.
+  function cardDraw(name) {
+    const SP = TWC.slotsPacks, PD = SP && SP.draw && typeof SP.draw === 'object' ? SP.draw : null;
+    return PD && typeof PD[name] === 'function' ? PD[name] : null;
+  }
   // cardIcon(ctx, cardId, x, y, size, th?, side?): the card's small picture centred on x, y in a box about size px
   // square. Brute: the brute; Giant: a bigger brute with a crown; Chargers: two runners; Rally: a gold banner with "x2"
   // (the rules' multiplier); Quick march: the boot gem; Tower upgrade: a War Tower with a gold up arrow; Overclock: a
   // gold clock with a bolt; Spark: a lightning bolt; Garrison, Gate shield, Barricade (round two's three). side 'you' (default) or
   // 'foe' colours the figures. big true: the big version's picture (brute, giant and spark a size bigger, chargers as two bigger
   // runners); the purple flame behind it is the caller's (kit.flame, drawn first).
+  // THE UI (in the header): while looks are worn and a UI style is in force, the figure pictures (brute, giant, chargers, garrison's
+  // guard, upgrade's tower) come from the look of the side asked for (cardLook) through TWC.slotsPacks.draw, top false, shadow false,
+  // phase 0, at the engine picture's scale and place; a helper that returns false leaves the engine's picture in that look's theme
+  // (fth). The symbol parts and every other card stay in th. Otherwise (nothing worn, or no UI in force) exactly as before.
   function cardIcon(ctx, id, x, y, size, th, side, big) {
     if (!ctx) return;
     th = th && th.c ? th : TWC.look();
@@ -3669,35 +3940,55 @@
     let z = Math.max(6, num(size, 32));
     const sk = side === 'foe' || side === 1 ? 'foe' : 'you', D = TWC.draw, P = TWC.path;
     if (big === true && (id === 'brute' || id === 'giant' || id === 'spark')) z *= 1.2;
+    const L = CARD_FIGURES[id] ? cardLook(sk) : null, fth = L ? lookTh(L, th) : th;
+    // fig(name, ...args): the pack helper with L, true when it drew (never called without a look)
+    const fig = (name, ...a) => { if (!L) return false; const fn = cardDraw(name); return !!fn && fn(ctx, L, ...a) === true; };
+    const plain = { top: false, phase: 0, shadow: false };
     ctx.save();
     switch (id) {
-      case 'brute': D.unit(ctx, th, 'brute', x, y - z * 0.04, { side: sk, scale: z / 40, phase: 0 }); break;
+      case 'brute': {
+        const sc = z / 40, by = y - z * 0.04;
+        if (fig('unit', 'brute', x, by + BODY.brute * sc, Object.assign({ scale: sc }, plain))) break;
+        D.unit(ctx, fth, 'brute', x, by, { side: sk, scale: sc, phase: 0 });
+        break;
+      }
       case 'giant': {
-        const sc = z / 31;
-        D.unit(ctx, th, 'brute', x, y + z * 0.04, { side: sk, scale: sc, phase: 0 });
-        ctx.translate(x, y + z * 0.04); ctx.scale(sc, sc);
+        const sc = z / 31, by = y + z * 0.04;
+        // the sheet's Giant wears its crown in its cells (pack-page.js drawFigure), so the crown is drawn only on the engine's path
+        if (fig('unit', 'giant', x, by + BODY.giant * sc, Object.assign({ scale: sc }, plain))) break;
+        D.unit(ctx, fth, 'brute', x, by, { side: sk, scale: sc, phase: 0 });
+        ctx.translate(x, by); ctx.scale(sc, sc);
         P.begin(ctx); P.poly(ctx, [-8, -12, -8, -19, -4, -15, 0, -21, 4, -15, 8, -19, 8, -12]);
-        TWC.paint(ctx, th, 'gold', { lw: 0.6 });
+        TWC.paint(ctx, fth, 'gold', { lw: 0.6 });
         break;
       }
       case 'chargers': {
         // two runners; big: the same two, a size bigger (round two's big Chargers are two big sprinters)
-        const k = big === true ? 1.3 : 1;
-        for (const dx of [-0.2, 0.2]) D.unit(ctx, th, 'runner', x + dx * k * z, y + (dx < 0 ? 0.06 : -0.06) * z, { side: sk, scale: (z / 34) * k, phase: 0 });
+        const k = big === true ? 1.3 : 1, sc = (z / 34) * k;
+        for (const dx of [-0.2, 0.2]) {
+          const cx = x + dx * k * z, cy = y + (dx < 0 ? 0.06 : -0.06) * z;
+          if (fig('unit', 'charger', cx, cy + BODY.charger * sc, Object.assign({ scale: sc }, plain))) continue;
+          D.unit(ctx, fth, 'runner', cx, cy, { side: sk, scale: sc, phase: 0 });
+        }
         break;
       }
       // sheet 7, round two's three
       case 'garrison': {
-        // a guard behind his big shield, a gold "+" badge at his shoulder
+        // a guard behind his big shield, a gold "+" badge at his shoulder; from a look: its guard with his body's centre 3 x k above
+        // the old drawing's origin (the old helmet sits 5 and the shield 3 above the field figure's places), feet BODY.guard x k below
         const k = z / 34;
-        ctx.translate(x - 2 * k, y + 1 * k); ctx.scale(k, k);
-        P.begin(ctx); P.circle(ctx, 0, -6, 9.5); TWC.paint(ctx, th, 'iron');
-        P.begin(ctx); P.arc(ctx, 0, -6, 9.5, PI + 0.35, -0.35, false, false); P.close(ctx); TWC.paint(ctx, th, 'ironDark', { lw: 0.8 });
-        P.begin(ctx); P.poly(ctx, [-3.5, -15, -1, -24, 3, -23, 3.5, -15]); TWC.paint(ctx, th, sk, { lw: 0.7 });
-        ctx.translate(0, -3);
-        P.begin(ctx); kitePath(P, ctx); TWC.paint(ctx, th, sk, { lw: 1 });
-        P.begin(ctx); P.seg(ctx, 0, 0, 0, 15); P.seg(ctx, -9, 5, 9, 5);
-        ctx.strokeStyle = TWC.col(th, sk + 'Light'); ctx.lineWidth = 3; ctx.stroke();
+        if (fig('guard', x - 2 * k, y - 2 * k + BODY.guard * k, Object.assign({ scale: k }, plain))) {
+          ctx.translate(x - 2 * k, y + 1 * k); ctx.scale(k, k); ctx.translate(0, -3);
+        } else {
+          ctx.translate(x - 2 * k, y + 1 * k); ctx.scale(k, k);
+          P.begin(ctx); P.circle(ctx, 0, -6, 9.5); TWC.paint(ctx, fth, 'iron');
+          P.begin(ctx); P.arc(ctx, 0, -6, 9.5, PI + 0.35, -0.35, false, false); P.close(ctx); TWC.paint(ctx, fth, 'ironDark', { lw: 0.8 });
+          P.begin(ctx); P.poly(ctx, [-3.5, -15, -1, -24, 3, -23, 3.5, -15]); TWC.paint(ctx, fth, sk, { lw: 0.7 });
+          ctx.translate(0, -3);
+          P.begin(ctx); kitePath(P, ctx); TWC.paint(ctx, fth, sk, { lw: 1 });
+          P.begin(ctx); P.seg(ctx, 0, 0, 0, 15); P.seg(ctx, -9, 5, 9, 5);
+          ctx.strokeStyle = TWC.col(fth, sk + 'Light'); ctx.lineWidth = 3; ctx.stroke();
+        }
         TWC.shape.circle(ctx, th, 13, -14, 6, 'gold', { lw: 0.7 });
         D.text(ctx, th, '+', 13, -14, { size: 11, weight: 900, colourKey: 'white', outline: true, glow: false });
         break;
@@ -3733,7 +4024,7 @@
       case 'march': D.gem(ctx, th, 'boot', x, y, z * 0.95); break;
       case 'upgrade': {
         const k = z / 32;
-        D.tower(ctx, th, 'cannon', x - 3 * k, y + 13 * k, { side: sk, stage: 2, scale: 0.42 * k, phase: 0 });
+        if (!fig('tower', x - 3 * k, y + 13 * k, Object.assign({ scale: 0.42 * k, stage: 2 }, plain))) D.tower(ctx, fth, 'cannon', x - 3 * k, y + 13 * k, { side: sk, stage: 2, scale: 0.42 * k, phase: 0 });
         P.begin(ctx); P.poly(ctx, [x + 9 * k, y - 13 * k, x + 15 * k, y - 5 * k, x + 11.5 * k, y - 5 * k, x + 11.5 * k, y + 3 * k, x + 6.5 * k, y + 3 * k, x + 6.5 * k, y - 5 * k, x + 3 * k, y - 5 * k]);
         TWC.paint(ctx, th, 'gold', { lw: 0.6 });
         break;
