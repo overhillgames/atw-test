@@ -34,6 +34,25 @@
                        top strip and the card area.
      The icon          256 x 256: the pack's Brute, Grunt and tower in one clump on a tile in the pack's colour.
 
+   THE UI SHEET (an optional fourth picture; plan .plans/ltw-slots-ui-pack.md, step 1)
+     1280 x 768, a grid of 256 px cells, five across and three down. Every piece is drawn at 4 sheet pixels to a game unit, so a
+     cell is 64 x 64 game units, and a piece sits in a box inside its cell (the rest of the cell is room for shadows). Row by row:
+                       1 panel (the result card's body and its shadow), tray (the tray under the cards and the shadow it throws up),
+                         card (a card: shadow, lip and face), well (an empty card slot), button (the main button)
+                       2 pill (a plain label pill), bar (a meter's track), then three cells not used
+                       3 five colour squares: ink, trayInk, panel, panelDark, plate
+     Seven pieces and five colour squares. Six pieces are cut in nine (corners keep their size, the edges and the middle stretch);
+     the pill and the bar are cut in three (the ends keep their shape, the middle stretches sideways). layout() holds the character
+     sheet only; uiLayout() is the one table for this sheet, in sheet pixels: the box of each piece, its cut lines (inset, the
+     distance of each line from the box's edge), its mode and the sentence an artist reads. The card's bottom inset is 13 plus the
+     lip of the dock's card button (UI_LIP below, the same number as LIP in slots-dock.js).
+     The filled sheet is drawn once per piece with the engine's own primitives in the theme given (a UI theme; the toy theme when none
+     is given), the shapes the match draws today for a designed UI style: the panel and tray as the result card and the dock's
+     base draw them, the card and the well as the dock's card button and slot frame, the button, pill and bar as TWC.draw's own.
+     The five squares are the theme's colours for those keys, with a fallback where a theme lacks one (tray, trayEdge, trayInk, well
+     and plate). The picture is see-through where nothing is drawn. The blank template shows each piece's name, its box dotted, its
+     cut lines and the words for how it stretches, with the cells not used marked as on the character sheet.
+
    WHERE THE FILLED FRAMES COME FROM (the game's own drawings, so the sheet is the real code art sampled at fixed points)
      Grunt, Brute, Charger  TWC.draw.unit kinds 'grunt', 'brute', 'runner'. Walk and run frames 1, 2, 3 are the engine's stride
                             sin(phase x freq) at +1, 0 and -1 (phase pi/2, 0 and 3 pi/2 over freq, so even the Charger's speed lines
@@ -94,20 +113,30 @@
                       the player at the top: { grunt, brute, giant, guard, gate, tower: 'none' (drawn the same way up), charger:
                       'flip', dart: 'aim' (turned to the way it flies) }. The page, tools/check-packs.mjs and a future pack loader
                       read this one table.
+     uiLayout()       the UI sheet's cell table, a fresh copy every call: { sheet: { w: 1280, h: 768 }, cell: 256, scale: 4, cells, unused }.
+                      cells are 12 { name, label, row, col, x, y, w, h, kind ('piece' | 'colour'), mode ('nine' | 'three' | null),
+                      box { x, y, w, h }, inset { l, t, r, b }, edge ('stretch'), says, colour ({ key } | null) } in sheet pixels (row
+                      and col from 1; label is [title, what it is]). Names: panel, tray, card, well, button, pill, bar, colour_ink,
+                      colour_tray_ink, colour_panel, colour_panel_dark, colour_plate (their keys: ink, trayInk, panel, panelDark,
+                      plate). A colour square's box is its whole cell, and it has no inset and no edge. unused are the 3 cells not
+                      used (row 2, columns 3 to 5). The page, tools/check-packs.mjs and the pack loader read this one table.
      draw(ctx, part, opts)   draws one picture into a 2D context at its full size: part 'sheet' (opts.filled), 'background'
-                      (opts.guides), 'icon', 'preview' (opts.t seconds, opts.source the filled sheet's canvas to copy cells from).
-                      opts.theme (an engine theme object) is read by 'sheet' (filled), 'background' and 'icon': left out, they are
-                      drawn in the toy theme. The call puts back the look it found (TWC.setLook) when it is done. Two more options,
+                      (opts.guides), 'icon', 'preview' (opts.t seconds, opts.source the filled sheet's canvas to copy cells from),
+                      'ui' (opts.filled: the UI sheet, 1280 x 768).
+                      opts.theme (an engine theme object) is read by 'sheet' (filled), 'background', 'icon' and 'ui' (filled): left out,
+                      they are drawn in the toy theme. The call puts back the look it found (TWC.setLook) when it is done. Two more options,
                       both left out by default: opts.image on 'background' (a picture drawn over the whole board instead of the
                       engine's field, under the guides) and opts.look on 'preview' (a ready look of TWC.slotsPacks: the figures then
                       come from that look's sheet through TWC.slotsPacks.draw, the helpers the match uses; an attack outside its live
                       swing, and any figure whose helper returns false, copy the look's cells as before).
-     draw(t | { sheet: 'blank' | 'filled', guides, t })   after boot: flips the page's switches and redraws the preview at t (in capture
-                      mode the match under "Play a match in this pack" is also moved to t seconds). Returns { sheet, guides, t }.
+     draw(t | { sheet: 'blank' | 'filled', guides, ui: 'blank' | 'filled', match: true | false, t })   after boot: flips the page's
+                      switches (the character sheet's, the guides, the UI sheet's and "Match my pack") and redraws the preview at t (in
+                      capture mode the match under "Play a match in this pack" is also moved to t seconds, and redrawn when match
+                      changes). Returns { sheet, guides, t, ui, match } (ui and match as they stand).
      ready            false until boot has finished.
    }
 
-   THE PACKS ON THE PAGE (plan .plans/ltw-slots-run-2-packs.md, step 5). All of this needs TWC.slotsPacks (slots-packs.js, loaded after this
+   THE PACKS ON THE PAGE (plan .plans/ltw-slots-run-2-packs.md, step 5; the UI sheet added by step 4 of .plans/ltw-slots-ui-pack.md). All of this needs TWC.slotsPacks (slots-packs.js, loaded after this
    file, so it is touched only at boot and later, never at load); without it the page is as it was: Toybox only, no pack buttons.
      Pack buttons   one #pack-pick-<id> a pack in TWC.slotsPacks.list() (Toybox first), the chosen one aria-pressed. A choice calls
                     wear(id, other(id)), then redraws the filled sheet, the background (both, with and without guides), the icon and the
@@ -115,20 +144,40 @@
                     a pack made from files shows the pictures it was given. The save buttons' names carry the id:
                     pack-sheet-<id>-1536x2048.png, pack-background-<id>-1080x1920.png, pack-background-guides-<id>-1080x1920.png,
                     pack-icon-<id>-256x256.png (the blank template keeps pack-sheet-blank-1536x2048.png).
-     Own sheet      #pack-file takes up to three pictures. Each is read as a data address and measured; by shape (same shape and at least
-                    that big): 1536 x 2048 is the sheet, 1080 x 1920 the background, a square of 256 or more the icon. Anything else gets
-                    "This picture is W x H. A sheet is 1536 x 2048." (and what the other two are) in #pack-file-note. A sheet adds the
-                    pack "yours" ("Your sheet") through TWC.slotsPacks.add, with its button, and chooses it; a background or an icon
-                    chosen later is added to the same pack. With no sheet yet, the note says what to choose.
+     The UI sheet   the fourth heading, "4. The UI sheet (optional)": #ui-pack-note follows the chosen pack ("<Pack> brings its own UI
+                    sheet." / "<Pack> has no UI sheet, so the game uses the base UI. This is the base UI as a sheet." / for a UI picture
+                    that failed, the packs script's own sentence, "This picture is W x H. A UI sheet is 1280 x 768.", and the base
+                    UI); switch #ui-show-blank and #ui-show-filled; canvases #ui-blank and #ui-filled (1280 x 768) in boxes
+                    #ui-blank-box and #ui-filled-box. The filled one copies the chosen pack's UI sheet (look.ui.sheet, scaled to
+                    1280 x 768) when that is ready, else the base UI as a sheet (uiSheet(first id of uiList()).sheet), else it is drawn
+                    with draw(ctx, 'ui', { filled: true, theme }) in the best theme at hand; a file pack's UI picture that is still
+                    loading shows the base and is looked at again on every frame and every draw() (no timers), then repainted.
+                    save-ui-blank saves ui-sheet-blank-1280x768.png, save-ui-filled saves ui-sheet-<id>-1280x768.png (<id> the pack
+                    whose UI is shown, else base). #ui-rows lists the seven pieces (title, what it is, how it stretches) and
+                    #ui-colour-list the five colour squares (what each colours).
+     Own sheet      #pack-file takes up to four pictures. Each is read as a data address and measured; by shape (same shape and at least
+                    that big): 1536 x 2048 is the sheet, 1080 x 1920 the background, a square of 256 or more the icon, 1280 x 768 the UI
+                    sheet (a picture of that shape that is smaller is still sorted as the UI sheet, and the packs script then says why it
+                    cannot be used). Anything else gets "This picture is W x H. A sheet is 1536 x 2048." (and what the other three are) in
+                    #pack-file-note. A sheet adds the pack "yours" ("Your sheet") through TWC.slotsPacks.add, with its button, and chooses
+                    it; a background, an icon or a UI sheet chosen later is added to the same pack (added again with the pictures it
+                    already has). A UI sheet chosen when there is no sheet of your own yet makes "yours" from the chosen pack's own
+                    pictures (its look's sheet, background and icon) plus the UI. With no sheet yet and no pack to lend, the note says
+                    what to choose.
      The match      #pack-match holds a phone-shaped canvas mounted through TWC.mount with TWC.slotsModes.round4.runnable (the toy theme,
                     pointer wiring as site.js does it), you wearing the chosen pack and the Rival the next one; #pack-match-restart is
-                    its Restart. The match follows a choice by itself on its next frame; in capture mode no frame runs, so a choice
+                    its Restart. #ui-match is the switch "Match my pack: on" / "Match my pack: off" (aria-pressed), on when the page opens:
+                    before the mount, on puts 'pack' in force with TWC.slotsPacks.setUi, off puts the first id of uiList() in force; a
+                    click flips it, calls setUi, changes the words and, in capture mode, redraws the match as a pack choice does. A packs
+                    script with no setUi, or one that throws, still mounts the match. The match follows a choice by itself on its next frame; in capture mode no frame runs, so a choice
                     redraws it with seek and draw({ t }) moves it. Nothing here starts a sound: the match unlocks audio on its own
                     first tap, as it does on the sheet page.
-   The page's ids: canvases sheet-blank, sheet-filled, bg, bg-guides, icon, preview; switches sheet-show-blank, sheet-show-filled,
-   bg-guides-toggle; save buttons save-sheet-blank, save-sheet-filled, save-bg, save-bg-guides, save-icon; pack row pack-picks, pack-picks-note
-   and pack-pick-<id>; file picker pack-file and pack-file-note; match pack-match, pack-match-restart and pack-match-note; music buttons tune-loop,
-   tune-raid, tune-late, tune-win, tune-lose, tune-stop; sound buttons sfx-<slot id>-<step>.
+   The page's ids: canvases sheet-blank, sheet-filled, bg, bg-guides, icon, preview, ui-blank, ui-filled; switches sheet-show-blank,
+   sheet-show-filled, bg-guides-toggle, ui-show-blank, ui-show-filled, ui-match; boxes sheet-blank-box, sheet-filled-box, bg-box, bg-guides-box,
+   ui-blank-box, ui-filled-box; save buttons save-sheet-blank, save-sheet-filled, save-bg, save-bg-guides, save-icon, save-ui-blank, save-ui-filled;
+   pack row pack-picks, pack-picks-note and pack-pick-<id>; UI note ui-pack-note and lists ui-rows, ui-colour-list; file picker pack-file and
+   pack-file-note; match pack-match, pack-match-restart and pack-match-note; music buttons tune-loop, tune-raid, tune-late, tune-win, tune-lose,
+   tune-stop; sound buttons sfx-<slot id>-<step>.
 */
 (function (g) {
   'use strict';
@@ -587,6 +636,195 @@
     ctx.restore();
   }
 
+  /* ------------------------------------------------------------------ the UI sheet */
+  const UI_SHEET = { w: 1280, h: 768 };
+  const UI_CELL = 256, UI_SCALE = 4;                                  // 256 px cells; every piece is drawn at 4 sheet pixels a game unit
+  const UI_LIP = 4;                                                   // the dock's LIP (slots-dock.js, const LIP): a card button's lip, game units
+  // The pieces: [name, row, col, box w, box h (game units), inset l, t, r, b (game units, from the box), mode, title, what it is].
+  // A box is centred in its 64 x 64 game unit cell. The card's bottom inset is 13 plus the dock's lip.
+  const UI_PIECES = [
+    ['panel', 1, 1, 48, 44, [20, 20, 20, 20], 'nine', 'Panel', 'the result card'],
+    ['tray', 1, 2, 48, 40, [2, 4, 2, 2], 'nine', 'Tray', 'the tray under the cards'],
+    ['card', 1, 3, 48, 48, [13, 13, 13, 13 + UI_LIP], 'nine', 'Card', 'a card: shadow, lip, face'],
+    ['well', 1, 4, 48, 44, [13, 13, 13, 13], 'nine', 'Well', 'an empty card slot'],
+    ['button', 1, 5, 48, 44, [14, 14, 14, 19], 'nine', 'Button', 'the main button'],
+    ['pill', 2, 1, 48, 26, [13, 0, 13, 0], 'three', 'Pill', 'a plain label pill'],
+    ['bar', 2, 2, 48, 8, [4, 0, 4, 0], 'three', 'Bar', 'a meter\'s track'],
+  ];
+  // The colour squares: [name, key, what it colours]; they fill row 3, left to right.
+  const UI_COLOURS = [
+    ['colour_ink', 'ink', 'text and outlines'],
+    ['colour_tray_ink', 'trayInk', 'words on the tray'],
+    ['colour_panel', 'panel', 'card and panel faces'],
+    ['colour_panel_dark', 'panelDark', 'the lip, the dark side'],
+    ['colour_plate', 'plate', 'plate behind a picture'],
+  ];
+  const UI_UNUSED = [[2, 3], [2, 4], [2, 5]];
+  const UI_SAYS = {
+    nine: 'Corners keep their size. The edges and the middle stretch.',
+    three: 'The ends keep their shape. The middle stretches sideways.',
+  };
+  // Where a theme lacks a colour key the sheet's pieces and squares fall back to another key, then to a plain colour.
+  const UI_FALL = { tray: 'panelDark', trayEdge: 'ink', trayInk: 'ink', well: 'panelDark', plate: 'dark' };
+  const UI_HEX = { ink: INK, dark: INK, panel: '#fbf3e0', panelDark: '#d9c9a3', shade: 'rgba(0,0,0,0.2)' };
+
+  // The UI sheet's cell table in sheet pixels (a fresh copy every call).
+  function uiLayout() {
+    const k = UI_SCALE, cells = [], unused = [];
+    const origin = (row, col) => ({ x: (col - 1) * UI_CELL, y: (row - 1) * UI_CELL });
+    for (const [name, row, col, gw, gh, ins, mode, title, what] of UI_PIECES) {
+      const o = origin(row, col), bw = gw * k, bh = gh * k;
+      cells.push({
+        name, label: [title, what], row, col, x: o.x, y: o.y, w: UI_CELL, h: UI_CELL, kind: 'piece', mode,
+        box: { x: o.x + (UI_CELL - bw) / 2, y: o.y + (UI_CELL - bh) / 2, w: bw, h: bh },
+        inset: { l: ins[0] * k, t: ins[1] * k, r: ins[2] * k, b: ins[3] * k },
+        edge: 'stretch', says: UI_SAYS[mode], colour: null,
+      });
+    }
+    UI_COLOURS.forEach(([name, key, what], i) => {
+      const o = origin(3, 1 + i);
+      cells.push({
+        name, label: ['Colour', what], row: 3, col: 1 + i, x: o.x, y: o.y, w: UI_CELL, h: UI_CELL, kind: 'colour', mode: null,
+        box: { x: o.x, y: o.y, w: UI_CELL, h: UI_CELL }, inset: null, edge: null,
+        says: 'One flat colour. Fill the whole square.', colour: { key },
+      });
+    });
+    for (const [row, col] of UI_UNUSED) {
+      const o = origin(row, col);
+      unused.push({ name: 'unused_' + row + '_' + col, row, col, x: o.x, y: o.y, w: UI_CELL, h: UI_CELL, kind: 'unused' });
+    }
+    return { sheet: { w: UI_SHEET.w, h: UI_SHEET.h }, cell: UI_CELL, scale: UI_SCALE, cells, unused };
+  }
+
+  // The theme the pieces are drawn in: a shallow copy of the given theme with its ground shadow off. Unlike the figures' copy the
+  // shade colour stays, because the pieces carry their own shadows (the card's, the panel's, the pill's, the button's, the bar's).
+  const UI_COPIES = new WeakMap();
+  function uiTheme(base) {
+    if (!base || typeof base !== 'object' || !base.c) return null;
+    let th = UI_COPIES.get(base);
+    if (!th) { th = Object.assign({}, base, { shadow: 'none' }); UI_COPIES.set(base, th); }
+    return th;
+  }
+  // A theme's colour for a key, with the fallbacks above.
+  function uiColour(th, key) {
+    let k = key;
+    for (let i = 0; i < 3; i++) {
+      const v = th && th.c && th.c[k];
+      if (typeof v === 'string' && v) return v;
+      if (!UI_FALL[k]) break;
+      k = UI_FALL[k];
+    }
+    return UI_HEX[k] || UI_HEX.panel;
+  }
+
+  function drawUi(ctx, filled, o) {
+    const L = uiLayout();
+    ctx.save();
+    if (!filled) {
+      L.cells.forEach((c, i) => (c.kind === 'colour' ? blankUiColour(ctx, c) : blankUiPiece(ctx, c, i === 0)));
+      L.unused.forEach((c) => unusedCell(ctx, c));
+      ctx.restore();
+      return;
+    }
+    const base = themeOf(o), th = uiTheme(base), found = lookNow(base);
+    ctx.clearRect(0, 0, UI_SHEET.w, UI_SHEET.h);
+    if (th && typeof TWC.setLook === 'function') TWC.setLook(th, 0);
+    for (const c of L.cells) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(c.x, c.y, c.w, c.h); ctx.clip();
+      if (c.kind === 'colour') { ctx.fillStyle = uiColour(th || base, c.colour.key); ctx.fillRect(c.x, c.y, c.w, c.h); }
+      else if (th) drawUiPiece(ctx, th, c);
+      ctx.restore();
+    }
+    putBack(found);
+    ctx.restore();
+  }
+
+  // One piece, once, at its box: 4 sheet pixels to a game unit, so the piece's outline rectangle lands on the cell's box. These are the
+  // shapes the match draws for a designed UI style (slots-view.js drawCard, drawDockBase; slots-dock.js drawCardBtn, drawFrame; the
+  // engine's button, pill and bar), always the designed ones whatever the theme.
+  function drawUiPiece(ctx, th, c) {
+    const D = TWC.draw, S = TWC.shape, P = TWC.path;
+    if (!D || !S || !P || typeof TWC.rgba !== 'function') return;
+    const x = c.box.x / UI_SCALE, y = c.box.y / UI_SCALE, w = c.box.w / UI_SCALE, h = c.box.h / UI_SCALE;
+    const fillRR = (rx, ry, rw, rh, r, colour) => { P.begin(ctx); P.rrect(ctx, rx, ry, rw, rh, r); ctx.fillStyle = colour; ctx.fill(); };
+    ctx.save();
+    ctx.scale(UI_SCALE, UI_SCALE);
+    if (c.name === 'panel') {
+      fillRR(x + 2, y + 6, w, h, 18, TWC.rgba(uiColour(th, 'dark'), 0.28));
+      S.rrect(ctx, th, x, y, w, h, 18, 'panel', { stroke: 'ink', lw: 1 });
+    } else if (c.name === 'tray') {
+      const dk = uiColour(th, 'dark');
+      ctx.fillStyle = TWC.rgba(dk, 0.10); ctx.fillRect(x, y - 5, w, 5);
+      ctx.fillStyle = TWC.rgba(dk, 0.14); ctx.fillRect(x, y - 2, w, 2);
+      ctx.fillStyle = uiColour(th, 'tray'); ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = uiColour(th, 'trayEdge'); ctx.fillRect(x, y, w, 2);
+    } else if (c.name === 'card') {
+      const lip = th.flat ? 0 : UI_LIP, fh = h - lip;
+      fillRR(x + 1, y + lip + 3, w - 2, fh, 11, uiColour(th, 'shade'));
+      if (lip) S.rrect(ctx, th, x, y + lip, w, fh, 11, 'panelDark', { lw: 0.8 });
+      S.rrect(ctx, th, x, y, w, fh, 11, 'panel', { lw: 0.8 });
+    } else if (c.name === 'well') {
+      P.begin(ctx); P.rrect(ctx, x, y, w, h, 11);
+      ctx.fillStyle = uiColour(th, 'well'); ctx.fill();
+      ctx.strokeStyle = TWC.rgba(uiColour(th, 'trayEdge'), 0.6); ctx.lineWidth = 1.5; ctx.stroke();
+    } else if (c.name === 'button') {
+      if (typeof D.button === 'function') D.button(ctx, th, x, y, w, h, '', { colourKey: 'you' });
+    } else if (c.name === 'pill') {
+      if (typeof D.pill === 'function') D.pill(ctx, th, x + w / 2, y + h / 2, '', { size: 14, minW: 48 });
+    } else if (c.name === 'bar') {
+      if (typeof D.bar === 'function') D.bar(ctx, th, x, y, w, h, 0, 'spark');
+    }
+    ctx.restore();
+  }
+
+  // A blank cell's ground and border, as the character sheet's blank cells have them.
+  function blankUiGround(ctx, c) {
+    ctx.fillStyle = (c.row + c.col) % 2 ? '#f6f1e7' : '#efe8da';
+    ctx.fillRect(c.x, c.y, c.w, c.h);
+    ctx.strokeStyle = '#a89c86'; ctx.lineWidth = 2;
+    ctx.strokeRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2);
+  }
+  // A blank piece cell: its name and what it is, the box dotted, the cut lines (four for nine, the two upright ones for three) drawn
+  // across the box at the inset, and the words for how it stretches. The first one also says the size once.
+  function blankUiPiece(ctx, c, first) {
+    ctx.save();
+    blankUiGround(ctx, c);
+    const b = c.box, n = c.inset;
+    ctx.setLineDash([4, 6]);
+    ctx.strokeStyle = '#b5a98f'; ctx.lineWidth = 2;
+    ctx.strokeRect(b.x, b.y, b.w, b.h);
+    ctx.setLineDash([]);
+    ctx.strokeStyle = MARK.centre; ctx.lineWidth = 2;
+    const stroke = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
+    stroke(b.x + n.l, b.y - 4, b.x + n.l, b.y + b.h + 4);
+    stroke(b.x + b.w - n.r, b.y - 4, b.x + b.w - n.r, b.y + b.h + 4);
+    if (c.mode === 'nine') {
+      stroke(b.x - 4, b.y + n.t, b.x + b.w + 4, b.y + n.t);
+      stroke(b.x - 4, b.y + b.h - n.b, b.x + b.w + 4, b.y + b.h - n.b);
+    }
+    label(ctx, c.label[0].toUpperCase(), c.x + 10, c.y + 14, 16, true);
+    label(ctx, c.label[1], c.x + 10, c.y + 30, 13, false);
+    if (first) {
+      label(ctx, '64 x 64 game units, 4 px each', c.x + c.w - 8, c.y + 14, 10, false, '#7d7262', 'right');
+      label(ctx, 'dotted: the box. blue: the cuts', c.x + c.w - 8, c.y + 27, 10, false, '#7d7262', 'right');
+    }
+    const lines = c.says.split('. ').map((s, i, all) => (i < all.length - 1 ? s + '.' : s));
+    lines.forEach((s, i) => label(ctx, s, c.x + c.w / 2, c.y + c.h - 19 + i * 13, 12, false, '#6b604f', 'center'));
+    ctx.restore();
+  }
+  // A blank colour cell: its name, what it colours and how to fill it.
+  function blankUiColour(ctx, c) {
+    ctx.save();
+    blankUiGround(ctx, c);
+    label(ctx, c.label[0].toUpperCase(), c.x + 16, c.y + 28, 24, true);
+    label(ctx, c.label[1], c.x + 16, c.y + 54, 18, false);
+    label(ctx, 'one flat colour,', c.x + c.w / 2, c.y + 150, 17, false, '#6b604f', 'center');
+    label(ctx, 'fill the whole square', c.x + c.w / 2, c.y + 174, 17, false, '#6b604f', 'center');
+    label(ctx, c.w + ' x ' + c.h, c.x + 16, c.y + c.h - 16, 15, false, '#7d7262');
+    ctx.restore();
+  }
+
   /* ------------------------------------------------------------------ the background */
   function drawBackground(ctx, guides, o) {
     const th = themeOf(o), found = lookNow(th);
@@ -842,6 +1080,7 @@
     else if (part === 'background') drawBackground(ctx, !!o.guides, o);
     else if (part === 'icon') drawIcon(ctx, o);
     else if (part === 'preview') drawPreview(ctx, o.t, o.source || null, o.look || null);
+    else if (part === 'ui') drawUi(ctx, !!o.filled, o);
     else return false;
     return true;
   }
@@ -849,22 +1088,28 @@
   // The page's state after boot.
   // pack: the chosen pack's id (null without TWC.slotsPacks); look: its look once it is made; last: the last pack that drew; yours: the
   // pictures chosen with #pack-file so far, as data addresses; match: the handle of the mounted match; picks: the pack buttons by id.
+  // ui: which of the UI sheet's two pictures shows ('blank' | 'filled'); matchOn: the "Match my pack" switch (on when the page opens);
+  // uiWait: the id of a chosen pack whose UI picture is still loading; uiShown: what the filled UI canvas shows, { id, source }.
   const PAGE = { doc: null, win: null, el: {}, sheet: 'filled', guides: false, t: 0, capture: false, looping: false, lastUrl: null,
-    pack: null, look: null, last: null, yours: null, match: null, picks: {} };
+    pack: null, look: null, last: null, yours: null, match: null, picks: {}, ui: 'filled', matchOn: true, uiWait: null, uiShown: null, uiFailSaid: null };
 
   function draw(a, b, c) {
     if (isCtx(a)) return drawPart(a, b, c);
-    let moved = false;
+    let moved = false, flipped = false;
     if (typeof a === 'number' && Number.isFinite(a)) { PAGE.t = Math.max(0, a); moved = true; }
     else if (a && typeof a === 'object') {
       if (a.sheet === 'blank' || a.sheet === 'filled') PAGE.sheet = a.sheet;
       if (typeof a.guides === 'boolean') PAGE.guides = a.guides;
+      if (a.ui === 'blank' || a.ui === 'filled') PAGE.ui = a.ui;
+      if (typeof a.match === 'boolean' && a.match !== PAGE.matchOn) { PAGE.matchOn = a.match; flipped = true; }
       if (typeof a.t === 'number' && Number.isFinite(a.t)) { PAGE.t = Math.max(0, a.t); moved = true; }
     }
+    uiPoll();
     applySwitches();
     drawPreviewNow();
-    if (moved) seekMatch();
-    return { sheet: PAGE.sheet, guides: PAGE.guides, t: PAGE.t };
+    if (flipped) applyMatchUi();
+    if (moved || flipped) seekMatch();
+    return { sheet: PAGE.sheet, guides: PAGE.guides, t: PAGE.t, ui: PAGE.ui, match: PAGE.matchOn };
   }
 
   /* ------------------------------------------------------------------ the page */
@@ -886,6 +1131,10 @@
     show(E.bgBox, !PAGE.guides); show(E.bgGuidesBox, PAGE.guides);
     press(E.guidesToggle, PAGE.guides);
     if (E.guidesToggle) E.guidesToggle.textContent = PAGE.guides ? 'Show guides: on' : 'Show guides: off';
+    show(E.uiBlankBox, PAGE.ui === 'blank'); show(E.uiFilledBox, PAGE.ui === 'filled');
+    press(E.uiShowBlank, PAGE.ui === 'blank'); press(E.uiShowFilled, PAGE.ui === 'filled');
+    press(E.uiMatch, PAGE.matchOn);
+    if (E.uiMatch) E.uiMatch.textContent = PAGE.matchOn ? 'Match my pack: on' : 'Match my pack: off';
   }
   function drawPreviewNow() {
     const cv = PAGE.el.preview, ctx = ctxOf(cv);
@@ -894,10 +1143,11 @@
 
   /* ------------------------------------------------------------------ the packs on the page */
   const FILE_NAMES = { sheet: 'pack-sheet-toybox-1536x2048.png', bg: 'pack-background-1080x1920.png', guides: 'pack-background-guides-1080x1920.png', icon: 'pack-icon-256x256.png' };
-  const NOTE_FIRST = 'Choose the sheet: a picture of 1536 x 2048. You can add a background (1080 x 1920) and an icon (256 x 256) at the same time.';
+  const NOTE_FIRST = 'Choose the sheet: a picture of 1536 x 2048. You can add a background (1080 x 1920), an icon (256 x 256) and a UI sheet (1280 x 768) at the same time.';
   // The save buttons' file names: with the packs script they carry the chosen pack's id; without it they are as they were.
   function fileFor(kind) {
     const id = PAGE.pack;
+    if (kind === 'ui') return 'ui-sheet-' + (packs() && PAGE.uiShown && PAGE.uiShown.source === 'pack' ? PAGE.uiShown.id : 'base') + '-' + UI_SHEET.w + 'x' + UI_SHEET.h + '.png';
     if (!packs() || !id) return FILE_NAMES[kind];
     if (kind === 'sheet') return 'pack-sheet-' + id + '-' + SHEET.w + 'x' + SHEET.h + '.png';
     if (kind === 'bg') return 'pack-background-' + id + '-' + BG.w + 'x' + BG.h + '.png';
@@ -906,17 +1156,19 @@
   }
   function setText(el, text) { if (el) el.textContent = String(text); }
 
-  // Which of a pack's three pictures a picture of w x h is, by its shape (and at least the size): 'sheet' (1536 x 2048), 'background'
-  // (1080 x 1920), 'icon' (a square of 256 or more), or null.
+  // Which of a pack's four pictures a picture of w x h is, by its shape (and at least the size): 'sheet' (1536 x 2048), 'background'
+  // (1080 x 1920), 'icon' (a square of 256 or more), 'ui' (1280 x 768 or the same shape bigger), or null. A picture of the UI sheet's
+  // shape that is smaller than 1280 x 768 is still sorted as the UI sheet: the packs script then says why it cannot be used.
   function shapeOf(w, h) {
     if (!(w > 0 && h > 0)) return null;
     if (w >= SHEET.w && w * SHEET.h === h * SHEET.w) return 'sheet';
     if (w >= BG.w && w * BG.h === h * BG.w) return 'background';
     if (w >= ICON.w && w === h) return 'icon';
+    if (w * UI_SHEET.h === h * UI_SHEET.w) return 'ui';
     return null;
   }
   function shapeSentence(w, h) {
-    return 'This picture is ' + w + ' x ' + h + '. A sheet is ' + SHEET.w + ' x ' + SHEET.h + '. A background is ' + BG.w + ' x ' + BG.h + ' and an icon is ' + ICON.w + ' x ' + ICON.h + '.';
+    return 'This picture is ' + w + ' x ' + h + '. A sheet is ' + SHEET.w + ' x ' + SHEET.h + '. A background is ' + BG.w + ' x ' + BG.h + ', an icon is ' + ICON.w + ' x ' + ICON.h + ' and a UI sheet is ' + UI_SHEET.w + ' x ' + UI_SHEET.h + '.';
   }
 
   // Paint the filled sheet, the background (with and without guides) and the icon from a look. A code pack is drawn by this file's own
@@ -935,6 +1187,67 @@
     if (bgg) drawPart(bgg, 'background', { guides: true, theme: th, image });
     const ic = clear(E.icon);
     if (ic) { if (files && look.icon) pic(ic, look.icon, ICON.w, ICON.h); else drawPart(ic, 'icon', { theme: th }); }
+    paintUi(look);
+  }
+
+  // The UI section. The chosen pack's UI look (null when it brings none), read behind a guard: a look's ui is made the first time it is read.
+  function uiOf(look) { try { return look && look.ui ? look.ui : null; } catch (e) { return null; } }
+  function uiPending(look) { const u = uiOf(look); return !!u && look.made === 'files' && u.ready !== true && !u.failed; }
+  // The base UI as a sheet: the code-made sheet of the first UI style, or null where it cannot be made.
+  function baseUi() {
+    const S = packs();
+    try {
+      if (!S || typeof S.uiSheet !== 'function' || typeof S.uiList !== 'function') return null;
+      const l = S.uiList();
+      return Array.isArray(l) && l.length ? S.uiSheet(l[0].id) : null;
+    } catch (e) { return null; }
+  }
+  // The filled UI picture: the chosen pack's own UI sheet when it has a ready one (scaled to 1280 x 768), else the base UI as a sheet; where
+  // neither is ready it is drawn in code in the best theme at hand. A pack whose UI picture is still loading shows the base meanwhile and
+  // is looked at again by uiPoll. The note and the button's words follow what is shown.
+  function paintUi(look) {
+    const E = PAGE.el, cv = E.uiFilled, c = ctxOf(cv);
+    const u = uiOf(look), own = !!u && u.ready === true && !!u.sheet;
+    let src = own ? u.sheet : null, source = own ? 'pack' : 'base';
+    if (!src) { const b = baseUi(); if (b && b.ready === true && b.sheet) src = b.sheet; }
+    PAGE.uiWait = uiPending(look) ? look.id : null;
+    PAGE.uiShown = { id: own ? look.id : 'base', source };
+    if (c) {
+      if (typeof c.clearRect === 'function') c.clearRect(0, 0, cv.width, cv.height);
+      let drawn = false;
+      if (src) { const s = sizeOf(src); try { c.drawImage(src, 0, 0, s.w, s.h, 0, 0, UI_SHEET.w, UI_SHEET.h); drawn = true; } catch (e) { drawn = false; } }
+      if (!drawn) {
+        let th = null;
+        try { const S = packs(), cur = S && typeof S.ui === 'function' ? S.ui() : null; th = cur && cur.th ? cur.th : null; } catch (e) { th = null; }
+        drawPart(c, 'ui', { filled: true, theme: th || (look && look.th) || null });
+      }
+    }
+    updateUiLabels(look);
+  }
+  // The words that follow the UI: the note under the heading and the filled picture's button.
+  function updateUiLabels(look) {
+    const E = PAGE.el;
+    if (!look) return;
+    const u = uiOf(look), name = look.name;
+    let note;
+    if (!u) note = name + ' has no UI sheet, so the game uses the base UI. This is the base UI as a sheet.';
+    else if (u.failed) note = name + ' brought a UI sheet that could not be used. ' + u.failed + ' The game uses the base UI. This is the base UI as a sheet.';
+    else if (u.ready !== true && look.made === 'files') note = name + ' brings its own UI sheet. It is still loading, so the base UI is shown until it is ready.';
+    else note = name + ' brings its own UI sheet.';
+    setText(E.uiNote, note);
+    if (E.uiShowFilled) E.uiShowFilled.textContent = PAGE.uiShown && PAGE.uiShown.source === 'pack' ? (look.made === 'files' ? 'Your UI sheet' : 'Filled with the ' + name + ' UI') : 'Filled with the base UI';
+    // a UI picture that could not be used is said once in the note under the file picker too
+    if (u && u.failed && look.made === 'files' && PAGE.uiFailSaid !== look.id + '|' + u.failed) {
+      PAGE.uiFailSaid = look.id + '|' + u.failed;
+      setText(E.fileNote, (PAGE.noteLines ? PAGE.noteLines + ' ' : '') + 'The UI sheet could not be used. ' + u.failed);
+    }
+  }
+  // A file pack's UI picture can become ready (or fail) after the pack is chosen: look again on the page's frame clock and on every draw().
+  function uiPoll() {
+    if (!PAGE.uiWait) return;
+    const S = packs(), look = S ? S.get(PAGE.uiWait) : null;
+    if (!look || look.id !== PAGE.pack) { PAGE.uiWait = null; return; }
+    if (!uiPending(look)) paintUi(look);
   }
 
   function markPicks() {
@@ -1018,21 +1331,38 @@
     return true;
   }
 
+  // Put the UI the switch says in force: 'pack' when "Match my pack" is on, else the first id of uiList(); then the button's words. A packs
+  // script with no setUi (or no uiList for the off case), or one that throws, changes nothing here and never stops the match.
+  function applyMatchUi() {
+    try {
+      const S = packs();
+      if (S && typeof S.setUi === 'function') {
+        if (PAGE.matchOn) S.setUi('pack');
+        else if (typeof S.uiList === 'function') {
+          const l = S.uiList();
+          if (Array.isArray(l) && l.length && l[0] && typeof l[0].id === 'string') S.setUi(l[0].id);
+        }
+      }
+    } catch (e) { /* the match then follows the pack, as before */ }
+    const E = PAGE.el;
+    if (E.uiMatch) {
+      E.uiMatch.textContent = PAGE.matchOn ? 'Match my pack: on' : 'Match my pack: off';
+      if (typeof E.uiMatch.setAttribute === 'function') E.uiMatch.setAttribute('aria-pressed', PAGE.matchOn ? 'true' : 'false');
+    }
+  }
+  // A click on the switch: flip it, put the UI in force, and in capture mode redraw the match the way a pack choice does.
+  function flipMatch() { PAGE.matchOn = !PAGE.matchOn; applyMatchUi(); seekMatch(); }
+
   // The match: the game's own session on a phone-shaped canvas. TWC.mount draws it; its loop follows the worn looks by itself.
   function mountMatch() {
     const E = PAGE.el;
     if (!E.matchSlot) return;
     const M = TWC.slotsModes && TWC.slotsModes.round4;
     if (!M || !M.runnable || typeof TWC.mount !== 'function') { setText(E.matchNote, 'The match needs the game scripts, and they are not loaded here.'); return; }
-    // The first UI style is put in force (2026-12-02, .plans/ltw-slots-neutral-ui.md, step 3), so an artist sees the pack inside the
-    // buttons and effects the game will use. The pictures of the pack are still the pack's own; only the UI is neutral.
-    try {
-      const S = packs();
-      if (S && typeof S.setUi === 'function' && typeof S.uiList === 'function') {
-        const l = S.uiList();
-        if (Array.isArray(l) && l.length && l[0] && typeof l[0].id === 'string') S.setUi(l[0].id);
-      }
-    } catch (e) { /* the match then follows the pack, as before */ }
+    // The UI in force follows "Match my pack" (step 4 of .plans/ltw-slots-ui-pack.md; before it was always the first UI style): on, 'pack'
+    // is put in force, so the buttons come from the pack's UI sheet when it has one and from the base UI when it has not; off, the first
+    // style. Done before the match is mounted, so its first frame is already drawn that way.
+    applyMatchUi();
     let h = null;
     try {
       h = TWC.mount(E.matchSlot, M.runnable, { look: 'toy', seed: 1, loop: false, controls: false, caption: false, frame: false, label: 'A match in the chosen pack: playable screen' });
@@ -1074,13 +1404,24 @@
       if (r.error) { lines.push(r.error); continue; }
       const kind = shapeOf(r.w, r.h);
       if (!kind) { lines.push(r.name + ': ' + shapeSentence(r.w, r.h)); continue; }
-      if (got[kind]) { lines.push(r.name + ': a ' + kind + ' is already chosen, so this one is left out.'); continue; }
+      const word = kind === 'ui' ? 'UI sheet' : kind;
+      if (got[kind]) { lines.push(r.name + ': a ' + word + ' is already chosen, so this one is left out.'); continue; }
       got[kind] = r.data;
-      lines.push(r.name + ': used as the ' + kind + ' (' + r.w + ' x ' + r.h + ').');
+      lines.push(r.name + ': used as the ' + word + ' (' + r.w + ' x ' + r.h + ').');
     }
-    const rec = Object.assign({ sheet: null, background: null, icon: null }, PAGE.yours || {});
-    for (const k of ['sheet', 'background', 'icon']) if (got[k]) rec[k] = got[k];
+    const rec = Object.assign({ sheet: null, background: null, icon: null, ui: null }, PAGE.yours || {});
+    for (const k of ['sheet', 'background', 'icon', 'ui']) if (got[k]) rec[k] = got[k];
     if (!S) { PAGE.noteLines = lines.join(' '); setText(E.fileNote, 'Trying your own sheet needs the packs script, and it is not loaded here.'); return; }
+    // A UI sheet with no sheet of your own yet: the pack "yours" is made from the chosen pack's own pictures plus your UI.
+    if (!rec.sheet && rec.ui) {
+      const own = S.get(PAGE.pack);
+      if (own && own.ready === true && own.sheet) {
+        rec.sheet = own.sheet;
+        if (!rec.background && own.background) rec.background = own.background;
+        if (!rec.icon && own.icon) rec.icon = own.icon;
+        lines.push('No sheet of your own yet, so ' + own.name + ' lends its pictures to your UI sheet.');
+      }
+    }
     if (!rec.sheet) {
       PAGE.yours = rec;
       lines.push('There is no sheet yet. Also choose a picture of 1536 x 2048.');
@@ -1090,28 +1431,29 @@
     }
     if (!rec.background) lines.push('No background yet: the match uses the game\'s own ground.');
     if (!rec.icon) lines.push('No icon yet: the page shows one made in code.');
+    if (!rec.ui) lines.push('No UI sheet yet: the game uses the base UI.');
     PAGE.noteLines = lines.join(' ');
     setText(E.fileNote, PAGE.noteLines);
-    const id = S.add({ id: 'yours', name: 'Your sheet', sheet: rec.sheet, background: rec.background, icon: rec.icon });
+    const id = S.add({ id: 'yours', name: 'Your sheet', sheet: rec.sheet, background: rec.background, icon: rec.icon, ui: rec.ui });
     if (!id) { setText(E.fileNote, PAGE.noteLines + ' ' + (S.lastError || 'This pack could not be added.')); return; }
     PAGE.yours = rec;
     renderPicks();
     choose('yours');
   }
 
-  // The file picker's change: up to three pictures, read one after another and sorted together.
+  // The file picker's change: up to four pictures, read one after another and sorted together.
   function pickFiles() {
     const input = PAGE.el.file, raw = input && input.files ? input.files : null;
     const all = raw ? Array.prototype.slice.call(raw) : [];
     if (!all.length) { setText(PAGE.el.fileNote, NOTE_FIRST); return; }
-    const files = all.slice(0, 3), results = new Array(files.length);
+    const files = all.slice(0, 4), results = new Array(files.length);
     let left = files.length;
     try { input.value = ''; } catch (e) { /* the same file can be chosen again only where this works */ }
     files.forEach((f, i) => readPicture(f, (r) => {
       results[i] = r;
       left--;
       if (left === 0) {
-        if (all.length > files.length) results.push({ name: '', error: 'Only the first three pictures are used.' });
+        if (all.length > files.length) results.push({ name: '', error: 'Only the first four pictures are used.' });
         filesRead(results);
       }
     }));
@@ -1306,12 +1648,39 @@
         sw.appendChild(li);
       }
     }
+    // the UI sheet: one line a piece (what it is and how it stretches) and one a colour square (what it colours)
+    const ur = byId('ui-rows'), cl = byId('ui-colour-list'), U = uiLayout();
+    if (ur) {
+      for (const c of U.cells.filter((x) => x.kind === 'piece')) {
+        const li = make('li');
+        li.appendChild(make('strong', c.label[0] + ': '));
+        li.appendChild(PAGE.doc.createTextNode(c.label[1] + '. ' + c.says));
+        ur.appendChild(li);
+      }
+    }
+    if (cl) {
+      for (const c of U.cells.filter((x) => x.kind === 'colour')) {
+        const li = make('li');
+        li.appendChild(make('strong', UI_COLOUR_WORDS[c.colour.key][0] + ': '));
+        li.appendChild(PAGE.doc.createTextNode('colours ' + UI_COLOUR_WORDS[c.colour.key][1] + '.'));
+        cl.appendChild(li);
+      }
+    }
   }
+  // What each colour square of the UI sheet colours, in the order of the sheet's row 3 (the name an artist reads, then what it colours).
+  const UI_COLOUR_WORDS = {
+    ink: ['Ink', 'the words on panels, cards and pills'],
+    trayInk: ['Tray ink', 'the words on the tray'],
+    panel: ['Panel', 'small chips and tags'],
+    panelDark: ['Panel dark', 'their darker state'],
+    plate: ['Plate', "the plate behind a card's picture"],
+  };
 
   function loop(ts) {
     if (!PAGE.looping) return;
     PAGE.t = Math.max(0, num(ts, 0) / 1000);
     drawPreviewNow();
+    uiPoll();
     const W = PAGE.win;
     if (W && typeof W.requestAnimationFrame === 'function') W.requestAnimationFrame(loop);
   }
@@ -1333,15 +1702,19 @@
     E.sheetBlankBox = byId('sheet-blank-box'); E.sheetFilledBox = byId('sheet-filled-box');
     E.bgBox = byId('bg-box'); E.bgGuidesBox = byId('bg-guides-box');
     E.showBlank = byId('sheet-show-blank'); E.showFilled = byId('sheet-show-filled'); E.guidesToggle = byId('bg-guides-toggle');
+    E.uiBlank = byId('ui-blank'); E.uiFilled = byId('ui-filled'); E.uiBlankBox = byId('ui-blank-box'); E.uiFilledBox = byId('ui-filled-box');
+    E.uiShowBlank = byId('ui-show-blank'); E.uiShowFilled = byId('ui-show-filled'); E.uiNote = byId('ui-pack-note'); E.uiMatch = byId('ui-match');
     // the five pictures at their full size (CSS shows them smaller; a save gives the real size)
     sizeCanvas(E.sheetBlank, SHEET.w, SHEET.h); sizeCanvas(E.sheetFilled, SHEET.w, SHEET.h);
     sizeCanvas(E.bg, BG.w, BG.h); sizeCanvas(E.bgGuides, BG.w, BG.h);
     sizeCanvas(E.icon, ICON.w, ICON.h); sizeCanvas(E.preview, PREVIEW.w, PREVIEW.h);
+    sizeCanvas(E.uiBlank, UI_SHEET.w, UI_SHEET.h); sizeCanvas(E.uiFilled, UI_SHEET.w, UI_SHEET.h);
     E.picks = byId('pack-picks'); E.picksNote = byId('pack-picks-note');
     E.file = byId('pack-file'); E.fileNote = byId('pack-file-note');
     E.matchSlot = byId('pack-match'); E.matchRestart = byId('pack-match-restart'); E.matchNote = byId('pack-match-note');
     const paint = (cv, part, o) => { const c = ctxOf(cv); if (c) drawPart(c, part, o); };
     paint(E.sheetBlank, 'sheet', { filled: false });
+    paint(E.uiBlank, 'ui', { filled: false });
     // the other pictures: the first pack's, once TWC.slotsPacks is there (below); as they always were when it is not
     const S = packs();
     if (!S) {
@@ -1349,16 +1722,24 @@
       paint(E.bg, 'background', { guides: false });
       paint(E.bgGuides, 'background', { guides: true });
       paint(E.icon, 'icon');
+      paint(E.uiFilled, 'ui', { filled: true });
+      PAGE.uiShown = { id: 'base', source: 'base' };
+      setText(E.uiNote, 'Toybox has no UI sheet, so the game uses the base UI. This is the base UI as a sheet.');
     }
     // the switches and the save buttons
     on(E.showBlank, 'click', () => draw({ sheet: 'blank' }));
     on(E.showFilled, 'click', () => draw({ sheet: 'filled' }));
     on(E.guidesToggle, 'click', () => draw({ guides: !PAGE.guides }));
+    on(E.uiShowBlank, 'click', () => draw({ ui: 'blank' }));
+    on(E.uiShowFilled, 'click', () => draw({ ui: 'filled' }));
+    on(E.uiMatch, 'click', flipMatch);
     on(byId('save-sheet-blank'), 'click', () => save(E.sheetBlank, 'pack-sheet-blank-1536x2048.png'));
     on(byId('save-sheet-filled'), 'click', () => save(E.sheetFilled, fileFor('sheet')));
     on(byId('save-bg'), 'click', () => save(E.bg, fileFor('bg')));
     on(byId('save-bg-guides'), 'click', () => save(E.bgGuides, fileFor('guides')));
     on(byId('save-icon'), 'click', () => save(E.icon, fileFor('icon')));
+    on(byId('save-ui-blank'), 'click', () => save(E.uiBlank, 'ui-sheet-blank-' + UI_SHEET.w + 'x' + UI_SHEET.h + '.png'));
+    on(byId('save-ui-filled'), 'click', () => save(E.uiFilled, fileFor('ui')));
     on(E.file, 'change', pickFiles);
     on(E.matchRestart, 'click', () => { if (PAGE.match && typeof PAGE.match.restart === 'function') PAGE.match.restart(); });
     fillRows();
@@ -1384,5 +1765,5 @@
     return true;
   }
 
-  TWC.packPage = { boot, layout, draw, ready: false };
+  TWC.packPage = { boot, layout, uiLayout, draw, ready: false };
 })(globalThis);

@@ -3,28 +3,34 @@
    A classic script, loaded after slots-view.js and pack-page.js. Loading it defines TWC.slotsPacks and does nothing else: no canvas,
    no image, no timer, no storage. It touches no window or document until a function is called, so it loads in a bare node:vm context.
 
-   WORDS. A pack is three pictures and a few facts about them. A look is a pack made ready to draw. Each player wears one look.
+   WORDS. A pack is three pictures and a few facts about them, and a fourth picture, the UI sheet, when it brings its own UI. A look
+   is a pack made ready to draw. Each player wears one look.
 
    TWC.slotsPacks = {
      PACKS            frozen, in picker order: { id 'toy', name 'Toybox', theme 'toy', made 'code' }, { id 'neon', name 'Neon', theme
-                      'glow', made 'code' }. The first is the default.
+                      'glow', made 'code', ui 'neon' }. The first is the default. ui is the UI style a code pack's UI sheet is drawn in
+                      (Toybox has none).
      ART              'sheet' (default) or 'code'. 'code' makes every figure helper (unit, guard, gate, tower, dart) return false, so the
                       view draws every figure with the engine in the look's theme. ring, ground and icon do not read it.
      TURN             the top player's rule per figure (a fresh copy on every read), TWC.packPage.layout().turn: { grunt, brute, giant,
                       guard, gate, tower: 'none', charger: 'flip', dart: 'aim' }. A pack with topDown: true makes every 'none' a 'flip'.
      lastError        null, or the plain reason the last add() was refused.
-     list()           [{ id, name, made: 'code' | 'files' }]: PACKS, then the packs added from files, a fresh copy.
-     add(record)      { id, name?, theme?: 'toy', sheet, background?, icon?, topDown?: false }. sheet, background and icon are an address,
-                      a data address, or an image or canvas. Returns the id, or null with the reason in lastError (no record, a bad id,
-                      an id of PACKS, no sheet). Adding the same id again replaces that pack and drops its look.
+     list()           [{ id, name, made: 'code' | 'files', ui: true | false }]: PACKS, then the packs added from files, a fresh copy. ui:
+                      whether the pack brings a UI sheet (a code pack with a ui style; a file pack added with a ui picture).
+     add(record)      { id, name?, theme?: 'toy', sheet, background?, icon?, ui?, topDown?: false }. sheet, background, icon and ui are an
+                      address, a data address, or an image or canvas (ui is kept in the pack's src.ui). Returns the id, or null with the
+                      reason in lastError (no record, a bad id, an id of PACKS, no sheet). Adding the same id again replaces that pack
+                      and drops its look.
      remove(id)       removes a pack made from files (true), else false.
      other(id)        the id after id in list(), wrapping (an unknown id counts as the first pack): the Rival's pack when you wear id.
      prepare(id, done) makes the look if it is not made and returns it (null for an unknown id). A code pack is drawn at once through
                       TWC.packPage.draw(ctx, part, { filled: true, theme }) into TWC.makeCanvas canvases; a file pack when its pictures
                       have loaded. done(look) is optional and is called once, when the look is ready or has failed.
      get(id)          the look, or null (unknown id, or not prepared yet):
-                      { id, name, th, made, ready, failed, sheet, background, icon, cells, colours, topDown }
+                      { id, name, th, made, ready, failed, sheet, background, icon, cells, colours, topDown, ui }
                         th         the engine theme the look draws everything else in (and the engine figures when not ready)
+                        ui         null for a pack with no UI sheet, else its UI look (see THE UI SHEET below). Never part of ready:
+                                   a UI never delays or fails the look itself
                         ready      true once its sheet is drawn or loaded and checked; failed: null or a plain reason
                         sheet, background, icon   canvases or images, or null
                         cells      the layout's cells by name, scaled to the sheet's real size (x, y, w, h, feet, centre, hand, pivot)
@@ -38,21 +44,62 @@
      UIS              frozen, in picker order: { id 'clean', name 'Clean' }, { id 'deck', name 'Deck' }, { id 'plain', name 'Plain' }. The
                       first is the default wherever "the first UI" is used.
      uiList()         [{ id, name }]: UIS, a fresh copy.
-     setUi(id)        an id of UIS puts that UI style in force and returns the id; anything else (null, undefined, 'look', an unknown
-                      id) puts none in force and returns null. wear() and clear() never touch it.
+     setUi(id)        an id of UIS puts that UI style in force and returns the id; 'pack' puts "match my pack" in force and returns
+                      'pack'; anything else (null, undefined, 'look', 'neon', an unknown id) puts none in force and returns null. wear()
+                      and clear() never touch it.
      ui()             null (the default: the UI follows the look you wear), or { id, name, th } for the style in force: th is an
                       engine theme object made once, on first use, from TWC.themes (id and name 'ui-<id>', label the display name,
-                      every field the engine's theme comment lists); null when the engine's themes are missing.
+                      every field the engine's theme comment lists); null when the engine's themes are missing. These themes never
+                      carry pieces.
+                      With 'pack' in force: { id 'pack', name, th, from }. When someone wears something and the look you wear has a
+                      ready ui: from 'pack', name the pack's name, th that ui.th. Otherwise from 'base', name the first style's name,
+                      th uiSheet(UIS[0].id).th when that sheet is ready, else the first style's plain theme (the very object
+                      setUi(UIS[0].id) gives). Called every frame: once the sheets and looks are made it builds nothing.
+     uiSheet(id)      for 'clean', 'deck' or 'neon': the UI sheet of that style drawn in code, made once on first call and kept:
+                      { id, name, sheet, cells, th, ready, failed }; th is a copy of the style's theme with pieces when ready, else null.
+                      null for anything else ('plain' has no skin, so no sheet).
                       THE SKIN. 'clean' and 'deck' are the designed styles: lw 2.4, r 10, and th.skin, a frozen object
                       { tray, well, plate, cardShadow, sheet } with all five true (the dock and the view draw a designed shape where
                       a flag is set). They carry five more colour keys in th.c: tray, trayEdge, trayInk, well, plate; Deck differs
                       from Clean in tray, trayEdge, trayInk and well only. 'plain' is the toy theme drained of colour, as it was played, and has
                       no skin. A theme with no skin is drawn as before.
+                      THE NEON UI STYLE. Not in UIS (so uiList() and the ?ui= ids do not change), reachable only as Neon's ui and
+                      uiSheet('neon'): the glow theme's fields and flags as they are, glow's colour table with five keys laid over
+                      (tray '#0b1029' a very dark navy, trayEdge '#3fe0ff' a lit cyan, trayInk '#dff4ff' pale, well '#050817' darker
+                      than the tray, plate '#03040c' near black), id and name 'ui-neon', label 'Neon', and the frozen skin of five flags.
      draw            the helpers below.
    }
    A sheet of another size with the same shape (3072 x 4096, say) is accepted and its cells are scaled; any other shape fails with
    "This picture is W x H. A sheet is 1536 x 2048." A background that is not 9:16 and an icon that is not square are left out (that
    look draws the engine's field, and has no icon).
+
+   THE UI SHEET (plan .plans/ltw-slots-ui-pack.md, step 2). The table is TWC.packPage.uiLayout() (1280 x 768, cells of 256, 4 sheet
+   pixels a game unit); nothing here restates it but the sheet's size.
+     look.ui          null, or { sheet, cells, colours, th, ready, failed }: cells are uiLayout()'s cells by name, scaled to the sheet's
+                      real size (x, y, w, h, box, inset); th is a UI theme with skin and pieces when ready, else null.
+                      A code pack with a ui style: the sheet, cells and th of uiSheet(style), made the first time look.ui is read;
+                      colours null.
+                      A file pack added with a ui picture: the picture loads beside the others but on its own, so the look's ready
+                      never waits for it. It must be 1280 x 768 or the same shape bigger (its cells are then scaled), else failed is
+                      "This picture is W x H. A UI sheet is 1280 x 768."; a picture that does not load fails with a plain reason.
+                      colours are the five squares read as the character sheet's are ({ ink, trayInk, panel, panelDark, plate }; null
+                      when the browser refuses the read); th is a copy of Clean's theme with those colours laid over (ink sets text too),
+                      Clean's skin, and pieces.
+                      With no canvas, no pack page script or no engine themes, ready stays false with a plain reason; nothing throws.
+     th.pieces        frozen { has(name), draw(ctx, name, x, y, w, h, o) }, bound to one UI look. has: the name is a piece of the sheet
+                      (not a colour square), the UI look is ready and the piece is not missing. draw: x, y, w, h (game units) is where
+                      the piece's box goes; the source is the whole cell, so the bleed round the box comes along and the target grows
+                      by it on each side. 'nine': nine drawImage calls (a slice with no size is skipped); corners keep their size
+                      (bleed plus inset, over the sheet's pixels a game unit: 4 times its scale), the edges and the middle stretch;
+                      when the target is narrower than its two side insets or shorter than its top and bottom ones, every corner
+                      (bleed included) shrinks by one factor so they just fit. 'three': three drawImage calls; the whole piece scales
+                      by the target's height over the box's, the two ends keep their shape at that scale (squeezed sideways only when
+                      the target is narrower than the two ends), the middle stretches sideways. o { alpha 1 } multiplies globalAlpha.
+                      Returns true when it drew; false (with the context as it was found) for an unknown or missing piece, a UI look
+                      not ready, a target with no size, or a drawImage that threw.
+                      A missing piece: on an artist's sheet, a piece whose box is see-through at five points (its centre and the
+                      middle of each edge, 4 sheet pixels in); read once, when the picture loads; when the browser refuses the read
+                      every piece counts as present. A sheet drawn in code has every piece.
 
    THE HELPERS. Each draws in logical 360 x 640 units into the context it is given and never touches TWC.slotsView state. Each
    figure helper returns false and draws nothing when ART is 'code' or the look has no ready sheet, so the caller draws the engine's
@@ -88,6 +135,7 @@
                       side colour ('you' or 'foe', or 0 and 1): filled at 0.35 and edged at 0.95 (flat themes: edged at 0.95 with a
                       glow, filled at 0.18). Returns true.
      icon(ctx, look, x, y, size)          the look's icon picture with its top left at x, y, size px square (default 96).
+     piece(ctx, th, name, x, y, w, h, o)  th.pieces.draw(ctx, name, x, y, w, h, o) when th has pieces, else false (draws nothing).
    The top player's figures: o.top and TURN[figure] 'flip' (or topDown) flip the picture about the figure's body centre (the gate
    about its wall centre, the tower about its middle); 'none' draws it as it is, and its attack lunges and swings down the field.
 
@@ -134,7 +182,7 @@
 
   const PACKS = Object.freeze([
     Object.freeze({ id: 'toy', name: 'Toybox', theme: 'toy', made: 'code' }),
-    Object.freeze({ id: 'neon', name: 'Neon', theme: 'glow', made: 'code' }),
+    Object.freeze({ id: 'neon', name: 'Neon', theme: 'glow', made: 'code', ui: 'neon' }),
   ]);
 
   /* ------------------------------------------------------------------ small helpers */
@@ -161,12 +209,13 @@
   function loaded(img) { const s = sizeOf(img); return img.complete !== false && s.w > 0 && s.h > 0; }
 
   /* ------------------------------------------------------------------ the packs */
-  const FILES = [];          // packs added from files, in the order added: { id, name, theme, made: 'files', src, topDown }
+  const FILES = [];          // packs added from files, in the order added: { id, name, theme, made: 'files', src, topDown } (src.ui: the UI picture or null)
   const LOOKS = new Map();   // id -> look
   let WORN = null;           // { you, them } ids while somebody wears something
 
   function packOf(id) { return PACKS.find((p) => p.id === id) || FILES.find((p) => p.id === id) || null; }
-  function list() { return PACKS.concat(FILES).map((p) => ({ id: p.id, name: p.name, made: p.made })); }
+  function hasUi(p) { return p.made === 'code' ? typeof p.ui === 'string' : !!p.src && p.src.ui != null; }
+  function list() { return PACKS.concat(FILES).map((p) => ({ id: p.id, name: p.name, made: p.made, ui: hasUi(p) })); }
   function known(id) { return typeof id === 'string' && !!packOf(id); }
   function resolve(id) { return known(id) ? id : PACKS[0].id; }
 
@@ -181,7 +230,10 @@
     const theme = typeof record.theme === 'string' && TWC.themes && isTheme(TWC.themes[record.theme]) ? record.theme : 'toy';
     const pack = {
       id, name: typeof record.name === 'string' && record.name.trim() ? record.name.trim() : id, theme, made: 'files',
-      src: { sheet: record.sheet, background: pic(record.background) ? record.background : null, icon: pic(record.icon) ? record.icon : null },
+      src: {
+        sheet: record.sheet, background: pic(record.background) ? record.background : null, icon: pic(record.icon) ? record.icon : null,
+        ui: pic(record.ui) ? record.ui : null,
+      },
       topDown: record.topDown === true,
     };
     const i = FILES.findIndex((p) => p.id === id);
@@ -244,6 +296,9 @@
       sheet: null, background: null, icon: null, cells: null, colours: null, topDown: pack.topDown === true,
     };
     Object.defineProperty(look, '_wait', { value: [], writable: true, enumerable: false });
+    // ui: a code pack's UI look is made the first time it is read (undefined until then); a file pack's is set by makeFiles.
+    Object.defineProperty(look, '_ui', { value: pack.made === 'code' ? undefined : null, writable: true, enumerable: false });
+    Object.defineProperty(look, 'ui', { get() { return lookUi(look); }, enumerable: true });
     return look;
   }
 
@@ -320,6 +375,13 @@
     once(null);
   }
   function makeFiles(look, pack) {
+    // the UI picture first and on its own, so a picture already loaded has its UI ready before done() is called, and the look never
+    // waits for it
+    if (pack.src.ui != null) {
+      const rec = { sheet: null, cells: null, colours: null, th: null, ready: false, failed: null };
+      look._ui = rec;
+      picture(pack.src.ui, (img) => finishUi(rec, img));
+    }
     const parts = ['sheet', 'background', 'icon'].filter((p) => pack.src[p] != null);
     const got = {};
     let left = parts.length;
@@ -396,15 +458,19 @@
     Object.freeze({ id: 'deck', name: 'Deck' }),
     Object.freeze({ id: 'plain', name: 'Plain' }),
   ]);
-  const UI_BASE = { clean: 'toy', deck: 'toy', plain: 'toy' };          // the theme whose top-level fields are copied
-  const UI_FROM = { clean: 'toy', deck: 'toy', plain: 'toy' };          // the theme whose colour table the colours are laid over
-  const UI_CHAIN = { clean: ['plain', 'clean'], deck: ['plain', 'clean', 'deck'], plain: ['plain'] };   // the tables, in the order they are laid
+  // Neon's UI style (plan .plans/ltw-slots-ui-pack.md, step 2) is made by the same tables but is not in UIS: it is reached only as
+  // Neon's ui and through uiSheet('neon'). Its colours are laid over glow's own table, and it keeps glow's fields and flags.
+  const UI_MORE = Object.freeze([Object.freeze({ id: 'neon', name: 'Neon' })]);
+  const UI_BASE = { clean: 'toy', deck: 'toy', plain: 'toy', neon: 'glow' };          // the theme whose top-level fields are copied
+  const UI_FROM = { clean: 'toy', deck: 'toy', plain: 'toy', neon: 'glow' };          // the theme whose colour table the colours are laid over
+  const UI_CHAIN = { clean: ['plain', 'clean'], deck: ['plain', 'clean', 'deck'], plain: ['plain'], neon: ['neon'] };   // the tables, in the order they are laid
   const UI_FLAGS = {
     clean: { lw: 2.4, r: 10 },
     deck: { lw: 2.4, r: 10 },
     plain: {},
+    neon: {},
   };
-  const UI_SKIN = { clean: true, deck: true };                          // the styles that carry a skin (plain has none)
+  const UI_SKIN = { clean: true, deck: true, neon: true };              // the styles that carry a skin (plain has none)
   const UI_COLOURS = {
     plain: {
       bg: '#b9bec6', bg2: '#c4c9d0', tuft: '#9aa1ab',
@@ -422,16 +488,22 @@
     deck: {
       tray: '#2f3440', trayEdge: '#191c23', trayInk: '#f1f3f6', well: '#252932',
     },
+    // a very dark navy tray with a lit cyan edge and pale words, wells darker than the tray, a near-black plate (picked without a screen)
+    neon: {
+      tray: '#0b1029', trayEdge: '#3fe0ff', trayInk: '#dff4ff', well: '#050817', plate: '#03040c',
+    },
   };
   const UI_MADE = {};        // id -> the theme, made on first use
-  let UI_ID = null;          // the id in force, or null: the UI follows the look you wear
+  let UI_ID = null;          // the id in force ('pack' for "match my pack"), or null: the UI follows the look you wear
 
   function uiList() { return UIS.map((u) => ({ id: u.id, name: u.name })); }
+  function uiName(id) { const u = UIS.find((s) => s.id === id) || UI_MORE.find((s) => s.id === id); return u ? u.name : null; }
   function uiTheme(id) {
     if (UI_MADE[id]) return UI_MADE[id];
+    if (!uiName(id)) return null;
     const all = TWC.themes, base = all && all[UI_BASE[id]], from = all && all[UI_FROM[id]];
     if (!isTheme(base) || !isTheme(from)) return null;
-    const label = UIS.find((u) => u.id === id).name;
+    const label = uiName(id);
     const c = Object.assign({}, from.c);
     for (const t of UI_CHAIN[id]) Object.assign(c, UI_COLOURS[t]);
     const th = Object.assign({}, base, UI_FLAGS[id], { id: 'ui-' + id, name: 'ui-' + id, label, c });
@@ -440,13 +512,210 @@
     return UI_MADE[id];
   }
   function setUi(id) {
-    UI_ID = typeof id === 'string' && UIS.some((u) => u.id === id) ? id : null;
+    UI_ID = id === 'pack' ? 'pack' : typeof id === 'string' && UIS.some((u) => u.id === id) ? id : null;
     return UI_ID;
   }
   function ui() {
     if (!UI_ID) return null;
+    if (UI_ID === 'pack') return packUi();
     const th = uiTheme(UI_ID);
     return th ? { id: UI_ID, name: UIS.find((u) => u.id === UI_ID).name, th } : null;
+  }
+  // "Match my pack": the UI of the look you wear when it is ready, else the base (the first style's sheet, or its plain theme while
+  // that sheet is not ready). The answer is kept and handed out again while it is the same, so a frame makes nothing new.
+  let UI_PACK_LAST = null;
+  function packUi() {
+    const w = WORN ? worn() : null, you = w ? w.you : null, u = you ? you.ui : null;
+    let name, th, from;
+    if (u && u.ready === true && isTheme(u.th)) { name = you.name; th = u.th; from = 'pack'; }
+    else {
+      const first = UIS[0], s = uiSheet(first.id);
+      th = s && s.ready === true && isTheme(s.th) ? s.th : uiTheme(first.id);
+      name = first.name; from = 'base';
+      if (!th) return null;
+    }
+    const L = UI_PACK_LAST;
+    if (L && L.th === th && L.name === name && L.from === from) return L;
+    UI_PACK_LAST = { id: 'pack', name, th, from };
+    return UI_PACK_LAST;
+  }
+
+  /* ------------------------------------------------------------------ the UI sheets and their pieces */
+  // The UI sheet's size, restated from pack-page.js uiLayout() for the shape test and its sentence; every other measure is read from
+  // uiLayout(). The styles a sheet is drawn for in code: the two designed ones and Neon's (plain has no skin, so no sheet).
+  const UI_SIZE = { w: 1280, h: 768 };
+  const UI_SHEET_IDS = ['clean', 'deck', 'neon'];
+  const UI_SHEETS = {};      // id -> the code-made UI look of that style, made on first use and kept
+  const UI_IN = 4;           // sheet pixels (times the sheet's scale) inside a box's edge where a missing piece is sampled
+
+  function newCanvas(w, h) {
+    let cv = null;
+    try { cv = typeof TWC.makeCanvas === 'function' ? TWC.makeCanvas(w, h) : null; } catch (e) { cv = null; }
+    const ctx = cv && typeof cv.getContext === 'function' ? cv.getContext('2d') : null;
+    return ctx ? { cv, ctx } : null;
+  }
+  // uiLayout()'s cells by name, every sheet measure times k (box and inset too), and the sheet's pixels a game unit; null without
+  // the pack page's uiLayout.
+  function uiCellsAt(k) {
+    const P = TWC.packPage;
+    if (!P || typeof P.uiLayout !== 'function') return null;
+    let L = null;
+    try { L = P.uiLayout(); } catch (e) { return null; }
+    if (!L || !Array.isArray(L.cells)) return null;
+    const cells = {};
+    for (const c of L.cells) {
+      cells[c.name] = Object.assign({}, c, {
+        x: c.x * k, y: c.y * k, w: c.w * k, h: c.h * k,
+        box: c.box ? { x: c.box.x * k, y: c.box.y * k, w: c.box.w * k, h: c.box.h * k } : null,
+        inset: c.inset ? { l: c.inset.l * k, t: c.inset.t * k, r: c.inset.r * k, b: c.inset.b * k } : null,
+        label: Array.isArray(c.label) ? c.label.slice() : c.label, colour: c.colour ? Object.assign({}, c.colour) : null,
+      });
+    }
+    return { cells, ppu: pos(L.scale, 4) * k };
+  }
+
+  function uiSheet(id) {
+    if (typeof id !== 'string' || !UI_SHEET_IDS.includes(id)) return null;
+    if (UI_SHEETS[id]) return UI_SHEETS[id];
+    const rec = { id, name: uiName(id), sheet: null, cells: null, th: null, ready: false, failed: null };
+    UI_SHEETS[id] = rec;
+    const P = TWC.packPage;
+    if (!P || typeof P.draw !== 'function' || typeof P.uiLayout !== 'function') { rec.failed = 'The pack page script is not loaded.'; return rec; }
+    const base = uiTheme(id);
+    if (!base) { rec.failed = 'The engine\'s themes are not loaded.'; return rec; }
+    const at = uiCellsAt(1);
+    if (!at) { rec.failed = 'The pack page script is not loaded.'; return rec; }
+    const cv = newCanvas(UI_SIZE.w, UI_SIZE.h);
+    if (!cv) { rec.failed = 'No canvas could be made here.'; return rec; }
+    try { P.draw(cv.ctx, 'ui', { filled: true, theme: base }); } catch (e) {
+      rec.failed = 'The UI sheet could not be drawn: ' + (e && e.message ? e.message : String(e));
+      return rec;
+    }
+    rec.sheet = cv.cv; rec.cells = at.cells;
+    rec.th = Object.assign({}, base, { pieces: makePieces(rec, null, at.ppu) });
+    rec.ready = true;
+    return rec;
+  }
+
+  // A look's ui: a code pack's is made from uiSheet(its style) the first time it is read; a file pack's was set by makeFiles.
+  function lookUi(look) {
+    if (look._ui !== undefined) return look._ui;
+    const pack = packOf(look.id);
+    const s = pack && pack.made === 'code' && typeof pack.ui === 'string' ? uiSheet(pack.ui) : null;
+    look._ui = s ? { sheet: s.sheet, cells: s.cells, colours: null, th: s.th, ready: s.ready, failed: s.failed } : null;
+    return look._ui;
+  }
+
+  // An artist's UI picture has loaded (img) or failed (null): check its shape, read its squares and its missing pieces, once.
+  function finishUi(rec, img) {
+    const no = (why) => { rec.ready = false; rec.failed = why; return rec; };
+    if (!img) return no('The UI sheet could not be loaded.');
+    const s = sizeOf(img);
+    if (s.w * UI_SIZE.h !== s.h * UI_SIZE.w || s.w < UI_SIZE.w) return no('This picture is ' + s.w + ' x ' + s.h + '. A UI sheet is ' + UI_SIZE.w + ' x ' + UI_SIZE.h + '.');
+    const k = s.w / UI_SIZE.w, at = uiCellsAt(k);
+    if (!at) return no('The pack page script is not loaded.');
+    const base = uiTheme('clean');
+    if (!base) return no('The engine\'s themes are not loaded.');
+    const read = readColours(img, at.cells);
+    const over = read ? Object.assign({}, read, typeof read.ink === 'string' ? { text: read.ink } : {}) : {};
+    rec.sheet = img; rec.cells = at.cells; rec.colours = read;
+    rec.th = Object.assign({}, base, { c: Object.assign({}, base.c, over) });
+    rec.th.pieces = makePieces(rec, readPresent(img, at.cells, k), at.ppu);
+    rec.ready = true; rec.failed = null;
+    return rec;
+  }
+  // Which pieces have something drawn: { name: true | false } from five points of each box (alpha above 0 at any of them), through a
+  // 1 x 1 canvas; null (every piece present) when there is no canvas or the browser refuses the read.
+  function readPresent(img, cells, k) {
+    let cv = null;
+    try { cv = typeof TWC.makeCanvas === 'function' ? TWC.makeCanvas(1, 1) : null; } catch (e) { cv = null; }
+    const c = cv && typeof cv.getContext === 'function' ? cv.getContext('2d') : null;
+    if (!c || typeof c.getImageData !== 'function' || typeof c.drawImage !== 'function') return null;
+    const d = Math.max(1, Math.round(UI_IN * k));
+    try {
+      const out = {};
+      for (const name of Object.keys(cells)) {
+        const cell = cells[name];
+        if (cell.kind !== 'piece' || !cell.box) continue;
+        const b = cell.box, mx = b.x + b.w / 2, my = b.y + b.h / 2;
+        const pts = [[mx, my], [mx, b.y + d], [mx, b.y + b.h - 1 - d], [b.x + d, my], [b.x + b.w - 1 - d, my]];
+        let seen = false;
+        for (const [x, y] of pts) {
+          if (typeof c.clearRect === 'function') c.clearRect(0, 0, 1, 1);
+          c.drawImage(img, Math.floor(x), Math.floor(y), 1, 1, 0, 0, 1, 1);
+          if (c.getImageData(0, 0, 1, 1).data[3] > 0) { seen = true; break; }
+        }
+        out[name] = seen;
+      }
+      return out;
+    } catch (e) { return null; }
+  }
+
+  // The pieces of one UI look (rec: its sheet, cells and ready), present: { name: false } for the missing ones (null: none missing),
+  // ppu: the sheet's pixels a game unit.
+  function makePieces(rec, present, ppu) {
+    const pieceOf = (name) => {
+      if (rec.ready !== true || !rec.sheet || !rec.cells || typeof name !== 'string') return null;
+      const c = Object.prototype.hasOwnProperty.call(rec.cells, name) ? rec.cells[name] : null;
+      if (!c || c.kind !== 'piece' || !c.box || !c.inset || (c.mode !== 'nine' && c.mode !== 'three')) return null;
+      if (present && present[name] === false) return null;
+      return c;
+    };
+    const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+    function has(name) { return !!pieceOf(name); }
+    function draw(ctx, name, x, y, w, h, o) {
+      const c = pieceOf(name);
+      if (!c || !ctx || typeof ctx.drawImage !== 'function' || typeof ctx.save !== 'function') return false;
+      if (!fin(x) || !fin(y) || !fin(w) || !fin(h) || !(w > 0) || !(h > 0)) return false;
+      const cuts = c.mode === 'nine' ? nineCuts(c, x, y, w, h, ppu) : threeCuts(c, x, y, w, h);
+      if (!cuts.length) return false;
+      const a = c01(num(obj(o).alpha, 1));
+      ctx.save();
+      try {
+        ctx.globalAlpha *= a;
+        for (const s of cuts) ctx.drawImage(rec.sheet, s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7]);
+      } catch (e) { ctx.restore(); return false; }
+      ctx.restore();
+      return true;
+    }
+    return Object.freeze({ has, draw });
+  }
+  // A cell's bleed: from each cell edge to its box's edge, in sheet pixels.
+  function bleedOf(c) {
+    const b = c.box;
+    return { l: b.x - c.x, t: b.y - c.y, r: c.x + c.w - (b.x + b.w), b: c.y + c.h - (b.y + b.h) };
+  }
+  // Nine slices: corners at (bleed + inset) / ppu game units, all shrunk by one factor when the insets do not fit the target.
+  function nineCuts(c, x, y, w, h, ppu) {
+    const e = bleedOf(c), n = c.inset;
+    const fw = n.l + n.r > 0 ? (w * ppu) / (n.l + n.r) : 1, fh = n.t + n.b > 0 ? (h * ppu) / (n.t + n.b) : 1;
+    const u = Math.min(1, fw, fh) / ppu;               // game units a sheet pixel in the corners
+    const sx = [c.x, c.x + e.l + n.l, c.x + c.w - e.r - n.r, c.x + c.w];
+    const sy = [c.y, c.y + e.t + n.t, c.y + c.h - e.b - n.b, c.y + c.h];
+    const dx = [x - e.l * u, x + n.l * u, x + w - n.r * u, x + w + e.r * u];
+    const dy = [y - e.t * u, y + n.t * u, y + h - n.b * u, y + h + e.b * u];
+    return slices(sx, sy, dx, dy);
+  }
+  // Three slices, the whole cell's height each: everything at the target's height over the box's; the ends squeezed sideways only
+  // when the target is narrower than the two of them.
+  function threeCuts(c, x, y, w, h) {
+    const e = bleedOf(c), n = c.inset;
+    const u = h / c.box.h;                              // game units a sheet pixel
+    const ux = n.l + n.r > 0 ? Math.min(u, w / (n.l + n.r)) : u;
+    const sx = [c.x, c.x + e.l + n.l, c.x + c.w - e.r - n.r, c.x + c.w];
+    const dx = [x - e.l * ux, x + n.l * ux, x + w - n.r * ux, x + w + e.r * ux];
+    return slices(sx, [c.y, c.y + c.h], dx, [y - e.t * u, y + h + e.b * u]);
+  }
+  // Every slice with a size as [sx, sy, sw, sh, dx, dy, dw, dh], row by row.
+  function slices(sx, sy, dx, dy) {
+    const out = [];
+    for (let j = 0; j < sy.length - 1; j++) {
+      for (let i = 0; i < sx.length - 1; i++) {
+        const sw = sx[i + 1] - sx[i], sh = sy[j + 1] - sy[j], dw = dx[i + 1] - dx[i], dh = dy[j + 1] - dy[j];
+        if (sw > 0 && sh > 0 && dw > 0 && dh > 0) out.push([sx[i], sy[j], sw, sh, dx[i], dy[j], dw, dh]);
+      }
+    }
+    return out;
   }
 
   /* ------------------------------------------------------------------ drawing */
@@ -720,14 +989,21 @@
     return true;
   }
 
+  function drawPiece(ctx, th, name, x, y, w, h, o) {
+    return th && th.pieces && typeof th.pieces.draw === 'function' ? th.pieces.draw(ctx, name, x, y, w, h, o) : false;
+  }
+
   const API = {
     PACKS,
     ART: 'sheet',
     get TURN() { return turnTable(); },
     lastError: null,
     list, add, remove, other, prepare, get, wear, worn, clear,
-    UIS, uiList, setUi, ui,
-    draw: { unit: drawUnit, guard: drawGuard, gate: drawGate, tower: drawTower, dart: drawDart, ground: drawGround, ring: drawRing, icon: drawIcon },
+    UIS, uiList, setUi, ui, uiSheet,
+    draw: {
+      unit: drawUnit, guard: drawGuard, gate: drawGate, tower: drawTower, dart: drawDart, ground: drawGround, ring: drawRing, icon: drawIcon,
+      piece: drawPiece,
+    },
   };
   TWC.slotsPacks = API;
 })(globalThis);

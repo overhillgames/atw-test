@@ -290,7 +290,9 @@
        centre of that brute's body, scale the brute's scale (default 1; the field's Giant is 1.55), phase its walk phase (the bob),
      FEEL the feel pass's table (see THE FEEL PASS; the same object as TWC.slotsView.FEEL),
      GATE_STAGES, gateStage(hp, max, broken), gateDamage(ctx, th, x, y, stage, o) (pack sheet v2) the gate stages: see THE GATE
-       STAGES }
+       STAGES,
+     button(ctx, th, x, y, w, h, label, o), bar(ctx, th, x, y, w, h, frac, key, o), pill(ctx, th, x, y, label, o) (the UI pack)
+       TWC.draw's button, bar and pill that ask th.pieces first: see "The pieces" under THE UI }
    TWC.slotsView.status(s) -> { started, over, result: 'win' | 'lose' | 'draw' | null, t: s.m.t }.
 
    Rival styles: TWC.slotsView.styles = [{ id, name, group, how }] in this order (groups Natural, Simple, Hard):
@@ -562,6 +564,27 @@
              panel as before, then in place of the boxed band a full-width cap clipped to the card's outline (fillRect from CARD.y to
              CARD_Y.band + 52, the outcome's colour, with a 2 px ink line at 0.25 along its foot), and the card's outline stroked again
              in ink at th.lw over the cap's corners; the word, pills, texts, picker and button as before
+   The pieces (plan .plans/ltw-slots-ui-pack.md, step 3). A UI theme may also carry th.pieces (slots-packs.js: a UI drawn from a UI
+   sheet), an object { has(name), draw(ctx, name, x, y, w, h, o) } whose draw answers true when it drew the named piece into the
+   rectangle (where the piece's box goes; its shadow bleeds outside) and false when it did not, leaving the context as it was. This
+   file reads th.pieces from the theme handed in only, never an id and never TWC.slotsPacks. Every site asks for its piece before
+   anything else of that shape touches the context, and on a false answer draws exactly what it drew before, so a theme with no
+   pieces, or pieces that always say no, draws the same calls as before. The sites here:
+     tray    drawDockBase: the whole base in DOCK (0, 500, 360, 140), in place of the skin's tray and shadow bands or today's base
+     panel   drawCard: the card's shadow and body in CARD; when it drew, the outcome band is the boxed band (the no-skin shape) and the
+             skin's cap and second outline are not drawn; everything written on the card as before
+     button  Play, Play again and a hosted card's first button (colourKey 'you'), through kit.button (below)
+     pill    the four plain pills (the clock, "Neutral", the result card's "Match m:ss" in both forms), through kit.pill
+   kit.button, kit.bar and kit.pill take TWC.draw.button's, bar's and pill's own arguments. button: a plain 'you' button (no icon,
+   picture, padlock or cost) asks for 'button' in the rectangle its face and lip cover (x, y + press travel, w, h - press travel,
+   grown about its middle with the pulse as the engine grows it), then draws the pulse ring, the label (white, outlined, 'head', the
+   engine's size and place) and the dim on top. bar: a meter with no notches or flash asks for 'bar' in (x, y, w, h), then draws the
+   fill in its key colour on top (the engine's inset rounded rectangle). pill: a pill with no colourKey asks for 'pill' in the
+   engine's pill rectangle (height round(size + 12), its padding, icon radius, minW and align), then draws the icon and the text in
+   ink on top, and returns the width. Any other button, bar or pill, and every false answer, is the engine call with the same
+   arguments. The pill measures its label on a canvas of its own (none in node, where it reads the drawing context's measureText
+   without setting a font), so nothing touches the drawing context before the piece is asked. The side-coloured timer bar, every
+   coloured pill and every other shape stay in code.
 
    SOUND (run 1, step 4). The view plays sound effects through TWC.slotsSfx and the session drives the music through
    TWC.slotsTune, both behind typeof guards: with neither script loaded nothing changes, and no sound call ever feeds back into
@@ -2326,7 +2349,7 @@
     const D = TWC.draw, pulse = 0.5 + 0.5 * Math.sin(v.time * 5);
     if (m.zone === 1) tag2(ctx, th, GUTTER_R + TAG2_DX, LABEL_Y.them, ['Your tower', 'is firing!'], 'gold', pulse);
     else D.pill(ctx, th, GUTTER_R, LABEL_Y.them, 'Their zone', { size: 11, colourKey: 'foe' });
-    D.pill(ctx, th, GUTTER_R, LABEL_Y.mid, 'Neutral', { size: 11 });
+    piecePill(ctx, th, GUTTER_R, LABEL_Y.mid, 'Neutral', { size: 11 });   // a plain pill: th.pieces' 'pill' first
     if (m.zone === 0) tag2(ctx, th, GUTTER_R + TAG2_DX, LABEL_Y.you, ['Your gate', 'under fire!'], 'hpLow', pulse);
     else D.pill(ctx, th, GUTTER_R, LABEL_Y.you, 'Your zone', { size: 11, colourKey: 'you' });
   }
@@ -2966,7 +2989,7 @@
       if (!(lp > 0)) { fn(); return; }
       ctx.save(); ctx.translate(x, y); ctx.scale(grow, grow); ctx.translate(-x, -y); fn(); ctx.restore();
     };
-    pulsed(CLOCK.x + CLOCK.w / 2, CLOCK.y + CLOCK.h / 2, () => D.pill(ctx, th, CLOCK.x + CLOCK.w / 2, CLOCK.y + CLOCK.h / 2, fmtClock(Math.min(num(m.t, 0), capOf(m))), { size: 14, icon: 'clock', minW: CLOCK.w }));
+    pulsed(CLOCK.x + CLOCK.w / 2, CLOCK.y + CLOCK.h / 2, () => piecePill(ctx, th, CLOCK.x + CLOCK.w / 2, CLOCK.y + CLOCK.h / 2, fmtClock(Math.min(num(m.t, 0), capOf(m))), { size: 14, icon: 'clock', minW: CLOCK.w }));
     if (m.late) pulsed(LATE_TAG.x, LATE_TAG.y, () => D.pill(ctx, th, LATE_TAG.x, LATE_TAG.y, 'Damage x2', { size: 12, colourKey: 'hpLow' }));
     if (O.you !== false) D.pill(ctx, th, YOU_TAG.x, YOU_TAG.y, 'You', { size: 12, colourKey: 'you' });
   }
@@ -3069,13 +3092,18 @@
     ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha *= a;
     ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
-    const SK = (th && th.skin) || {};
-    if (SK.sheet) {                                   // the skin: a drop shadow under the card
-      TWC.path.begin(ctx); TWC.path.rrect(ctx, CARD.x + 2, CARD.y + 6, CARD.w, CARD.h, 18);
-      ctx.fillStyle = TWC.rgba(TWC.col(th, 'dark'), 0.28); ctx.fill();
+    const SK = (th && th.skin) || {}, PC = th && th.pieces;
+    // the pieces: 'panel' is the card's shadow and body (asked where the shadow is drawn today, so a no leaves today's calls); when it
+    // drew, the outcome band is the boxed band and the outline is not stroked again
+    const panelPc = !!(PC && PC.draw(ctx, 'panel', CARD.x, CARD.y, CARD.w, CARD.h));
+    if (!panelPc) {
+      if (SK.sheet) {                                 // the skin: a drop shadow under the card
+        TWC.path.begin(ctx); TWC.path.rrect(ctx, CARD.x + 2, CARD.y + 6, CARD.w, CARD.h, 18);
+        ctx.fillStyle = TWC.rgba(TWC.col(th, 'dark'), 0.28); ctx.fill();
+      }
+      TWC.shape.rrect(ctx, th, CARD.x, CARD.y, CARD.w, CARD.h, 18, 'panel', { stroke: 'ink', lw: 1 });
     }
-    TWC.shape.rrect(ctx, th, CARD.x, CARD.y, CARD.w, CARD.h, 18, 'panel', { stroke: 'ink', lw: 1 });
-    if (SK.sheet) {                                   // the skin: a full-width cap (CARD.y to CARD_Y.band + 52) in place of the boxed band
+    if (SK.sheet && !panelPc) {                       // the skin: a full-width cap (CARD.y to CARD_Y.band + 52) in place of the boxed band
       const capB = CARD_Y.band + 52;
       ctx.save();
       TWC.path.begin(ctx); TWC.path.rrect(ctx, CARD.x, CARD.y, CARD.w, CARD.h, 18); ctx.clip();
@@ -3093,8 +3121,8 @@
     if (nm) {
       const pl = named ? fitPill(ctx, th, 'Rival: ' + nm, 12, cx - 6 - (CARD.x + 12)) : 'Rival: ' + nm;
       D.pill(ctx, th, cx - 6, CARD_Y.pills, pl, { size: 12, colourKey: 'foe', align: 'right' });
-      D.pill(ctx, th, cx + 6, CARD_Y.pills, 'Match ' + fmtClock(o.t), { size: 12, icon: 'clock', align: 'left' });
-    } else D.pill(ctx, th, cx, CARD_Y.pills, 'Match ' + fmtClock(o.t), { size: 12, icon: 'clock' });
+      piecePill(ctx, th, cx + 6, CARD_Y.pills, 'Match ' + fmtClock(o.t), { size: 12, icon: 'clock', align: 'left' });
+    } else piecePill(ctx, th, cx, CARD_Y.pills, 'Match ' + fmtClock(o.t), { size: 12, icon: 'clock' });
     TWC.font(ctx, 14, 700, th);
     TWC.wrap(ctx, howText(m), CARD.w - 44).slice(0, 2).forEach((ln, j) => {
       D.text(ctx, th, ln, cx, CARD_Y.how + j * 16, { size: 14, weight: 700, colourKey: 'ink', glow: false, maxW: CARD.w - 30 });
@@ -3117,7 +3145,7 @@
       const pulse = k > 1 ? 0.35 + 0.35 * Math.sin(num(t, 0) * 4) : 0;
       info.host.buttons.forEach((hb, i) => {
         const r = hb.rect;
-        D.button(ctx, th, r.x, r.y, r.w, r.h, hb.label, { colourKey: i === 0 ? 'you' : 'iron', pulse: i === 0 ? pulse : 0, size: 18 });
+        pieceButton(ctx, th, r.x, r.y, r.w, r.h, hb.label, { colourKey: i === 0 ? 'you' : 'iron', pulse: i === 0 ? pulse : 0, size: 18 });
       });
       ctx.restore();
       return;
@@ -3134,7 +3162,7 @@
     }
     drawHow(ctx, th, info && info.rival, CARD_Y.how2);
     const b = CARD.btn, pulse = k > 1 ? 0.35 + 0.35 * Math.sin(num(t, 0) * 4) : 0;
-    D.button(ctx, th, b.x, b.y, b.w, b.h, 'Play again', { colourKey: 'you', pulse, size: 18 });
+    pieceButton(ctx, th, b.x, b.y, b.w, b.h, 'Play again', { colourKey: 'you', pulse, size: 18 });
     ctx.restore();
   }
 
@@ -3680,7 +3708,7 @@
       drawChips(ctx, th, PICK.start, s.rival);
       drawLegend(ctx, th, PICK.start, START_Y.legend);
       drawHow(ctx, th, s.rival, START_Y.how);
-      D.button(ctx, th, PLAY_BTN.x, PLAY_BTN.y, PLAY_BTN.w, PLAY_BTN.h, 'Play', { colourKey: 'you', pulse: 0.25 + 0.45 * pulse, size: 22 });
+      pieceButton(ctx, th, PLAY_BTN.x, PLAY_BTN.y, PLAY_BTN.w, PLAY_BTN.h, 'Play', { colourKey: 'you', pulse: 0.25 + 0.45 * pulse, size: 22 });
       if (cfg.startSub) D.text(ctx, th, String(cfg.startSub), CX, START_Y.sub, { size: 12, weight: 800, colourKey: 'ink', alpha: 0.8, maxW: START.w - 36, glow: false });
       ctx.restore();
     }
@@ -3696,7 +3724,8 @@
   }
 
   function drawDockBase(ctx, th) {
-    const SK = (th && th.skin) || {};
+    const SK = (th && th.skin) || {}, PC = th && th.pieces;
+    if (PC && PC.draw(ctx, 'tray', DOCK.x, DOCK.y, DOCK.w, DOCK.h)) return;   // the pieces: 'tray' is the whole base, shadow and edge
     ctx.save();
     if (SK.tray) {                                    // the skin: a flat tray edge to edge with a soft shadow onto the field
       const dk = TWC.col(th, 'dark');
@@ -3869,6 +3898,120 @@
     },
     events(s) { return s && s.m ? [fmtClock(s.m.t), String(s.m.events.length)] : []; },
   };
+
+  /* ------------------------------------------------------------------ the pieces: a button, a bar and a pill that try th.pieces first */
+  // Each takes TWC.draw's own arguments. With th.pieces it asks for its piece before touching the context; when the piece drew it
+  // lays the parts that stay in code on top, and when the answer is no (or there are no pieces) it makes exactly the engine call it
+  // stands for, with the same arguments, so a theme without pieces draws as before. The geometry is the engine's (engine.js,
+  // draw.button, draw.bar and draw.pill).
+  function k01(v) { return v === true ? 1 : c01(v); }
+  // pieceButton: only a plain 'you' button (no icon, picture, padlock or cost) asks for 'button'. The piece is the body: the face over
+  // its lip and the shadow, in the rectangle the engine's face and lip cover (x, y + press travel, w, h - press travel), grown about
+  // the button's middle as the engine grows it with the pulse. On top, in code: the pulse ring, the label (white, outlined, 'head', at
+  // the engine's size and place) and the dim.
+  function pieceButton(ctx, th, x, y, w, h, label, o) {
+    const PC = th && th.c ? th.pieces : null, oo = o || {};
+    const plain = (oo.colourKey || 'you') === 'you' && !oo.icon && !oo.art && !oo.locked && (oo.cost == null || oo.cost === '');
+    if (PC && plain) {
+      const bx = num(x, 0), by = num(y, 0), bw = Math.max(12, num(w, 100)), bh = Math.max(12, num(h, 44));
+      const pulse = c01(oo.pulse), pr = k01(oo.pressed), dimK = k01(oo.dim), g = 1 + 0.05 * pulse;
+      const lip = th.flat ? 0 : 5, pp = lip * pr, cx = bx + bw / 2, cy = by + bh / 2;
+      if (PC.draw(ctx, 'button', cx - g * bw / 2, cy + g * (pp - bh / 2), g * bw, g * (bh - pp))) {
+        const R = Math.min(num(th.r, 10) + 2, bh / 2.5), P = TWC.path;
+        ctx.save();
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        ctx.translate(cx, cy); ctx.scale(g, g);
+        if (pulse > 0) {
+          const rk = TWC.col(th, th.flat ? 'you' : 'gold');
+          ctx.save();
+          P.begin(ctx); P.rrect(ctx, -bw / 2 - 5, -bh / 2 - 5, bw + 10, bh + 10, R + 5);
+          ctx.strokeStyle = TWC.rgba(rk, pulse); ctx.lineWidth = 4;
+          ctx.shadowColor = rk; ctx.shadowBlur = 12 * pulse * (th.flat ? 1 : num(th.aura, 1));
+          ctx.stroke();
+          ctx.restore();
+        }
+        const str = label == null ? '' : String(label), fs = clamp(num(oo.size, Math.min(16, bh * 0.4)), 6, 40);
+        if (str) TWC.draw.text(ctx, th, str, 0, -lip / 2 + pp + 0.5, { size: fs, weight: 900, colourKey: 'white', outline: true, maxW: bw - 10, role: 'head' });
+        if (dimK > 0) {
+          P.begin(ctx); P.rrect(ctx, -bw / 2, -bh / 2 + pp, bw, bh - lip, R);
+          ctx.fillStyle = TWC.rgba(th.c.dark, 0.5 * dimK); ctx.fill();
+        }
+        ctx.restore();
+        return;
+      }
+    }
+    TWC.draw.button(ctx, th, x, y, w, h, label, o);
+  }
+  // pieceBar: a meter with no notches and no flash asks for 'bar', the track and its outline in (x, y, w, h). On top, in code: the
+  // fill in its key colour, the engine's inset rounded rectangle (and its highlight where the theme has one).
+  function pieceBar(ctx, th, x, y, w, h, frac, key, o) {
+    const PC = th && th.c ? th.pieces : null;
+    if (PC && !(o && (Array.isArray(o.notches) || c01(o.flash) > 0))) {
+      const bx = num(x, 0), by = num(y, 0), bw = Math.max(0, num(w, 0)), bh = Math.max(2, num(h, 8));
+      if (PC.draw(ctx, 'bar', bx, by, bw, bh)) {
+        const f = c01(frac), R = bh / 2, ins = Math.min(2, bh * 0.2), P = TWC.path;
+        if (f > 0 && bw > 2 * ins) {
+          const c = TWC.col(th, key || 'hp'), fw = (bw - 2 * ins) * f;
+          ctx.save();
+          ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+          if (th.flat && th.glow) { ctx.shadowColor = c; ctx.shadowBlur = th.glow * 0.7; }
+          P.begin(ctx); P.rrect(ctx, bx + ins, by + ins, fw, bh - 2 * ins, R - ins); ctx.fillStyle = c; ctx.fill();
+          ctx.restore();
+          if (th.hilite && bh >= 8 && fw > 6) {
+            ctx.save();
+            P.begin(ctx); P.rrect(ctx, bx + ins + 2, by + ins + 1, fw - 4, (bh - 2 * ins) * 0.35, (bh - 2 * ins) * 0.17);
+            ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fill();
+            ctx.restore();
+          }
+        }
+        return;
+      }
+    }
+    TWC.draw.bar(ctx, th, x, y, w, h, frac, key, o);
+  }
+  // A 2D context for measuring a pill's label before the drawing context is touched (asking for the piece must come first). Made once;
+  // null where no canvas can be made (node), and then the drawing context's own measureText is read with the font it has.
+  let measurer;
+  function measureCtx() {
+    if (measurer !== undefined) return measurer;
+    measurer = null;
+    try {
+      const G = globalThis;
+      const cv = typeof G.OffscreenCanvas === 'function' ? new G.OffscreenCanvas(4, 4) : null;
+      const mc = cv && typeof cv.getContext === 'function' ? cv.getContext('2d') : null;
+      if (mc && typeof mc.measureText === 'function') measurer = mc;
+    } catch (e) { measurer = null; }
+    return measurer;
+  }
+  // piecePill: only a plain pill (no colourKey) asks for 'pill'. The piece is the body in the engine's pill rectangle (height
+  // round(size + 12), the engine's padding, icon radius, minW and align). On top, in code: the icon and the text in ink (or
+  // textKey). Returns the pill's width, as draw.pill does.
+  function piecePill(ctx, th, x, y, label, o) {
+    const PC = th && th.c ? th.pieces : null, oo = o || {};
+    if (PC && !oo.colourKey) {
+      const str = label == null ? '' : String(label), size = clamp(num(oo.size, 14), 6, 64);
+      const mc = measureCtx();
+      if (mc) TWC.font(mc, size, 800, th);
+      const tw = str ? (mc || ctx).measureText(str).width : 0;
+      const hgt = Math.round(size + 12), pad = hgt * 0.42, ir = size * 0.6;
+      const hasIcon = typeof oo.icon === 'string' && oo.icon.length > 0;
+      const pw = Math.max(num(oo.minW, 0), tw + pad * 2 + (hasIcon ? ir * 2 + (str ? 5 : 0) : 0));
+      const px = num(x, 0), py = num(y, 0);
+      const cx = oo.align === 'left' ? px + pw / 2 : oo.align === 'right' ? px - pw / 2 : px;
+      const a = c01(num(oo.alpha, 1));
+      if (PC.draw(ctx, 'pill', cx - pw / 2, py - hgt / 2, pw, hgt, typeof oo.alpha === 'number' ? { alpha: a } : undefined)) {
+        ctx.save();
+        ctx.globalAlpha *= a;
+        ctx.lineJoin = 'round';
+        let tx = cx - (pw - pad * 2) / 2;
+        if (hasIcon) { TWC.draw.icon(ctx, th, oo.icon, tx + ir, py, ir, oo.iconKey); tx += ir * 2 + 5; }
+        if (str) TWC.draw.text(ctx, th, str, tx + tw / 2, py + 0.5, { size, weight: 800, colourKey: oo.textKey || 'ink', outline: false });
+        ctx.restore();
+        return pw;
+      }
+    }
+    return TWC.draw.pill(ctx, th, x, y, label, o);
+  }
 
   /* ------------------------------------------------------------------ kit: card pictures and rarity, shared with the dock */
   // rarity(cardId, match?) -> 'common' | 'uncommon' | 'rare', from the match's rules (else the rules file's)
@@ -4118,7 +4261,7 @@
   // kit.FEEL and TWC.slotsView.FEEL are the one FEEL table (not a copy): a switch flipped through either is the view's switch.
   // GATE_STAGES, gateStage and gateDamage (pack sheet v2): the field's gate stages, the same drawing the pack page puts on its sheet.
   const kit = { inRect, centre, fmtClock, fmtN, clamp, c01, pressK, shakeX, rarity, rarityKey, rim, cardIcon, flame, padlock, cardName, CARD_NAMES: Object.assign({}, CARD_NAMES), SHIELD_KEY, guard, crown, FEEL,
-    GATE_STAGES, gateStage, gateDamage };
+    GATE_STAGES, gateStage, gateDamage, button: pieceButton, bar: pieceBar, pill: piecePill };
   const styles = STYLES.map((st) => Object.assign({}, st));
 
   TWC.slotsView = { create, update, draw, layout, hitTest, session, preview, status, send, nope, kit, styles, picker, FEEL };

@@ -119,8 +119,10 @@
    TWC_CAPTURE = true) sets TWC.capture = true before anything mounts and adds the class "capture" to <html>; ?rival=<id> (one
    of the nine style ids; anything else is ignored) is set as TWC.rival before every mount and is the Rival of every solo match
    started without opts.rival (overriding the difficulty); ?ui=<id> (an id of TWC.slotsPacks.uiList(): clean, deck, plain) puts
-   that UI in force, ?ui=look puts none (the UI follows the look you wear, as run 2), anything else or no ?ui= reads as the first
-   of uiList() (THE LOOKS). <html data-screen="<id>"> follows the screen shown and
+   that UI in force, ?ui=look puts none (the UI follows the look you wear, as run 2), ?ui=pack puts 'pack' (the UI of the pack you
+   wear, else the base UI), anything else (an unknown or empty value) reads as the first of uiList(); with no ?ui= at all the UI
+   follows the stored switch "Match my pack" (TWC.slotsLook.match(): on gives 'pack', off the first of uiList(); THE LOOKS). An
+   explicit ?ui= always wins over the switch. <html data-screen="<id>"> follows the screen shown and
    <html data-paused="1"> is set while the card is up.
 
    ============================================================================================================
@@ -228,8 +230,15 @@
      match and keep the look. The view and the session follow the worn looks by themselves (mounts keep passing look: 'toy'): the
      ground and the figures are drawn in each side's look. Everything else (the dock, the cards, the HUD, the effects, the result
      card) is drawn in the UI in force (plan .plans/ltw-slots-neutral-ui.md, step 4), one style for the whole screen that no pack
-     changes: at boot boot() puts a UI in force from ?ui= (see Query), else the first of TWC.slotsPacks.uiList(). It is memory
-     only: never written to the store, never handed to slots-net.js (the room and claim writes carry only the look). With ui()
+     changes (plan .plans/ltw-slots-ui-pack.md, step 5: unless the player turns on "Match my pack"): boot() puts a UI in force
+     from ?ui= (see Query), else the first of TWC.slotsPacks.uiList(), and show() decides it again every time a match is about to
+     be shown, before the looks are worn and before stripTheme reads it: an explicit ?ui= wins exactly as at boot ('look' puts
+     none, a known id that one, 'pack' puts 'pack', an unknown value the first UI); with no ?ui=, 'pack' when
+     TWC.slotsLook.match() is true, else the first of uiList(). With 'pack' the UI is the worn pack's own when that pack has a
+     ready UI (ui().from 'pack'), else the base UI (ui().from 'base'); the other player still sees your art pack as before.
+     The raw ?ui= is kept on S.uiQuery. The UI is memory only: never written to the store (the switch's own key uiMatch is
+     slots-look.js's), never handed to slots-net.js (the room and claim writes carry only the look). Missing TWC.slotsLook, a
+     missing match() or a throw read as the switch off (the first UI). With ui()
      null (?ui=look, or no setUi) the dock and cards follow the look you wear, as run 2. The strip and the DOM cards follow too:
      applyTheme sets the --toy-* variables from ui().th while a match is shown and a UI is in force, else from worn().you.th, and
      from the toy theme on every other screen (the menus are still Toybox; nothing worn, a UI is ignored). Without TWC.slotsPacks
@@ -318,6 +327,8 @@
     // the online flow: leaveBtn / leaveEl = the strip's Leave and the leave card; on = the running flow (or null); onInternal
     // = true while the flow itself shows its own screen (so show() does not start a new search)
     leaveBtn: null, leaveEl: null, leaving: false, on: null, onInternal: false,
+    // the raw ?ui= value read at boot (a string), or undefined when the page had none (THE LOOKS)
+    uiQuery: undefined,
   };
 
   /* ------------------------------------------------------------------ small helpers (no DOM) */
@@ -1015,7 +1026,16 @@
     const P = TWC.slotsPacks;
     return P && typeof P === 'object' && isFn(P.setUi) && isFn(P.uiList) && isFn(P.ui) ? P : null;
   }
-  // Puts the UI in force from ?ui= (raw): an id of uiList() sets it, 'look' sets none, anything else (or nothing) the first of uiList().
+  // The switch "Match my pack" (TWC.slotsLook.match()): false when the look file or the function is missing or throws.
+  function matchOn() {
+    const L = TWC.slotsLook;
+    if (!L || !isFn(L.match)) return false;
+    try { return L.match() === true; } catch (e) { log('look match', e); return false; }
+  }
+  // Puts the UI in force from ?ui= (raw, the query's value, undefined when the page has none): an explicit value wins: an id of
+  // uiList() sets it, 'look' sets none, 'pack' sets 'pack', anything else (an unknown or empty value) the first of uiList(). With
+  // no ?ui= at all: 'pack' when the stored switch is on, else the first of uiList(). Called at boot and again every time a match is
+  // about to be shown (show()); memory only.
   function putUi(raw) {
     const P = uiApi();
     if (!P) return;
@@ -1025,8 +1045,9 @@
       let id = ids.length ? ids[0] : null;
       if (typeof raw === 'string') {
         if (raw === 'look') id = null;
+        else if (raw === 'pack') id = 'pack';
         else if (ids.includes(raw)) id = raw;
-      }
+      } else if (matchOn()) id = 'pack';
       P.setUi(id);
     } catch (e) { log('ui set', e); }
   }
@@ -1057,8 +1078,11 @@
     // THE LOOKS: the match wears the stored pick against the other pack before it mounts; every other screen wears nothing. The
     // strip's and the cards' colours follow (the worn look's theme in a match, the toy theme elsewhere).
     const doc = S.doc;
-    if (id === 'match') applyTheme(doc, stripTheme(wearFor(S.run)));
-    else { wearNothing(); applyTheme(doc); }
+    if (id === 'match') {
+      // the UI in force is decided here, every time, before the looks are worn and before stripTheme reads it (THE LOOKS)
+      putUi(S.uiQuery);
+      applyTheme(doc, stripTheme(wearFor(S.run)));
+    } else { wearNothing(); applyTheme(doc); }
     if (id === 'online' && !S.onInternal) onlineFind();
     S.screen = id;
     S.params = isObj(params) ? Object.assign({}, params) : {};
@@ -1173,7 +1197,9 @@
       if (doc.documentElement && doc.documentElement.classList) doc.documentElement.classList.add('capture');
     }
     S.rival = rivalOf(query.rival);
-    putUi(query.ui);
+    // the raw ?ui= value (undefined when the page has none) is kept: show() decides the UI again for every match
+    S.uiQuery = Object.prototype.hasOwnProperty.call(query, 'ui') ? query.ui : undefined;
+    putUi(S.uiQuery);
     if (isFn(TWC.setCurrentLook)) TWC.setCurrentLook(LOOK);
     applyTheme(doc);
     openStore();

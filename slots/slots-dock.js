@@ -112,7 +112,22 @@
                   card's icon on an icon-sized plate (r 6) in 'plate' (no plate for a big play or with no last card)
      well         an empty slot is a solid well: the frame's path filled in 'well', a 1.5 px line in 'trayEdge' at 0.6, no dash
      tray         the energy number is drawn in 'trayInk' in place of 'ink'
-   (tray and sheet also change the dock base and the result card, in slots-view.js.) */
+   (tray and sheet also change the dock base and the result card, in slots-view.js.)
+
+   THE PIECES (plan .plans/ltw-slots-ui-pack.md, step 3). The theme handed to drawDock may also carry th.pieces (slots-packs.js: a UI
+   drawn from a UI sheet), { has(name), draw(ctx, name, x, y, w, h, o) }; draw answers true when it drew the piece into the rectangle
+   (where the piece's box goes; its shadow bleeds outside) and false when it did not, leaving the context as it was. Read from that
+   theme only, never an id. Each site asks before anything else of that shape is drawn, and a false answer draws exactly what was
+   drawn before, so a theme with no pieces, or pieces that always say no, draws the same calls as before:
+     card     drawCardBtn: the shadow, the lip and the face in (x, face top, w, h - lip x press: the top moves down with the press, the
+              bottom stays), asked where the skin's shadow is drawn today, so the gold frame and the halo (both outside the card's
+              box) are drawn after it; everything on the face stays in code: the plate or disc, the picture, the words, the dim, the
+              gold wipe, the rim, the flash, the cost badge and the tag
+     well     drawFrame: the empty slot in the frame's own rectangle (x + 1, y + 1, w - 2, h - 2 - lip)
+     button   the Re-roll button, through kit.button (the view's: the label, the pulse ring and the dim drawn on top)
+     bar      every energy pip (the popping one too, inside its swell) and both shapes of the Rival's energy bar, through kit.bar (the
+              fill drawn on top in its key colour)
+   The padlock tab, the badges, the Rival box and every icon stay in code. */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
@@ -626,11 +641,13 @@
     const face = { x: r.x, y: top, w: r.w, h: fh };
     const rar = K.rarity(card, s.m), sc = num(o.scale, 1);
     const F = part.face || faceOf(s.m.R, card, big);
-    const SK = (th && th.skin) || {};
+    const SK = (th && th.skin) || {}, PC = th && th.pieces;
     ctx.save();
     ctx.globalAlpha *= K.c01(num(o.alpha, 1));
     ctx.translate(cx + num(o.dx, 0), r.y + r.h / 2); ctx.scale(sc, sc); ctx.translate(-cx, -(r.y + r.h / 2));
-    if (SK.cardShadow) {                              // the skin: a soft drop shadow under the card (under the gold frame too)
+    // the pieces: 'card' is the shadow, the lip and the face (see THE PIECES); a no leaves the skin's shadow, the lip and the face
+    const cardPc = !!(PC && PC.draw(ctx, 'card', r.x, top, r.w, r.h - lip * press));
+    if (SK.cardShadow && !cardPc) {                   // the skin: a soft drop shadow under the card (under the gold frame too)
       TWC.path.begin(ctx); TWC.path.rrect(ctx, r.x + 1, r.y + lip + 3, r.w - 2, fh, 11);
       ctx.fillStyle = th.c.shade; ctx.fill();
     }
@@ -643,8 +660,10 @@
       TWC.path.begin(ctx); TWC.path.rrect(ctx, r.x - 5, top - 5, r.w + 10, fh + 10, 15);
       ctx.strokeStyle = TWC.rgba(TWC.col(th, 'gold'), K.c01(o.rareK)); ctx.lineWidth = 6; ctx.stroke();
     }
-    if (lip) TWC.shape.rrect(ctx, th, r.x, r.y + lip, r.w, fh, 11, 'panelDark', { lw: 0.8 });
-    TWC.shape.rrect(ctx, th, face.x, face.y, face.w, face.h, 11, 'panel', { lw: 0.8 });
+    if (!cardPc) {
+      if (lip) TWC.shape.rrect(ctx, th, r.x, r.y + lip, r.w, fh, 11, 'panelDark', { lw: 0.8 });
+      TWC.shape.rrect(ctx, th, face.x, face.y, face.w, face.h, 11, 'panel', { lw: 0.8 });
+    }
     // the picture: on a tinted disc, or (big) bigger and on the purple flame, the field's own; then the name and the words line
     const px = r.x + PIC_DX, py = top + PIC_Y;
     if (big) {
@@ -712,7 +731,8 @@
     ctx.restore();
   }
   function drawFrame(ctx, th, r) {
-    const SK = (th && th.skin) || {};
+    const SK = (th && th.skin) || {}, PC = th && th.pieces;
+    if (PC && PC.draw(ctx, 'well', r.x + 1, r.y + 1, r.w - 2, r.h - 2 - (th.flat ? 0 : LIP))) return;   // the pieces: 'well'
     ctx.save();
     TWC.path.begin(ctx); TWC.path.rrect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2 - (th.flat ? 0 : LIP), 11);
     if (SK.well) {                                    // the skin: a solid inset well, no dash
@@ -802,13 +822,13 @@
     const popI = pipPop(s, energy, cap);
     for (let i = 0; i < cap; i++) {
       if (i === popI.i) continue;
-      DR.bar(ctx, th, EROW.pipX + i * (pw + EROW.gap), EROW.pipY, pw, EROW.pipH, K.c01(energy - i), oc ? 'gold' : 'spark');
+      K.bar(ctx, th, EROW.pipX + i * (pw + EROW.gap), EROW.pipY, pw, EROW.pipH, K.c01(energy - i), oc ? 'gold' : 'spark');
     }
     if (popI.i >= 0) {
       const px = EROW.pipX + popI.i * (pw + EROW.gap), mx = px + pw / 2;
       ctx.save();
       ctx.translate(mx, cy); ctx.scale(popI.k, popI.k); ctx.translate(-mx, -cy);
-      DR.bar(ctx, th, px, EROW.pipY, pw, EROW.pipH, K.c01(energy - popI.i), oc ? 'gold' : 'spark');
+      K.bar(ctx, th, px, EROW.pipY, pw, EROW.pipH, K.c01(energy - popI.i), oc ? 'gold' : 'spark');
       ctx.restore();
     }
   }
@@ -833,7 +853,7 @@
     const held = s.ptr.down && s.ptr.id === 'reroll', pk = K.pressK(s, U.rerollT, 0.3);
     ctx.save();
     ctx.translate(U.nopeBtn === 'reroll' ? K.shakeX(s) : 0, 0);
-    DR.button(ctx, th, b.x, b.y, b.w, b.h, rr.label, { colourKey: 'you', pressed: Math.max(held ? 1 : 0, pk), dim: rr.can ? 0 : 0.55, size: 15 });
+    K.button(ctx, th, b.x, b.y, b.w, b.h, rr.label, { colourKey: 'you', pressed: Math.max(held ? 1 : 0, pk), dim: rr.can ? 0 : 0.55, size: 15 });
     ctx.restore();
   }
 
@@ -866,12 +886,12 @@
     // its energy bar, shorter with a shield pill beside it while it has a Gate shield (public)
     const sh = num(foe.shield, 0), barY = by + bh + 3, frac = K.c01(num(foe.energy, 0) / Math.max(1, num(foe.cap, 10)));
     if (sh > 0) {
-      DR.bar(ctx, th, x + 6, barY, 46, 6, frac, 'spark');
+      K.bar(ctx, th, x + 6, barY, 46, 6, frac, 'spark');
       const p = { x: x + 55, y: barY - 3, w: 37, h: 12 };
       TWC.shape.rrect(ctx, th, p.x, p.y, p.w, p.h, 6, K.SHIELD_KEY, { lw: 0.6 });
       DR.icon(ctx, th, 'shield', p.x + 8, p.y + p.h / 2, 2.6);
       DR.text(ctx, th, '+' + fmt(Math.round(sh)), p.x + 15, p.y + p.h / 2 + 0.5, { size: 10, weight: 900, colourKey: 'white', outline: true, align: 'left', maxW: p.w - 17 });
-    } else DR.bar(ctx, th, x + 6, barY, RB.w - 12, 6, frac, 'spark');
+    } else K.bar(ctx, th, x + 6, barY, RB.w - 12, 6, frac, 'spark');
     // its last card: a chip with the rarity rim that pops when it plays, then stays dimmer (a big play: "Big" and a small flame)
     const chY = y + 33, chH = RB.y + RB.h - 4 - chY, chip = { x: x + 4, y: chY, w: RB.w - 8, h: chH };
     const fromPub = foe.last && POOL.includes(foe.last.what) ? foe.last.what : null;
