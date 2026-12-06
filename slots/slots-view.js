@@ -343,8 +343,11 @@
             tall above his feet and 28 wide; postsRect(side) -> the two rects round each pair ({ 46, 390, 52, 38 } and { 262,
             390, 52, 38 } for yours; theirs at y 102). Nothing of the dock's may draw there. When the line is deep in your
             zone the push tag (left gutter) can pass over your left pair
-     barricade (sheet 7) a side's Barricade wall runs across the lane at the line, x 126 to 234, 9 px on that side's side of the
-            line, with its timer ring in the right gutter at x 258 (radius 9)
+     barricade (sheet 7) a side's Barricade wall runs across the lane, x 126 to 234, back (12) px behind that side's War Tower
+            (from the tower's shown base toward its own gate; it follows the tower), kept 2 px clear of that side's gate rect
+            (centre line y at most 409.5 for yours, at least 113 for theirs), with its timer ring in the right gutter at x 258
+            (radius 9) at the wall's height; dy (9) is only where a blocked charger bounces: 9 px on the wall owner's side of
+            the line
      buffTimers [ { x: 280, y: 442, r: 11, step: 27 } (yours), { x: 280, y: 66, ... } (theirs) ]: the view's buff timer icons
             right of each gate (keep your own drawing out of x 266 to 322 at those heights)
      flyTo [ { x: 180, y: 518 } (your dock), { x: 52, y: 70 } (the Rival readout) ]: where an Overclock badge lands (a mode may
@@ -409,13 +412,16 @@
        on the HP bar's scale, its number in the middle. A gate hit that the layer soaks (gateHit.soaked) flashes that bar and
        pops "-N" in the shield colour; only HP that got through pops on the HP bar. When it reaches 0 the bar cracks and
        shatters ("Shield gone").
-     Barricade: a timber wall across the lane at the line, on the player's side of it (layout.barricade), with a ring in the
-       right gutter that empties over the seconds left (publicView side.buffs.barricade) and the whole seconds in it. The ring's
+     Barricade: a timber wall across the lane behind the player's War Tower (layout.barricade: back px from the tower's base
+       toward its gate, following the tower, kept clear of the gate), sorted by depth with the figures (after its owner's tower
+       on your side, before it on the Rival's, also in the calm battle), with a ring in the right gutter at the wall's height
+       that empties over the seconds left (publicView side.buffs.barricade) and the whole seconds in it. The ring's
        full length is the rules' (barFull): cards.barricade.time when cards.barricade.reset is true (round two: 2 s; Round three
        and Softer wall: 4 s), else time x buffs.capX. The seconds it holds pop when it is played (the buff event's until - t: "2 s",
        "4 s"); a replay restarts it and pops the time again (with reset false a replay would pop "+N s", the time it added). On
        Round three and Softer wall it can only be played while raided (the dock's dimmed card); the field draws it the same. A yank it blocks
-       (yank.blocked) pops "0" where the charger hit, the charger bounces back off the wall and fades, and the wall jolts.
+       (yank.blocked) pops "0" where the charger hit, the charger bounces back at the line (layout.barricade.dy) and fades,
+       and the wall jolts where it stands.
      BIG UNITS (the big versions of Round two, Round three and Softer wall: spawn.big, the unit's big; both sides; the sizes
        are drawing constants, every number popped is the rules'): every big unit, a big Brute (1.35 x a Brute),
        a big Giant (2 x a Brute, 1.3 x a Giant) and a big charger (1.5 x, against 0.95 for a charger), keeps its larger size
@@ -533,9 +539,14 @@
    is the line's y as the line band draws it (layout.knot); FEEL.sweep: once the view has seen the end with a winner (v.endT,
    v.endWin), it moves from the line to -14 (you won: A covers the board) or to bottom + 14 (they won) over FEEL.sweep.dur s with
    an ease out (TWC.ease.outCubic), under the result card (CARD_DELAY); a draw, or FEEL.sweep.on false, leaves it at the line.
-   FEEL.territory: when both sides wear the same pack (LK.same: the two looks' ids are equal, as TWC.slotsPacks.worn().same says),
-   each half is washed after its zones in A's theme, 'you' below and 'foe' above, at FEEL.territory.tint over its clip rect; off,
-   or with different packs, no wash. The session (sdraw) with looks worn draws everything in A's theme (the look you wear, read
+   FEEL.ground (the wall-and-ground plan, .plans/ltw-slots-wall-and-ground.md): with home true (the default) both halves use the
+   home look in place of A and B above, for the ground helper, the fallback field's theme, the zone tints' theme (when no UI
+   style is in force) and the field hook: homeLook, the look of the first pack of TWC.slotsPacks.list() (get, else prepare),
+   read behind typeof guards, else A (no packs script, an empty list, a throw). The split, the clips, the sweep and the seam are
+   unchanged; only the gates, towers and figures differ by pack (Baz's rule). home false gives each half its own side's look.
+   FEEL.territory (on false by default since that plan): when on and both sides wear the same pack (LK.same: the two looks' ids
+   are equal, as TWC.slotsPacks.worn().same says), each half is washed after its zones in A's theme, 'you' below and 'foe'
+   above, at FEEL.territory.tint over its clip rect; off, or with different packs, no wash. The session (sdraw) with looks worn draws everything in A's theme (the look you wear, read
    through TWC.slotsPacks.worn() behind a typeof guard; a session passes no looks option): the view, the dock base, cfg.drawDock,
    the badges, the driver's note, the hints, the result card, the start screen and the effects layer. It sets the engine's look to
    A's theme with TWC.setLook at the start of the frame and again after the view (whose figures adopt each side's theme), and puts
@@ -656,7 +667,8 @@
    THE FIELD HOOK (the same plan, step 4). Only while looks are worn, calm or not: in drawTerritory, after each half's ground, zone
    tints and same-pack wash, inside that half's clip, the view calls TWC.slotsField.half(ctx, look, { clip, top, t }) when
    TWC.slotsField is an object whose on is not false and whose half is a function (the page's scenery, sheet 8's slots-field.js; sheet
-   7 and the game do not load it). look is that half's look (side 1's above the split, side 0's below), clip a copy of the half's
+   7 and the game do not load it). look is that half's look: the home look on both halves with FEEL.ground.home (the default),
+   else side 1's above the split and side 0's below. clip a copy of the half's
    clip rect ({ x -14, y, w 388, h }: the Rival's half from -14 to the split, yours from the split to the field's foot + 14), top
    true for the Rival's half, t the view's time (v.time). A half with no height is not drawn and gets no call. What it returns is
    not read. With no TWC.slotsField, or on false, every draw call is as before.
@@ -882,9 +894,12 @@
   const SHIELD_KEY = 'shield';
   const SHIELD_BAR = [0, 1].map((s) => ({ x: 136, y: GATE[s].y - 21, w: 88, h: 12 }));
   const PLATE_DROP = 0.3, PLATE_LIFE = 0.9, CRACK_LIFE = 0.7;   // the plate's fall and its whole life; the shatter (seconds)
-  // Sheet 7, the Barricade: a timber wall across the lane at the line, on its owner's side of it (BAR_DY px), inside the pin bolts;
-  // its timer ring in the right gutter.
+  // Sheet 7, the Barricade: a timber wall across the lane (x BAR_X), inside the pin bolts, BAR_BACK px behind its owner's War Tower
+  // (from the tower's shown base toward its owner's gate), so it follows the tower; kept BAR_GATE_GAP px clear of its owner's gate
+  // rect (GATE_RECT's field-facing edge; the wall is drawn from y - BAR_TOP to y + BAR_FOOT). BAR_DY is only where a blocked
+  // charger bounces: BAR_DY px on the wall owner's side of the line. Its timer ring in the right gutter at the wall's height.
   const BAR_X = [126, 234], BAR_DY = 9, BAR_RING = { x: 258, r: 9 };
+  const BAR_BACK = 12, BAR_TOP = 7, BAR_FOOT = 6.5, BAR_GATE_GAP = 2;
   // Round three, the guards' strike (guardHit, both sides; see THE GUARDS' STRIKE in the header): every guard out at the line jabs
   // GS_JAB px toward the target and back over GS_JAB_DUR s (a half sine); GS_LAND s after the event the target flashes white for
   // GS_FLASH s and GS_SPARKS spark streaks in the guards' side colour fly off it, GS_SPARK_DY px toward the guards. Drawing only:
@@ -925,9 +940,13 @@
     gate: { on: true, life: 0.75, chips: 8, up: 95, spread: 60, fall: 420, size: 3.4, spin: 9, puff: 0.6, puffR: 17, puffAlpha: 0.8, pop: 0.32, scale: 0.08, shake: 3.5, shakeTime: 0.35 },
     // run 2 (THE LOOKS in the header): the ring under every unit, charger and guard of both sides while looks are worn
     ring: { on: true },
-    // run 2, step 4 (THE LOOKS in the header): the wash on each half of the ground when both sides wear the same pack (its alpha),
-    // and the win sweep of the split from the line to the loser's far edge (its time in seconds)
-    territory: { on: true, tint: 0.1 },
+    // run 2, step 4 (THE LOOKS in the header): the wash on each half of the ground when both sides wear the same pack (its alpha;
+    // off since the wall-and-ground plan: Baz's rule is one ground for every pack), and the win sweep of the split from the line to
+    // the loser's far edge (its time in seconds)
+    territory: { on: false, tint: 0.1 },
+    // the wall-and-ground plan (THE LOOKS in the header): home true draws both halves' ground and scenery in the home look (the
+    // first listed pack, Humans: homeLook); false gives each half its own side's look, as before
+    ground: { home: true },
     sweep: { on: true, dur: 0.9 },
   };
   // run 2: the ring's half width under each figure at scale 1 (about half the engine's ground shadow under it), times the figure's scale
@@ -1496,11 +1515,11 @@
       F.burst(v.fx, CX, GATE_OUT[s] + (s === 0 ? -8 : 6), 'smoke', 5);
       v.gateGlow[s] = t;
     } else if (e.card === 'barricade') {
-      // sheet 7: the wall goes up across the lane at the line on that side's side of it; the seconds it now holds pop there (the
+      // sheet 7: the wall goes up across the lane behind that side's War Tower (barY); the seconds it now holds pop there (the
       // event's until - t: "2 s" on round two). A replay pops the same when it restarts the timer (cards.barricade.reset: "2 s"
       // again), "+N s" when it adds time (a replay with reset false)
       v.bar[s].t0 = t;
-      const wy = yOf(v.lineShown) + (s === 0 ? BAR_DY : -BAR_DY);
+      const wy = barY(v, s);
       const adds = e.was != null && cardRule(m, 'barricade').reset !== true;
       F.text(v.fx, CX, wy + (s === 0 ? 22 : -22), adds ? plus : fmtN(len) + ' s', key, { size: 18, life: 1.4 });
       F.burst(v.fx, CX, wy, 'debris', 8, 'wood');
@@ -1759,8 +1778,9 @@
     TWC.fx.burst(v.fx, CX, GATE_OUT[s] + (s === 0 ? -8 : 6), 'smoke', 4);
     v.gateGlow[s] = v.time;
   }
-  // A yank a Barricade blocked (yank.blocked, side = the charger's): "0" pops where it hit, the charger bounces back off the wall
-  // and fades, the wall jolts. The line does not jerk (it did not move).
+  // A yank a Barricade blocked (yank.blocked, side = the charger's): "0" pops where it hit, the charger bounces back at the line
+  // (BAR_DY px on the wall owner's side of it, not at the wall, which stands behind the tower) and fades, the wall jolts. The
+  // line does not jerk (it did not move).
   function yankBlocked(v, m, e, s, r, x, ky) {
     const F = TWC.fx, o = 1 - s, wy = yOf(v.lineShown) + (o === 0 ? BAR_DY : -BAR_DY), cx = clamp(x, LANE_X0 + 16, LANE_X1 - 16);
     v.bounces.push({ side: s, x: cx, f: r ? r.sf : ky + FEET_OFF[s], t0: v.time, phase: r ? r.phase : 0, big: !!(r && r.big) || !!e.big, id: r ? r.id : num(e.id, 0) });
@@ -1898,7 +1918,8 @@
       return;
     }
     ctx.translate(v.fx.shakeX, v.fx.shakeY);
-    // run 2, step 4 (THE LOOKS in the header): with looks worn, two grounds split at the line (territory, the wash, the sweep)
+    // run 2, step 4 (THE LOOKS in the header): with looks worn, two halves split at the line (territory, the wash, the sweep), both
+    // drawn in the home look with FEEL.ground.home
     if (LK) drawTerritory(ctx, th, v, m, LK, bottom);
     else {
       D.field(ctx, th, { lanes: [{ x: CX, w: LANE_W }], top: -14, bottom: bottom + 14 });
@@ -1934,7 +1955,14 @@
     for (const s of [0, 1]) {
       const b = towerBase(v, s);
       // THE CALM BATTLE: each War Tower sorted past its own crowd at the line, so it is drawn whole over it (calmTowerY)
-      items.push({ y: calm ? calmTowerY(v, s) : b.y + 0.5, draw: () => drawTowerItem(ctx, th, v, s, LK) });
+      const ty = calm ? calmTowerY(v, s) : b.y + 0.5;
+      // a Barricade's wall behind its owner's tower, sorted at its foot with everything else; on side 0 never before its tower
+      // (pushed after it, key at least the tower's), on side 1 never after it (pushed before it, key at most the tower's); the
+      // sort is stable, so an equal key keeps that order, also in the calm battle (ty is calmTowerY there)
+      const wall = barNow(v, m, s);
+      if (wall && s === 1) items.push({ y: Math.min(wall.y + BAR_FOOT, ty), draw: () => drawWall(ctx, th, v, s, wall) });
+      items.push({ y: ty, draw: () => drawTowerItem(ctx, th, v, s, LK) });
+      if (wall && s === 0) items.push({ y: Math.max(wall.y + BAR_FOOT, ty), draw: () => drawWall(ctx, th, v, s, wall) });
     }
     for (const r of v.units.values()) items.push({ y: r.sf, draw: () => drawRec(ctx, th, v, r, m, LK) });
     // sheet 7: the guard posts (plates and outlines) under their guards, the guards, chargers bouncing off a Barricade
@@ -1947,8 +1975,6 @@
     }
     for (const b of v.bounces) items.push({ y: b.f, draw: () => drawBounce(ctx, th, v, b) });
     TWC.sorted(items);
-    // a Barricade's wall over the armies, so a full front row never hides it
-    for (const s of [0, 1]) { const wall = barNow(v, m, s); if (wall) drawWall(ctx, th, v, s, wall); }
 
     for (const gi of [0, 1]) {
       const G = v.gates[gi], fr = G.hp / gateMax(m, gi);
@@ -2076,14 +2102,17 @@
     const to = v.endWin > 0 ? -FIELD_PAD : bottom + FIELD_PAD;
     return k >= 1 ? to : lerp(ky, to, TWC.ease.outCubic(k));
   }
-  // The two grounds: A below the split, B above it, each its ground (TWC.slotsPacks.draw.ground, which draws the engine's field in
-  // the look's theme itself when the look has no picture; with no helper the view draws that field) then its zone tints in its
-  // theme, both in the half's clip; the same-pack wash (FEEL.territory) over each half; the seam at the split.
+  // The two grounds: A's half below the split, B's above it, each its ground (TWC.slotsPacks.draw.ground, which draws the engine's
+  // field in the look's theme itself when the look has no picture; with no helper the view draws that field) then its zone tints
+  // in its theme, both in the half's clip; the same-pack wash (FEEL.territory, off by default) over each half; the seam at the
+  // split. With FEEL.ground.home (the default) both halves' ground, fallback field, zone tints (when no UI style is in force) and
+  // scenery hook use the home look G (homeLook) instead of their side's look: one ground for every pack.
   function drawTerritory(ctx, th, v, m, LK, bottom) {
     const top = -FIELD_PAD, bot = bottom + FIELD_PAD, sy = splitY(v, yOf(v.lineShown), bottom);
     const fn = packDraw(LK, 'ground'), T = FEEL.territory, tint = num(T.tint, 0), wash = T.on && LK.same && tint > 0;
     const thA = uiTh(LK, th);   // THE UI: the wash and the seam in the UI style when one is in force, else A's theme
-    const halves = [{ L: LK.A, y0: sy, y1: bot, key: 'you' }, { L: LK.B, y0: top, y1: sy, key: 'foe' }];
+    const G = FEEL.ground && FEEL.ground.home ? homeLook(LK) : null;
+    const halves = [{ L: G || LK.A, y0: sy, y1: bot, key: 'you' }, { L: G || LK.B, y0: top, y1: sy, key: 'foe' }];
     for (const h of halves) {
       if (!(h.y1 - h.y0 > 0)) continue;
       const clip = { x: -FIELD_PAD, y: h.y0, w: W + 2 * FIELD_PAD, h: h.y1 - h.y0 }, lth = lookTh(h.L, th);
@@ -2115,6 +2144,22 @@
     if (!SP || typeof SP.worn !== 'function') return null;
     const w = SP.worn();
     return w && typeof w === 'object' && w.you && typeof w.you === 'object' && w.them && w.you.th && w.you.th.c ? w.you.th : null;
+  }
+  // The home look (the wall-and-ground plan, Contract B): the look of the first pack of TWC.slotsPacks.list() (get(id), else
+  // prepare(id)), read behind typeof guards; LK.A when that is not available (no packs script, an empty list, no look, a throw).
+  function homeLook(LK) {
+    const A = LK ? LK.A : null;
+    try {
+      const SP = TWC.slotsPacks;
+      if (!SP || typeof SP !== 'object' || typeof SP.list !== 'function') return A;
+      const ls = SP.list(), p = Array.isArray(ls) && ls.length ? ls[0] : null;
+      if (!p || typeof p !== 'object' || typeof p.id !== 'string') return A;
+      let L = typeof SP.get === 'function' ? SP.get(p.id) : null;
+      if (!L && typeof SP.prepare === 'function') L = SP.prepare(p.id);
+      return L && typeof L === 'object' ? L : A;
+    } catch (e) {
+      return A;
+    }
   }
   // A look's theme (the engine draws that side's figures in it when its pictures are not ready), else th.
   function lookTh(L, th) { return L && L.th && L.th.c ? L.th : th; }
@@ -2935,21 +2980,30 @@
     TWC.hilite(ctx, th, -8, 2, 2, 1.6);
     ctx.restore();
   }
-  // A Barricade standing now: { y (the wall's centre line), left (seconds), frac (of its full length by the rules, barFull: 1 to 0),
-  // grow (0 to 1 as it goes up), jolt (a blocked yank) } or null. Read from the public side.buff (publicView buffs.barricade) at the
-  // time drawn now.
+  // The y of side s's wall centre line now: BAR_BACK px from its War Tower's shown base (towerBase) toward its own gate, clamped so
+  // the wall (y - BAR_TOP to y + BAR_FOOT) stays BAR_GATE_GAP px clear of its own gate rect's field-facing edge (GATE_RECT: y 418
+  // for yours, so y <= 409.5; y 104 for theirs, so y >= 113). Near the gate the clamp can bring the wall up to, or past, the tower.
+  function barY(v, s) {
+    const b = towerBase(v, s);
+    if (s === 0) return Math.min(b.y + BAR_BACK, GATE_RECT[0].y - BAR_GATE_GAP - BAR_FOOT);
+    return Math.max(b.y - BAR_BACK, GATE_RECT[1].y + GATE_RECT[1].h + BAR_GATE_GAP + BAR_TOP);
+  }
+  // A Barricade standing now: { y (the wall's centre line, barY: behind its owner's tower), left (seconds), frac (of its full length
+  // by the rules, barFull: 1 to 0), grow (0 to 1 as it goes up), jolt (a blocked yank) } or null. Read from the public side.buff
+  // (publicView buffs.barricade) at the time drawn now.
   function barNow(v, m, s) {
     if (m.over) return null;
     const left = buffLeft(m, s, 'barricade', shownT(v, m));
     if (left <= 1e-6) return null;
     const B = v.bar[s], hit = c01(1 - (v.time - B.hitT) / 0.3);
     return {
-      y: yOf(v.lineShown) + (s === 0 ? BAR_DY : -BAR_DY), left, frac: c01(left / barFull(m, left)),
+      y: barY(v, s), left, frac: c01(left / barFull(m, left)),
       grow: B.t0 > -9 ? TWC.ease.outBack(c01((v.time - B.t0) / 0.3)) : 1, jolt: hit > 0 ? Math.sin(hit * 20) * 2.5 * hit : 0,
     };
   }
   // The wall: a row of sharpened timber stakes across the lane (x 126 to 234) with a cross plank and a strip in its owner's
-  // colour at the foot, centred BAR_DY px on its owner's side of the line.
+  // colour at the foot (y - 7 to y + 6.5: BAR_TOP, BAR_FOOT), BAR_BACK px behind its owner's War Tower (barY). It is one item of
+  // the frame's depth-sorted pass, keyed at its foot, after its owner's tower on side 0 and before it on side 1.
   function drawWall(ctx, th, v, s, w) {
     const P = TWC.path, key = sideKey(s), y = w.y + w.jolt, g = clamp(w.grow, 0, 1.3);
     if (g <= 0.01) return;
@@ -2963,8 +3017,8 @@
     TWC.shape.rrect(ctx, th, BAR_X[0], y - 1, BAR_X[1] - BAR_X[0], 3.5, 1.5, 'woodDark', { lw: 0.6 });
     ctx.restore();
   }
-  // The Barricade's timer: a ring in the right gutter at the wall's height that empties over the seconds left, the whole seconds
-  // in it.
+  // The Barricade's timer: a ring in the right gutter at the wall's height (w.y, so it moves with the wall) that empties over the
+  // seconds left, the whole seconds in it.
   function drawBarRing(ctx, th, v, s, w) {
     const P = TWC.path, x = BAR_RING.x, y = w.y, R = BAR_RING.r, key = sideKey(s);
     ctx.save();
@@ -4441,7 +4495,8 @@
     shieldBar(side) { return copy(SHIELD_BAR[side === 1 ? 1 : 0]); },
     posts: [0, 1].map((s) => POST_X.map((x) => ({ x, y: POST_FEET[s] }))),
     postsRect(side) { return POST_RECTS[side === 1 ? 1 : 0].map(copy); },
-    barricade: { x0: BAR_X[0], x1: BAR_X[1], dy: BAR_DY, ring: { x: BAR_RING.x, r: BAR_RING.r } },
+    // dy: only where a blocked charger bounces (px on the wall owner's side of the line); back: the wall's px behind its tower
+    barricade: { x0: BAR_X[0], x1: BAR_X[1], dy: BAR_DY, back: BAR_BACK, ring: { x: BAR_RING.x, r: BAR_RING.r } },
     buffTimers: [0, 1].map((s) => ({ x: BUFF_ICON[s].x, y: BUFF_ICON[s].y, r: BUFF_R, step: 27 })),
     flyTo: FLY_TO.map((p) => ({ x: p.x, y: p.y })),
     pushTag: { x: TAG_X, yMin: TAG_Y[0], yMax: TAG_Y[1] },
