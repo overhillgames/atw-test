@@ -5,124 +5,62 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
 <title>Tower slots</title>
-<!-- Tower slots inside the game: the full-screen host page (plan .plans/ltw-tower-slots-full-ui.md, step 2). It loads
-     ../build-info.js (the storage prefix), the six scripts copied from concept sheet 7 unchanged (engine, rules, the sound
-     effects slots-sfx.js, the code-made music slots-tune.js, view, dock, then the pack page's drawing pack-page.js and the packs
-     and looks slots-packs.js; written only by tools/sync-slots.mjs), the toy UI kit slots-ui.js, the app core slots-app.js and
-     the screen files (the Look screen slots-look.js last), then calls TWC.slotsApp.boot(document). pack-page.js only defines
-     TWC.packPage here: its boot runs on the sheet's packs.html alone. One slim strip above the canvas holds Back (sub-screens), Menu (a solo or Gauntlet
-     match) and Leave (an online match); one slot holds the canvas, sized by CSS to the largest 9:16 box that fits under the
-     strip inside the safe area and centred both ways. The "Paused" card and the online "Leave the match?" card are small DOM
-     overlays over the canvas. The strip never covers the canvas. A screen file that is missing leaves its screens
-     unregistered (the menu dims their buttons). Online play (plan .plans/ltw-tower-slots-pvp.md, step 5) adds the game's
-     three Firebase compat SDK files (deferred; the only remote addresses on this page), ../multiplayer.js, slots-mirror.js,
-     slots-lockstep.js and slots-net.js before slots-app.js. Otherwise document-relative paths only, no fonts to load. The
-     --toy-* colours below are fallbacks: boot sets them from TWC.themes.toy, and while a match is shown the app sets them from
-     the theme of the look you wear (so the strip and the Paused card follow Neon), then back to the toy theme. -->
+<!-- Tower slots inside the game: the full-screen host page (plan .plans/ltw-tower-slots-full-ui.md, step 2; the page as it is
+     since .plans/ltw-slots-menu-into-game.md, step 5, "The contract", part D). One stage fills the safe area and holds one
+     canvas, sized by CSS to the largest 9:16 box that fits it, centred both ways, on the dark #2b2238 that also fills the page
+     round it. There is no strip and no DOM card: the menu, every screen's Back, the pause button, the paused card, the online
+     leave card and the result card are drawn on the canvas (slots-app.js with the sheet 8 scripts). The only other DOM is the
+     error note a screen that fails leaves in the stage, and the noscript line.
+     Scripts, in this order: ../build-info.js (the storage prefix); the scripts copied unchanged from concept sheet 7 (engine,
+     rules-slots, the sound effects slots-sfx.js, the code-made music slots-tune.js, view, dock, the pack page's drawing
+     pack-page.js, the packs and looks slots-packs.js, the Orcs pack slots-orcs.js, slots-orcs-fighters.js, slots-orcs-riders.js
+     and slots-orcs-works.js, and the roster slots-roster.js, which boot applies once: Neon retired, Orcs installed; plan
+     .plans/ltw-slots-humans-orcs.md, step 5), from concept sheet 9 (learn-core, learn-story, learn-press,
+     learn-cards: the tutorial match and the Cards) and from concept sheet 8 (menu-art, menu-kit, menu-screen, menu-list,
+     menu-trans, slots-field, menu-battle: the menu, the list screen, the transitions, the field's scenery and the wrapper round
+     a match), all written only by tools/sync-slots.mjs; the older toy UI kit slots-ui.js; the game's three Firebase compat SDK
+     files (deferred; the only remote addresses on this page) and ../multiplayer.js; slots-mirror.js, slots-lockstep.js and
+     slots-net.js (online play); the app core slots-app.js; the screen files (slots-screens.js, gauntlet-kit.js copied from
+     concept sheet 2, slots-gauntlet.js, slots-howto.js, slots-learn.js, slots-music.js, slots-look.js); then
+     TWC.slotsApp.boot(document). pack-page.js only defines TWC.packPage here: its boot runs on the sheet's packs.html alone. A
+     screen file that is missing leaves its screens unregistered. Document-relative paths only, no fonts to load. -->
 <style>
   :root {
-    --toy-bg: #8ccf72; --toy-ink: #2b2238; --toy-panel: #fff7e6; --toy-panel-dark: #ead8b2; --toy-shade: rgba(43,30,20,0.2);
-    --toy-you: #2fa3dc; --toy-you-dark: #1f6f99; --toy-iron: #aab5c1; --toy-iron-dark: #5a6571;
-    --toy-foe: #f2685a; --toy-foe-dark: #a9443a;
-    --strip: 52px;
+    --page: #2b2238; --ink: #2b2238; --panel: #fff7e6; --light: #fff7e6;
     --sa-t: env(safe-area-inset-top, 0px); --sa-r: env(safe-area-inset-right, 0px);
     --sa-b: env(safe-area-inset-bottom, 0px); --sa-l: env(safe-area-inset-left, 0px);
     --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
-  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--toy-bg); }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #2b2238; }
   html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   body {
     position: fixed; inset: 0; box-sizing: border-box;
     display: flex; flex-direction: column;
     padding: var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l);
-    font-family: var(--font); color: var(--toy-ink);
+    font-family: var(--font); color: var(--light);
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
   }
 
-  /* the strip: a fixed height, so the canvas never moves when Back or Menu shows or hides */
-  .strip { flex: 0 0 var(--strip); display: flex; justify-content: center; align-items: center; background: var(--toy-panel-dark); border-bottom: 3px solid var(--toy-ink); box-sizing: border-box; }
-  .strip-in {
-    flex: 0 1 auto; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 6px;
-    width: 100%;
-    max-width: calc((100vh - var(--strip) - var(--sa-t) - var(--sa-b)) * 9 / 16);
-    max-width: calc((100dvh - var(--strip) - var(--sa-t) - var(--sa-b)) * 9 / 16);
-  }
-  .strip-btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    min-width: 88px; height: 40px; padding: 0 16px; margin: 0;
-    font: 800 16px/1 var(--font); color: var(--toy-ink);
-    background: var(--toy-panel); border: 2.5px solid var(--toy-ink); border-radius: 11px;
-    box-shadow: 0 3px 0 var(--toy-shade); cursor: pointer;
-  }
-  .strip-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--toy-shade); }
-  .strip-btn[hidden] { display: none; }
-
-  /* the stage: everything under the strip; the canvas is the largest 9:16 box inside it, centred both ways */
-  .stage { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; align-items: center; container-type: size; }
+  /* the stage: the whole safe area; the canvas is the largest 9:16 box inside it, centred both ways, on the page's dark */
+  .stage { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; align-items: center; container-type: size; background: #2b2238; }
   .twc-mount { position: relative; line-height: 0; }
   .twc-mount canvas {
-    display: block; touch-action: none; background: var(--toy-bg);
+    display: block; touch-action: none; background: #2b2238;
     /* fallback where container units are missing */
-    width: min(calc(100vw - var(--sa-l) - var(--sa-r)), calc((100vh - var(--strip) - var(--sa-t) - var(--sa-b)) * 9 / 16));
-    height: min(calc(100vh - var(--strip) - var(--sa-t) - var(--sa-b)), calc((100vw - var(--sa-l) - var(--sa-r)) * 16 / 9));
+    width: min(calc(100vw - var(--sa-l) - var(--sa-r)), calc((100vh - var(--sa-t) - var(--sa-b)) * 9 / 16));
+    height: min(calc(100vh - var(--sa-t) - var(--sa-b)), calc((100vw - var(--sa-l) - var(--sa-r)) * 16 / 9));
     /* the stage's own size */
     width: min(100cqw, 100cqh * 9 / 16);
     height: min(100cqh, 100cqw * 16 / 9);
   }
-  .twc-mount .err { position: absolute; left: 8px; right: 8px; top: 8px; padding: 10px; line-height: 1.3; font-size: 13px; background: var(--toy-panel); border: 2px solid var(--toy-ink); border-radius: 10px; }
+  /* the engine's error box over a canvas, and the app's note in the stage (light on the dark page) */
+  .twc-mount .err { position: absolute; left: 8px; right: 8px; top: 8px; padding: 10px; line-height: 1.3; font-size: 13px; color: var(--ink); background: var(--panel); border: 2px solid var(--ink); border-radius: 10px; }
   .twc-mount .err[hidden] { display: none; }
-  .slots-note { margin: 24px 16px; line-height: 1.4; font-size: 15px; font-weight: 700; text-align: center; }
-
-  /* the Paused card: over the stage (never over the strip), the match dimmed behind it */
-  .pause {
-    position: fixed; left: 0; right: 0; bottom: 0; top: calc(var(--sa-t) + var(--strip)); z-index: 5;
-    display: flex; justify-content: center; align-items: center; background: rgba(27, 22, 38, 0.45);
-  }
-  .pause[hidden] { display: none; }
-  .pause-card {
-    box-sizing: border-box; width: min(280px, calc(100vw - 48px)); padding: 20px 22px 22px;
-    display: flex; flex-direction: column; align-items: stretch; gap: 12px;
-    background: var(--toy-panel); border: 3px solid var(--toy-ink); border-radius: 18px; box-shadow: 0 5px 0 var(--toy-shade);
-  }
-  .pause-title { margin: 0 0 4px; font: 900 28px/1.1 var(--font); text-align: center; color: var(--toy-ink); }
-  .pause-btn {
-    display: block; height: 52px; margin: 0; padding: 0 16px;
-    font: 900 19px/1 var(--font); color: #ffffff; text-shadow: 0 1px 0 var(--toy-ink), 0 -1px 0 var(--toy-ink), 1px 0 0 var(--toy-ink), -1px 0 0 var(--toy-ink);
-    background: var(--toy-you); border: 2.5px solid var(--toy-ink); border-radius: 12px; box-shadow: 0 4px 0 var(--toy-you-dark); cursor: pointer;
-  }
-  .pause-btn.quiet { background: var(--toy-iron); box-shadow: 0 4px 0 var(--toy-iron-dark); }
-  .pause-btn.foe { background: var(--toy-foe); box-shadow: 0 4px 0 var(--toy-foe-dark); }
-  /* the leave card (online): the match keeps running behind it, so it is dimmed less */
-  .pause.see-through { background: rgba(27, 22, 38, 0.25); }
-  .pause-title.leave-title { font-size: 24px; }
-  .pause-line { margin: -4px 0 4px; font: 800 16px/1.3 var(--font); text-align: center; color: var(--toy-ink); }
-  .pause-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--toy-shade); }
+  .slots-note { margin: 24px 16px; line-height: 1.4; font-size: 15px; font-weight: 700; text-align: center; color: var(--light); }
 </style>
 </head>
 <body>
-  <div class="strip">
-    <div class="strip-in">
-      <button type="button" class="strip-btn" data-back hidden>Back</button>
-      <button type="button" class="strip-btn" data-menu hidden>Menu</button>
-      <button type="button" class="strip-btn" data-leave hidden>Leave</button>
-    </div>
-  </div>
   <div class="stage" data-slot="screen"></div>
-  <div class="pause" data-pause hidden>
-    <div class="pause-card" role="dialog" aria-label="Paused">
-      <p class="pause-title">Paused</p>
-      <button type="button" class="pause-btn" data-resume>Resume</button>
-      <button type="button" class="pause-btn quiet" data-quit>Quit match</button>
-    </div>
-  </div>
-  <div class="pause see-through" data-leave-card hidden>
-    <div class="pause-card" role="dialog" aria-label="Leave the match?">
-      <p class="pause-title leave-title">Leave the match?</p>
-      <p class="pause-line">It counts as a loss.</p>
-      <button type="button" class="pause-btn foe" data-leave-go>Leave</button>
-      <button type="button" class="pause-btn quiet" data-leave-keep>Keep playing</button>
-    </div>
-  </div>
   <noscript><p class="slots-note">Tower slots needs JavaScript.</p></noscript>
 <script src="../build-info.js"></script>
 <script src="engine.js"></script>
@@ -133,6 +71,22 @@
 <script src="slots-dock.js"></script>
 <script src="pack-page.js"></script>
 <script src="slots-packs.js"></script>
+<script src="slots-orcs.js"></script>
+<script src="slots-orcs-fighters.js"></script>
+<script src="slots-orcs-riders.js"></script>
+<script src="slots-orcs-works.js"></script>
+<script src="slots-roster.js"></script>
+<script src="learn-core.js"></script>
+<script src="learn-story.js"></script>
+<script src="learn-press.js"></script>
+<script src="learn-cards.js"></script>
+<script src="menu-art.js"></script>
+<script src="menu-kit.js"></script>
+<script src="menu-screen.js"></script>
+<script src="menu-list.js"></script>
+<script src="menu-trans.js"></script>
+<script src="slots-field.js"></script>
+<script src="menu-battle.js"></script>
 <script src="slots-ui.js"></script>
 <!-- Online play: the game's own Firebase compat SDK (the same three files as www/index.html), deferred so that a slow or
      failed download (an offline phone, a capture tool that blocks outside requests) never holds up the solo game: the page
@@ -151,6 +105,7 @@
 <script src="gauntlet-kit.js"></script>
 <script src="slots-gauntlet.js"></script>
 <script src="slots-howto.js"></script>
+<script src="slots-learn.js"></script>
 <script src="slots-music.js"></script>
 <script src="slots-look.js"></script>
 <script>TWC.slotsApp.boot(document);</script>

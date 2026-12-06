@@ -47,7 +47,8 @@
                   the rest of a card sends one play (refused: a shake and the reason "Need 4", "Army full", and on round three a
                   dimmed Barricade "Only when raided"); a Re-roll tap is always sent and the rules decide (refused: "Need 1"); a
                   touch on the field, an empty frame or the gaps sends nothing. One tap is one action and nothing rewards a faster tap.
-     hints        at most three per tab, each at most twice: "Tap a card to play it"; the rule hint (rules whose Barricade works
+     hints        OFF BY DEFAULT since 2026-12-04: hints(s) returns null unless DOCK_HINTS.on is true (TWC.slotsDock.HINTS; the one switch
+                  is that line in this file, no menu or URL parameter sets it). When on: at most three per tab, each at most twice: "Tap a card to play it"; the rule hint (rules whose Barricade works
                   only when raided, round three: "Lock it for the next raid" on the padlock of a dimmed, unlocked Barricade, shown
                   only while one is held; else rules without big versions, Base: "Lock a card to keep it" on a padlock; else rules
                   with them, round two: "Wait and it turns big" on a held card that has a big version and is not big yet); "Get the
@@ -112,7 +113,9 @@
                   card's icon on an icon-sized plate (r 6) in 'plate' (no plate for a big play or with no last card)
      well         an empty slot is a solid well: the frame's path filled in 'well', a 1.5 px line in 'trayEdge' at 0.6, no dash
      tray         the energy number is drawn in 'trayInk' in place of 'ink'
-   (tray and sheet also change the dock base and the result card, in slots-view.js.)
+     calm         (sheet 8's base UI plan, .plans/ltw-slots-sheet-8-base-ui.md, step 4; only the Tower style has it, th.skin.calm ===
+                  true) the Rival readout is not drawn: nothing at all in layout.rivalBox (4, 38, 96, 64). Your dock is unchanged.
+   (tray and sheet also change the dock base and the result card, and calm the top of the field, in slots-view.js.)
 
    THE PIECES (plan .plans/ltw-slots-ui-pack.md, step 3). The theme handed to drawDock may also carry th.pieces (slots-packs.js: a UI
    drawn from a UI sheet), { has(name), draw(ctx, name, x, y, w, h, o) }; draw answers true when it drew the piece into the rectangle
@@ -145,8 +148,9 @@
      raised them to 2 and +20 and measured nothing (round3b's shield too). The round three page was played by hand on 2026-11-26 with
      its first numbers (which tab was not said); nobody has played the new numbers by hand.
        byHand      true where the tab has been played by hand (Base in round one, Round two after round two); not a measurement
-       was         the rules the figures were measured with, where they may differ from the rules in force: { dps, shield } =
-                   R.post.dps and R.cards.gshield.hp at the time. foundOf compares them with the tab's rules at load and, where any
+       was         the rules the figures were measured with, where they may differ from the rules in force: { dps, shield, garrison, capBy } =
+                   R.post.dps, R.cards.gshield.hp, R.cards.garrison.cost and R.capBy ('total' or 'hp', what decides a match that reaches
+                   the time cap) at the time (any key may be left out). foundOf compares them with the tab's rules at load and, where any
                    differs, its first line says the figures are from the older rules and names each change (only the ones that
                    differ, numbers through fmt); with no was, or no difference, the line is as before. Update was (or drop it)
                    when the tab is measured again.
@@ -179,7 +183,13 @@
     // QUICK MARCH (2026-12-01, .plans\ltw-slots-march-6s-rally-face.md): Quick march lasts 6 s on both tabs since that day (the designer's
     // call; cards.march.time, 10 on every other tab). NOT MEASURED: every figure here was read with a 10 s Quick march, and nobody has
     // measured or played the change; each tab's last weak line says so. No figure was changed.
+    // GUARD CARD (2026-12-04, .plans\ltw-slots-guard-3-name-hints-off.md): on these two tabs the card (id garrison) costs 3, Baz's number.
+    // NOT MEASURED: every figure here was read with the card at 2; `was` makes the first "What the bots found" line say so.
+    // TIME UP (2026-12-04): on these two tabs a match that reaches the time cap is decided by gate HP alone (capBy 'hp'); every figure here was
+    // read with gate HP plus Gate shield deciding it. NOT MEASURED; `was` makes the first "What the bots found" line say so.
     round4: {
+      was: { garrison: 2, capBy: 'total' },
+      wasNote: 'The Rally figures below were read with the new Rally; Quick march (6 s), the Guard card (3) and the time-up rule (gate HP alone) were not measured.',
       met: 6, of: 9, vsMix: 44.9, vsBest: 18.0, length: 120.0, raids: 18.47, depth: 0.4, energy: [2.5, 5.6], skips: 4.37,
       found4: 'Rally was the card you could not do without: a Best bot that never took it scored 37.1 against one that did. Rally now counts your guards\' push as well as your units\' and lasts 6 s instead of 8, and never taking it scores 47.5. The cost is more stalling: 89% of matches between two Best bots reach the 2:00 time cap (79% before the change), and the winner ends only 19.2 HP ahead of 75. Keeping Rally locked until 6 push is at the line still beats Best bot 57.4 times in 100, over the lab\'s line of 54. These figures are from 2,000 matches a row. An earlier read of 1,200 matches put the share at the cap at 51% on Round three as it stands, big versions on. Nobody has played the new Rally by hand.',
       weak: [
@@ -189,6 +199,8 @@
       styles: { mix: 44.9, reactor: 47, planner: 56, rareHunter: 99, coinFlip: 54, armyOnly: 90, buffsOnly: 75, firstCard: 52, adaptive: 18.0 },
     },
     round4b: {
+      was: { garrison: 2, capBy: 'total' },
+      wasNote: 'The Rally figures below were read with the new Rally; Quick march (6 s), the Guard card (3) and the time-up rule (gate HP alone) were not measured.',
       met: 6, of: 9, vsMix: 43.8, vsBest: 18.3, length: 86.5, raids: 11.68, depth: 0.9, energy: [2.6, 5.5], skips: 4.26,
       found4: 'Rally was even more the card you could not do without here: a Best bot that never took it scored 14.8. Rally now counts your guards\' push as well as your units\' and lasts 6 s instead of 8, and never taking it scores 25.4, so it is still close to a must-take. With the lighter wall only 17% of matches between two Best bots reach the time cap (11% before the change, Round four 89%) and the winner ends 38.3 HP ahead of 75. Keeping Rally locked until 6 push is at the line scores 53.4, now under the lab\'s line of 54. These figures are from 2,000 matches a row. The wall\'s three numbers (at most three guards, each pushing 1.5, and a Gate shield of 10) are the lab\'s pick. Nobody has played the new Rally by hand.',
       weak: [
@@ -204,7 +216,7 @@
       found4: 'The Barricade is best at 4 s: a Best bot that never takes it scores 50.9 (55.3 at 2 s, 53.4 at 3 s), and at cost 2 a bot that never takes it scores 57. For Mix and the first-timer it cuts raids that reach 16 lanes or more from 10% to 8%. Guards that hit bring the winner\'s margin down to 39.8 HP of 75 (Round two 50.6); with guards that only push it is 46.4, and 10.4% of raids go 16 lanes or more (8% here).',
       weak: [
         'The line bounces on the raid line: half of all raids get no deeper than 0.6 lanes and last 0.6 s, so the guards run out and back a lot. There are 11.16 raids a match (Base 6.88), and 14% of matches between two Best bots reach the time cap.',
-        'Garrison is now essential: a Best bot that never takes it scores 32.9%, and 77% of sides end a match with all four guards. The side that plays more Giants wins about two matches in three (66%). Waiting for a big Brute or a big Giant is a coin flip (50.5% either way).',
+        'The Guard card is now essential: a Best bot that never takes it scores 32.9%, and 77% of sides end a match with all four guards. The side that plays more Giants wins about two matches in three (66%). Waiting for a big Brute or a big Giant is a coin flip (50.5% either way).',
         'Spark, Chargers and Tower upgrade do nothing for the bots: Best bot never plays any of them (it scores better never taking Spark). Two simple scripts beat Best bot about 56 to 57 times in 100: one locks any rare it holds and drops the Barricade, the other keeps Rally locked until 6 or more push is at the line. Best bot uses neither.',
       ],
       styles: { mix: 43.8, reactor: 45, planner: 55, rareHunter: 98, coinFlip: 53, armyOnly: 87, buffsOnly: 77, firstCard: 55, adaptive: 17.5 },
@@ -215,7 +227,7 @@
       found4: 'The Barricade is worth holding here: a Best bot that never takes it scores 47.3, and keeping one locked for the next raid is about free (a bot that never keeps one scores 51.0, one that always does 49.6). This wall gives the smallest winner\'s margin of the four tabs, 37.8 HP of 75 (Round two 50.6), with 10% of raids reaching 16 lanes or more.',
       weak: [
         'The line still bounces on the raid line, a little less than on Round three: a typical raid gets 1.5 lanes in (0.6 there). There are 9.60 raids a match (Base 6.88), and 7% of matches between two Best bots reach the time cap.',
-        'Garrison is essential here too: a Best bot that never takes it scores 29.3%. The side that plays more Giants wins about two matches in three (65%). Waiting for a big Brute or a big Giant is about a coin flip (50.4% and 51.2%).',
+        'The Guard card is essential here too: a Best bot that never takes it scores 29.3%. The side that plays more Giants wins about two matches in three (65%). Waiting for a big Brute or a big Giant is about a coin flip (50.4% and 51.2%).',
         'Spark, Chargers and Tower upgrade do nothing for the bots: Best bot never plays any of them (it scores better never taking Spark), so the big Spark and the big Chargers never show up either.',
       ],
       styles: { mix: 43.2, reactor: 45, planner: 54, rareHunter: 98, coinFlip: 51, armyOnly: 88, buffsOnly: 77, firstCard: 56, adaptive: 16.2 },
@@ -226,7 +238,7 @@
       found4: 'Best bot plays every Brute big and almost every Giant big (0.50 of 0.51 a match), but none of its Sparks. Barricade costs 1 here: at 2, every way the bots used it lost 5 to 10 points; at 1 it is neutral. A larger re-read found that a big Giant with 140 HP is already worth waiting for (a bot that never waits for it scores 45.6%); 160 HP was kept for now.',
       weak: [
         'Four guards are a wall for an ordinary raid: against all four, half of all raids are turned back within 0.5 lanes, and 58% of sides end a match with four. So a raid either bounces or goes very deep behind a big unit: 19% reach 16 lanes or more (5% on Base). Matches are shorter and more lopsided than on Base: 54.1 s against 67.6 s, and the winner ends 50.6 HP ahead (of 75) against 39.7.',
-        'Garrison, Gate shield and Barricade are worth nothing to the bots: never taking any one of them scores 51 to 53% against Best bot. The Giant decides too much: a bot that never takes it scores 34%, and the side that plays more rares wins 65% of matches, about two in three. Best bot never plays Chargers or Tower upgrade, and nobody waits for a big Spark.',
+        'The Guard card, Gate shield and Barricade are worth nothing to the bots: never taking any one of them scores 51 to 53% against Best bot. The Giant decides too much: a bot that never takes it scores 34%, and the side that plays more rares wins 65% of matches, about two in three. Best bot never plays Chargers or Tower upgrade, and nobody waits for a big Spark.',
       ],
       styles: { mix: 44.8, reactor: 45, planner: 53, rareHunter: 95, coinFlip: 57, armyOnly: 84, buffsOnly: 75, firstCard: 54, adaptive: 14.0 },
     },
@@ -262,7 +274,7 @@
   const POOL = ['brute', 'chargers', 'rally', 'march', 'upgrade', 'overclock', 'giant', 'spark', 'garrison', 'gshield', 'barricade'];
   const SHORT = {
     brute: 'Brute', chargers: 'Chargers', rally: 'Rally', march: 'March', upgrade: 'Upgrade', overclock: 'Overclock', giant: 'Giant', spark: 'Spark',
-    garrison: 'Garrison', gshield: 'Shield', barricade: 'Barricade',
+    garrison: 'Guard', gshield: 'Shield', barricade: 'Barricade',
   };
   const TINT = {
     brute: 'bone', giant: 'bone', chargers: 'youLight', rally: 'cardArt', march: 'cardArt', upgrade: 'stone', overclock: 'ice', spark: 'youDark',
@@ -298,6 +310,11 @@
   // become payable (your energy first reaches its cost) lifts hopLift px and comes back once over hopTime seconds, ease-out. Both are small
   // transforms on the existing drawings, with no layout number touched; with both off the dock draws exactly what it drew before.
   const DOCK_FEEL = { pip: true, pipTime: 0.26, pipScale: 0.45, hop: true, hopTime: 0.26, hopLift: 5 };
+  // The in-match hint bubbles (the pointing hand and the short line over a card or a padlock). Off by default since 2026-12-04 (Baz: the
+  // hints "look like it wants me to click those" and confused the owner, who could not tell whether he was meant to buy what they point
+  // at). The only switch is the `on` field below: no menu, no URL parameter sets it. `on: true` gives exactly the earlier behaviour.
+  // Exported as TWC.slotsDock.HINTS and read live, at the moment hints(s) is called.
+  const DOCK_HINTS = { on: false };
   // Advance widths in em of the page font at weight 800 (the larger of Segoe UI Bold and Black, read from the font files), for
   // laying out the words line; any other character counts 0.6 em. Lower case a..z, then upper case A..Z.
   const EM_LOWER = [0.56, 0.64, 0.5, 0.64, 0.56, 0.43, 0.64, 0.62, 0.31, 0.31, 0.59, 0.31, 0.95, 0.63, 0.63, 0.64, 0.64, 0.44, 0.48, 0.42, 0.63, 0.59, 0.85, 0.62, 0.57, 0.51];
@@ -357,7 +374,7 @@
       // just implied"; "The cards" text and the rule line still say it
       case 'rally': return [{ id: 'words', text: 'Push x' + fmt(rallyX(C)) + ' for ' + fmt(C.time) + ' s' }];
       case 'march': return [{ id: 'words', text: 'Army x' + fmt(C.walk) + ' speed' }];
-      case 'upgrade': return [{ id: 'words', text: '+1 tower dart' }];
+      case 'upgrade': return [{ id: 'words', text: '+1 tower shot' }];
       case 'overclock': return [{ id: 'words', text: C.mode === 'time' ? 'x' + fmt(C.mult) + ' energy ' + fmt(C.time) + ' s' : 'Next ' + fmt(C.next) + ' sooner' }];
       case 'garrison': return [{ id: 'words', text: '+1 guard' }];
       case 'gshield': return [{ id: 'words', text: '+' + fmt(C.hp) + ' gate shield' }];
@@ -597,6 +614,7 @@
     return k < 0 ? null : { id: 'rule', text: 'Lock a card to keep it', sub: 'Tap its padlock: a Re-roll leaves it', target: K.centre(LOCK_HIT[k]) };
   }
   function hints(s) {
+    if (DOCK_HINTS.on !== true) return null;     // the switch is read live, at call time
     const dk = dockOf(s), P = pub(s), me = P.sides[0];
     const can = (dk.options || []).filter((o) => o.playable);
     if (num(s.ui.plays, 0) === 0 && can.length) {
@@ -927,7 +945,7 @@
     if (!s.ui || !s.ui.ok) return;
     const dk = dockOf(s);
     drawSlots(ctx, th, s, dk, parts(s));
-    drawRival(ctx, th, s);
+    if (!(th && th.skin && th.skin.calm === true)) drawRival(ctx, th, s);   // the skin's calm: no Rival readout (see THE SKIN)
   }
 
   /* ------------------------------------------------------------------ targets (the check's tap scripts; the capture tool) */
@@ -1013,7 +1031,7 @@
     } else if (Ln.guardMode === 'post') {
       const added = R.pool.filter((c) => SL.NEW_CARDS.includes(c)).map((c) => K.cardName(c));
       const bigs = R.over ? Object.keys(R.over.cards).map((c) => K.cardName(c)) : [];
-      own = 'Your guards stand at your gate: ' + fmt(P.start) + ' to start and one more for each Garrison, up to ' + fmt(P.max) + '. All of them rush to the line the moment it crosses your raid line, pushing ' +
+      own = 'Your guards stand at your gate: ' + fmt(P.start) + ' to start and one more for each Guard card, up to ' + fmt(P.max) + '. All of them rush to the line the moment it crosses your raid line, pushing ' +
         fmt(P.push) + ' each, and walk home ' + sec(P.linger) + ' after it leaves. ' + andList(added) + ' join the deal (' + fmt(R.pool.length) + ' cards in all)' +
         (bigs.length ? ', and a ' + andList(bigs).replace(/ and /, ' or ') + ' you can pay for ' + times(R.over.mult) + ' over plays its big version and spends ' + times(R.over.mult) + ' the cost.'
           : ref && ref.over && ref !== R ? ', and there are no big versions: every card plays at its normal size.' : '.');
@@ -1040,9 +1058,9 @@
         (C.rally.guards ? ' (the guards\' hits are not doubled)' : ''),
       march: 'Quick march' + cost('march') + ' makes your army walk ' + fmt(C.march.walk) + ' times as fast and your gate send a grunt every ' + sec(C.march.every) +
         ' for ' + fmt(C.march.time) + ' s',
-      upgrade: 'Tower upgrade' + cost('upgrade') + ' adds a dart to every volley your tower throws, once a level: ' +
-        C.upgrade.darts.slice(1).map((d, i) => fmt(i + 2) + ' darts').join(', then ') + ' a volley, each extra dart on another enemy if there is one (the first dart hits for ' + fmt(C.upgrade.darts[0]) +
-        ', each extra dart for ' + fmt(num(C.upgrade.extra, 0)) + '), and its fire on their gate x' + fmt(1 + C.upgrade.fire) + ', then x' + fmt(1 + 2 * C.upgrade.fire) + '; ' +
+      upgrade: 'Tower upgrade' + cost('upgrade') + ' adds a shot to every volley your tower fires, once a level: ' +
+        C.upgrade.darts.slice(1).map((d, i) => fmt(i + 2) + ' shots').join(', then ') + ' a volley, each extra shot on another enemy if there is one (the first shot hits for ' + fmt(C.upgrade.darts[0]) +
+        ', each extra shot for ' + fmt(num(C.upgrade.extra, 0)) + '), and its fire on their gate x' + fmt(1 + C.upgrade.fire) + ', then x' + fmt(1 + 2 * C.upgrade.fire) + '; ' +
         fmt(C.upgrade.darts.length - 1) + ' levels',
       overclock: 'Overclock' + cost('overclock') + (C.overclock.mode === 'time'
         ? ' doubles your energy for ' + fmt(C.overclock.time) + ' s'
@@ -1050,8 +1068,8 @@
       giant: 'Giant' + cost('giant') + ' sends a slow Giant that pushes ' + fmt(U.giant.push) + ' with ' + fmt(U.giant.hp) + ' HP',
       spark: 'Spark' + cost('spark') + ' hits up to ' + fmt(C.spark.chain) + ' of the biggest enemies within ' + fmt(C.spark.reach) + ' of the line for ' + fmt(C.spark.dmg) +
         ' each (a grunt has ' + fmt(U.grunt.hp) + ' HP)',
-      garrison: 'Garrison' + cost('garrison') + ' puts one more guard at your gate, up to ' + fmt(R.post.max) + '; each guard pushes ' + fmt(R.post.push) + ' at the line' +
-        (num(R.post.dps, 0) > 0 ? ' and, while out, hits the Rival\'s biggest unit there for ' + fmt(R.post.dps) + ' damage a second' : '') + ', and Garrison is not dealt once every post is filled',
+      garrison: 'Guard' + cost('garrison') + ' puts one more guard at your gate, up to ' + fmt(R.post.max) + '; each guard pushes ' + fmt(R.post.push) + ' at the line' +
+        (num(R.post.dps, 0) > 0 ? ' and, while out, hits the Rival\'s biggest unit there for ' + fmt(R.post.dps) + ' damage a second' : '') + ', and the Guard card is not dealt once every post is filled',
       gshield: 'Gate shield' + cost('gshield') + ' adds ' + fmt(C.gshield.hp) + ' to a shield over your gate that takes fire before its HP; shields stack, and the more your gate is hurt the more often it is dealt (weight ' +
         fmt(C.gshield.byHp.w[0]) + ' while your gate is whole, ' + fmt(C.gshield.byHp.w[1]) + ' from ' + fmt(C.gshield.byHp.low * 100) + '% of it, ' + fmt(C.gshield.byHp.w[2]) + ' under that; a common card weighs ' + fmt(R.rarity.common) + ')',
       barricade: 'Barricade' + cost('barricade') + (B.raid ? ' can be played only while the line is past your raid line; it' : '') + ' holds the line for ' + fmt(B.time) + ' s' +
@@ -1080,7 +1098,8 @@
     return groups.concat(tail).join(' ');
   }
   function winOf(R) {
-    const shield = R.pool.includes('gshield') ? ' (a Gate shield still standing counts)' : '';
+    // the Gate shield at the cap follows R.capBy (2026-12-04): 'hp' means gate HP alone, anything else HP plus shield
+    const shield = R.pool.includes('gshield') ? (R.capBy === 'hp' ? ' (a Gate shield does not count)' : ' (a Gate shield still standing counts)') : '';
     return 'Get the line into their zone so your tower fires on their gate (harder the deeper). Break their ' + fmt(R.gateHp) + ' HP gate, or have more HP at ' +
       clockOf(R.timeCap) + shield + '. Damage doubles from ' + clockOf(R.late.at) + '.';
   }
@@ -1092,6 +1111,14 @@
     const dps = num(R.post && R.post.dps, 0), hp = R.cards && R.cards.gshield ? num(R.cards.gshield.hp, 0) : 0;
     if (typeof W.dps === 'number' && W.dps !== dps) ch.push('guards now hit for ' + fmt(dps) + ' a second each (' + fmt(W.dps) + ' when this was measured)');
     if (typeof W.shield === 'number' && W.shield !== hp) ch.push('Gate shield now adds ' + fmt(hp) + ' (' + fmt(W.shield) + ' when this was measured)');
+    // the Guard card's cost (2026-12-04): round four's two tabs were read with it at 2 and it costs 3 now
+    const gc = R.cards && R.cards.garrison ? num(R.cards.garrison.cost, 0) : 0;
+    if (typeof W.garrison === 'number' && W.garrison !== gc) ch.push('the Guard card now costs ' + fmt(gc) + ' (' + fmt(W.garrison) + ' when this was measured)');
+    // what decides a match that reaches the time cap (2026-12-04): round four's two tabs were read with gate HP plus Gate shield ('total'), gate HP alone now
+    if (typeof W.capBy === 'string' && W.capBy !== R.capBy) {
+      ch.push(R.capBy === 'hp' ? 'a match that reaches the time cap is now won on gate HP alone (' + (W.capBy === 'total' ? 'HP plus Gate shield' : 'a different rule') + ' when this was measured)'
+        : 'a match that reaches the time cap is now won on gate HP plus Gate shield (' + (W.capBy === 'hp' ? 'HP alone' : 'a different rule') + ' when this was measured)');
+    }
     return ch;
   }
   function foundOf(F, LAB, R) {
@@ -1127,7 +1154,7 @@
   for (const id of SYSTEM_IDS) RULES_OF[id] = SL.create({ system: id, seed: 1 }).R;    // each tab's rules merged over RULES (SYSTEMS), read once at load
   // the reference for a raid-only Barricade tab's rule text: the post-guard tab without that rule (Round two), found by its rules
   const REF_ID = SYSTEM_IDS.find((id) => RULES_OF[id].line.guardMode === 'post' && !(RULES_OF[id].cards.barricade && RULES_OF[id].cards.barricade.raid)) || null;
-  TWC.slotsDock = { FEEL: DOCK_FEEL };     // the dock's own feel table (the view's is TWC.slotsView.FEEL); read live, so a switch can be flipped at run time
+  TWC.slotsDock = { FEEL: DOCK_FEEL, HINTS: DOCK_HINTS };     // the dock's own feel table (the view's is TWC.slotsView.FEEL); read live, so a switch can be flipped at run time
   for (const id of SYSTEM_IDS) {
     const R = RULES_OF[id];
     const F = FACTS[id];

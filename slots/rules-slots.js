@@ -481,7 +481,10 @@
 //   lab header's block "ROUND FOUR (2026-11-30): THE BIG VERSIONS OFF", copied unchanged but for its heading line; appended 2026-12-01
 //   after it: the lab header's block "RALLY (2026-12-01): RALLY COUNTS THE GUARDS AND GETS SHORTER", copied the same way; appended
 //   2026-12-01 after that: the lab header's block "QUICK MARCH (2026-12-01): QUICK MARCH LASTS 6 SECONDS ON ROUND FOUR AND LIGHTER
-//   WALL", copied the same way; its "(RUN)" means the lab header's RUN section) =====
+//   WALL", copied the same way; appended 2026-12-04 after that: the lab header's block "GUARD (2026-12-04): THE GARRISON CARD COSTS 3 ON
+//   ROUND FOUR AND LIGHTER WALL, AND THE PAGE AND THE GAME CALL IT "GUARD"", copied the same way; appended 2026-12-04 after that: the lab
+//   header's block "TIME UP (2026-12-04): A MATCH THAT REACHES THE TIME CAP IS DECIDED BY GATE HP ALONE ON ROUND FOUR AND LIGHTER WALL",
+//   copied the same way; its "(RUN)" means the lab header's RUN section) =====
 // ===== THE TARGETS (Claude's picks; a draw is half a win; the Best bot = adaptive, re-fitted per system) =====
 //   T1 raids a match within 15% of Base (Best bot mirrors; tabs 2 to 5).
 //   T2 the share of matches ending before the 2:00 cap within 15% of Base.
@@ -1072,6 +1075,28 @@
 //   For a later run that says "test it", the command that reads 6 against 8 and 10 (and the same with round4b):
 //     node tools/levers.mjs round4 1000 "mirror:adaptive;vs:human|mix;never:march" "{\"six\":{},\"eight\":{\"R\":{\"cards\":{\"march\":{\"time\":8}}}},\"ten\":{\"R\":{\"cards\":{\"march\":{\"time\":10}}}}}"
 //
+//   GUARD (2026-12-04): THE GARRISON CARD COSTS 3 ON ROUND FOUR AND LIGHTER WALL, AND THE PAGE AND THE GAME CALL IT "GUARD" (step 1 of .plans\ltw-slots-guard-3-name-hints-off.md)
+//   NOT MEASURED. WHAT CHANGED: on round4 and round4b the Garrison card (cards.garrison) costs 3, up from 2: one more field, garrison: { cost: 3 },
+//   in the cards override that already carries rally { guards: true, time: 6 } and march { time: 6 }. The base card table is not edited (its
+//   garrison stays at cost 2), so round3 and every older system replay identically. No code line of the rules changed. The page and the game
+//   show the card as "Guard"; the id stays `garrison` everywhere in code, rules, events and this lab.
+//   WHOSE NUMBER: the designer's, after playing Round four: "you fill up your garrisons pretty quick"; "Let's start with 3." A cost of 4 is a
+//   maybe for later, not tried.
+//   EVERY FIGURE PRINTED FOR round4 AND round4b ANYWHERE IN THIS HEADER, AND IN THE RAW out-* FILES (out-core-*, out-picker-*, out-screen-*,
+//   out-hunt-*), WAS READ WITH THE GARRISON CARD AT 2. The bots were not re-fitted (ADAPT_SYS and MIX_SYS were fitted with the card at 2).
+//   Nothing was launched to measure the change: no lab run, no hunt, no browser.
+//
+//   TIME UP (2026-12-04): A MATCH THAT REACHES THE TIME CAP IS DECIDED BY GATE HP ALONE ON ROUND FOUR AND LIGHTER WALL (step 1 of .plans\ltw-slots-timeup-hp-only-gauntlet-swap.md)
+//   NOT MEASURED. WHAT CHANGED: one new rules field, capBy: 'total' in the base RULES (gate HP plus Gate shield decide a match that reaches the
+//   time cap, as before) and capBy: 'hp' on round4 and round4b (gate HP alone). The time-cap winner line in step() reads it; every older system
+//   keeps 'total' and replays identically. The Gate shield still takes gate fire before HP during the match; it only stops counting at the cap.
+//   Equal HP at the cap is a draw (the same 1e-6 test as before).
+//   WHY: Baz won a Gauntlet time-up at "Your gate 3 HP, theirs 4 HP" on his three Gate shields. His words: "the shield shouldn't be placeholder
+//   HP. It should still be based off the HP of the tower that was left, not the HP plus shield."
+//   EVERY FIGURE PRINTED FOR round4 AND round4b ANYWHERE IN THIS HEADER, ON THE PAGE AND IN THE RAW out-* FILES WAS READ WITH THE SHIELD
+//   COUNTING AT THE CAP. The bots were not re-fitted and still value the Gate shield as before (they may over-buy it late). Nothing was
+//   launched to measure the change: no lab run, no hunt, no browser.
+//
 
 (function (g) {
   'use strict';
@@ -1082,6 +1107,7 @@
 // ======================================================================================================================================
 const RULES = {
   dt: 0.1, lane: 100, gateHp: 75, timeCap: 120,                        // gateHp: first draft 30 (sheet 5); round 1 60; round 2 75 (pace after the short pin)
+  capBy: 'total',                                                      // what decides a match that reaches the time cap: 'total' is gate HP plus Gate shield, 'hp' is gate HP alone
   late: { at: 60, mult: 2 },
   zones: [43, 57],
   line: { start: 50, min: 2, max: 98, contact: 1.5, frontage: 6, moveK: 1, moveMax: 6, guardEvery: 4, guardMax: 4, guardPush: 2, atkBeat: 0.6,
@@ -1152,7 +1178,7 @@ const POOL8 = ['brute', 'chargers', 'rally', 'march', 'upgrade', 'overclock', 'g
 const SYSTEMS = [
   { id: 'slots6', deal: 'slots', status: 'reference', name: 'Sheet 6 Three slots', rule: 'sheet 6 as played: Re-roll refills all three for 1 energy per held card; three new cards when all three are played', R: SLOTS6 },
   { id: 'base', deal: 'slots', status: 'candidate', name: 'Base', rule: 'Three slots; Re-roll costs a flat 1; one card can be locked (Re-roll and the deal leave it); new cards when every unlocked slot is empty', R: BASE7 },
-  { id: 'defence', deal: 'slots', status: 'candidate', name: 'Defence', rule: 'Base plus Garrison, Gate shield, Barricade and Trap in the pool; guards stand at the gate and all rush out when the line crosses your raid line',
+  { id: 'defence', deal: 'slots', status: 'candidate', name: 'Defence', rule: 'Base plus Guard, Gate shield, Barricade and Trap in the pool; guards stand at the gate and all rush out when the line crosses your raid line',
     R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade', 'trap'], line: { guardMode: 'post' }, post: { start: 2 } }) },   // start 2: the lab's pick between 1 and 2 (CHANGES)
   { id: 'charge', deal: 'slots', status: 'candidate', name: 'Charge', rule: 'Base plus: each of your guards pushes 2 harder while you hold 5 energy or more',
     R: merge(clone(BASE7), { charge: { at: [5, 5], plus: [2, 2] } }) },   // one threshold: +2 a guard at 5 energy or more (the lab's pick; CHANGES)
@@ -1164,7 +1190,7 @@ const SYSTEMS = [
   // ROUND TWO (2026-11-24, after Baz played the five tabs): one tab with what he kept. Base plus Garrison, Gate shield and Barricade (no
   // Trap); post guards: one at the start, +1 a Garrison, at most four, each pushing 2; Barricade 2 s and a replay restarts it; the big
   // versions, each never worse on push than two normal plays; the Giant fixed (a rare that beats two Brutes). No Charge, no Surge.
-  { id: 'round2', deal: 'slots', status: 'candidate', name: 'Round two', rule: 'Base plus Garrison, Gate shield and Barricade; one guard at the gate, up to four, each pushing 2; a card whose cost you hold twice over plays its big version (Brute, Giant, Chargers, Spark)',
+  { id: 'round2', deal: 'slots', status: 'candidate', name: 'Round two', rule: 'Base plus Guard, Gate shield and Barricade; one guard at the gate, up to four, each pushing 2; a card whose cost you hold twice over plays its big version (Brute, Giant, Chargers, Spark)',
     R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade'], line: { guardMode: 'post' }, post: { start: 1, max: 4, push: 2 },
                              cards: { barricade: { time: 2, reset: true, cost: 1 } }, units: { giant: { push: 7, hp: 100, dps: 3 } },
                              over: { mult: 2, cards: { brute: { unit: { push: 6, hp: 70, dps: 3 } }, giant: { unit: { push: 14, hp: 160, dps: 6 } },
@@ -1188,14 +1214,16 @@ const SYSTEMS = [
   // wall beside it: at most three guards, each pushing 1.5, and Gate shield back to +10 (ROUND FOUR in the header). In SHIP since 2026-11-30.
   // RALLY (2026-12-01): on both, Rally counts the guards' push toward its bonus (still x2, still at most +6) and lasts 6 s (RALLY in the header).
   // QUICK MARCH (2026-12-01): on both, Quick march lasts 6 s too (10 elsewhere); one more field in the same cards override (QUICK MARCH in the header).
-  { id: 'round4', deal: 'slots', status: 'candidate', name: 'Round four', r3: true, rule: 'Round three with no big versions: every card plays at its normal size; Rally also doubles your guards\' push (still at most +6) and lasts 6 s; Quick march lasts 6 s',
+  // GUARD (2026-12-04): on both, the Garrison card (shown to players as "Guard") costs 3 (2 elsewhere); not measured (GUARD in the header).
+  // TIME UP (2026-12-04): on both, a match that reaches the time cap is decided by gate HP alone (capBy 'hp'); the Gate shield no longer counts there; not measured (TIME UP in the header).
+  { id: 'round4', deal: 'slots', status: 'candidate', name: 'Round four', r3: true, rule: 'Round three with no big versions: every card plays at its normal size; Rally also doubles your guards\' push (still at most +6) and lasts 6 s; Quick march lasts 6 s; the Guard card costs 3',
     R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade'], line: { guardMode: 'post' }, post: { start: 1, max: 4, push: 2, dps: 2 },
-                             cards: { barricade: { time: 4, reset: true, cost: 1, raid: true, half: true }, gshield: { hp: 20 }, rally: { guards: true, time: 6 }, march: { time: 6 } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
-                             over: null }) },
+                             cards: { barricade: { time: 4, reset: true, cost: 1, raid: true, half: true }, gshield: { hp: 20 }, rally: { guards: true, time: 6 }, march: { time: 6 }, garrison: { cost: 3 } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
+                             over: null, capBy: 'hp' }) },
   { id: 'round4b', deal: 'slots', status: 'candidate', name: 'Lighter wall', r3: true, rule: 'Round four, but at most three guards, each pushing 1.5, and Gate shield adds 10',
     R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade'], line: { guardMode: 'post' }, post: { start: 1, max: 3, push: 1.5, dps: 2 },
-                             cards: { barricade: { time: 4, reset: true, cost: 1, raid: true, half: true }, gshield: { hp: 10 }, rally: { guards: true, time: 6 }, march: { time: 6 } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
-                             over: null }) }
+                             cards: { barricade: { time: 4, reset: true, cost: 1, raid: true, half: true }, gshield: { hp: 10 }, rally: { guards: true, time: 6 }, march: { time: 6 }, garrison: { cost: 3 } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
+                             over: null, capBy: 'hp' }) }
 ];
 const CARD_IDS = ['brute', 'chargers', 'squad', 'rally', 'march', 'shield', 'upgrade', 'overclock', 'giant', 'spark', 'guards', 'archer', 'garrison', 'gshield', 'barricade', 'trap'];
 const ARMY = ['brute', 'squad', 'giant', 'archer'];
@@ -1874,7 +1902,7 @@ function step(m) {
     m.over = { winner, how: winner === -1 ? 'draw' : 'gate', t: m.t };
   } else if (m.t >= R.timeCap - 1e-9) {
     // sheet 7: at the cap a Gate shield still standing counts with the gate's HP (the gate with more HP + shield wins)
-    const d = (A.hp + A.shield) - (B.hp + B.shield), winner = Math.abs(d) > 1e-6 ? (d > 0 ? 0 : 1) : -1;
+    const d = R.capBy === 'hp' ? A.hp - B.hp : (A.hp + A.shield) - (B.hp + B.shield), winner = Math.abs(d) > 1e-6 ? (d > 0 ? 0 : 1) : -1;
     m.over = { winner, how: winner === -1 ? 'draw' : 'time', t: m.t };
     ev(m, 'timeUp', winner, { hp: [r2(A.hp), r2(B.hp)], how: m.over.how, ...(A.shield > 0 || B.shield > 0 ? { shield: [r2(A.shield), r2(B.shield)] } : {}) });
   }
@@ -2254,7 +2282,7 @@ const BOTS = {
   noLock: { script: true, lockOnly: true, about: 'the Best bot that never locks', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { lockBar: 99, lockSkip: 0 }, act: chooser },
   shieldTurtle: { script: true, only: ['defence', 'round2', 'round3', 'round3b', 'round4', 'round4b'], about: 'every Gate shield at once; re-rolls for one whenever it holds none; else the Best bot', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', act: fishAct('gshield') },
   trapSpam: { script: true, only: ['defence'], about: 'a Trap whenever none is armed (re-rolls for one); else the Best bot', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', act: fishAct('trap') },
-  garrisonRush: { script: true, only: ['defence', 'round2', 'round3', 'round3b', 'round4', 'round4b'], about: 'every Garrison first (re-rolls for them until the gate is full); else the Best bot', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', act: fishAct('garrison') },
+  garrisonRush: { script: true, only: ['defence', 'round2', 'round3', 'round3b', 'round4', 'round4b'], about: 'every Guard card first (re-rolls for them until the gate is full); else the Best bot', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', act: fishAct('garrison') },
   barricadeFish: { script: true, only: ['defence', 'round2', 'round3', 'round3b', 'round4', 'round4b'], about: 'a Barricade whenever held (re-rolls for one); else the Best bot', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', act: fishAct('barricade') },
   banker: { script: true, only: ['charge'], about: 'never drops below 8 energy anywhere on the lane: plays only what leaves 8 or more', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { holdE: 8, holdBar: 99, holdAlways: true, waste: -1 }, act: chooser },
   neverBank: { script: true, only: ['charge'], about: 'the Best bot that never holds energy for its guards', defaults: { ...ADAPT_T, ...ADAPTP }, like: 'adaptive', fixed: { holdE: 0 }, act: chooser },

@@ -101,6 +101,16 @@
      TWC.host.name (optional, a non-empty string; trimmed) is shown wherever the Rival style's name is shown: the HUD beside the
      "Rival" pill (view opts.rivalName), the result card's "Rival: <name>" pill (shortened with "..." to fit) and the caption.
      result.rival stays the style id. Without it, the style's name as before.
+     TWC.host.card (optional; sheet 8's result card plan, .plans/ltw-slots-sheet-8-result-card.md, step 1): the host page draws the
+     result card itself. Only the value false counts (anything else, or no key, is today's session), for any hosted session, driven
+     ones included; it is kept as s.host.card false, a key added only when given. With it: the session draws nothing of the result
+     card (no wash, panel, banner, pills, lines, stats or buttons); the end effects (confetti, dust), the line's sweep and onEnd are
+     as before. Once the match is over every touch is ignored (no tap sound, no onButton, no restart). picker(s) once over gives
+     where 'result' and buttons []. The result (handed to onEnd and kept in s.host.result) gains lines { how, hp }: how is the
+     sentence of how the match ended ("They broke your gate.", "Time up: your gate had more HP."), hp the sentence today's card
+     draws for the two gates ("Your gate 70 HP, theirs 0 HP", with the card's decimals and shield rules; one function draws both).
+     A page times its own card from s.overT (s.t when the match ended) and s.t, as the session's card does (CARD_DELAY 1.4 s, then
+     CARD_IN 0.4 s to scale in). Without card false the result has no lines key and nothing above changes.
 
    The driven mode (opt in, an addition to the hosted mode, for a page whose match runs somewhere else, such as online play;
    plan .plans/ltw-tower-slots-pvp.md, step 1). It counts only when TWC.host is a hosted object (above; never in capture mode)
@@ -137,7 +147,9 @@
      (m.t > 0) has its past events skipped by the session and the view alike.
      The note: when note() gives a non-empty string, it is drawn as one small gold pill centred under the clock (centre y 45,
      at most 160 wide, shortened with "..." to fit), over the field and the dock, under the hint bubble, the refusal ring and
-     the result card; '' or no note function draws nothing.
+     the result card; '' or no note function draws nothing. Under the calm look (THE CALM BATTLE below) the pill is drawn lower,
+     centre y 67 (CALM_NOTE_Y), so its rect clears the Rival gate's lifted HP bar and the clock pill; without calm it is as above.
+     A driven host with card: false is a hosted one with card: false (above): no result card, no touch once over, result.lines.
 
    The state s (one object per mount; Play again rebuilds it in place, so never keep a reference to an old s.m):
      s.m        the match (TWC.slots.create). Read it, TWC.slots.publicView(s.m) or your own TWC.slots.dockOf(s.m, 0). Change
@@ -171,8 +183,9 @@
      s.host     hosted only (the key is absent otherwise): the host as read at create { src (the TWC.host object), rival, seed,
                 mods, buttons [{ id, label, rect }] (empty until the end frame when the host's buttons is a function), buttonsFn
                 (that function, else null), onEnd, onButton, ended, result, error }, plus name (only when TWC.host.name is a
-                non-empty string) and, driven only, driver (the TWC.host.driver object) and note (the driver's note as read this
-                frame, '' for none); seed and mods are null when driven. Read it; never write it
+                non-empty string), card (false, only when TWC.host.card is false) and, driven only, driver (the TWC.host.driver
+                object) and note (the driver's note as read this frame, '' for none); seed and mods are null when driven. Read it;
+                never write it
    Everything else on s belongs to the session (s.pub, s.pick, s.hint, s.nopeI, s.evCur, ...).
 
    Sending an input: TWC.slotsView.send(s, action) -> boolean (also runnable.send). Three actions, passed straight to
@@ -220,7 +233,7 @@
                     on the end frame) calls host.onButton(id, result) once if it is a function; with no
                     onButton, the button 'again' restarts at once on seed + 1 against host.rival, still hosted (its 'up' is
                     swallowed, as Play again's); any other button does nothing. Before the card has settled, and anywhere off
-                    the buttons, nothing happens
+                    the buttons, nothing happens. With TWC.host.card false, once the match is over every touch is ignored
      driven         (TWC.host.driver) as hosted, except that with no onButton the button 'again' does nothing either (the
                     driver owns the match; the session never restarts it). While running every touch goes to cfg.onPointer,
                     whose sends reach the driver
@@ -239,7 +252,8 @@
    targets(s).play = kit.centre(layout.play); targets(s).again = s.m.over ? kit.centre(layout.again) : null.
    Hosted (TWC.host): while running { where: null, chips: [], play: null, again: null, buttons: [] }; once over { where:
    'result', chips: [], play: null, again: null, buttons: [{ id, label, rect }] } (the rects as drawn; they count once the
-   card has settled; with a buttons function, the ones it returned on the end frame, resolved before the card shows). Not
+   card has settled; with a buttons function, the ones it returned on the end frame, resolved before the card shows; with
+   TWC.host.card false, buttons [] once over). Not
    hosted, the shape above is unchanged (no buttons key).
 
    Hints: return one hint object or null from cfg.hints(s), every frame. The session shows one bubble at a time:
@@ -282,7 +296,7 @@
      padlock(ctx, x, y, size, locked, th?) (sheet 7) a padlock centred on x, y about size px tall: locked = closed, gold body
        and shackle down; open = iron body, the shackle lifted and swung aside. For the dock's lock tab,
      cardName(cardId) -> 'Brute', 'Chargers', 'Rally', 'Quick march', 'Tower upgrade', 'Overclock', 'Giant', 'Spark',
-       'Garrison', 'Gate shield', 'Barricade' (any other id: the id itself); CARD_NAMES the same as a table,
+       'Guard' (the id stays garrison), 'Gate shield', 'Barricade' (any other id: the id itself); CARD_NAMES the same as a table,
      SHIELD_KEY 'shield': the palette key the view draws the Gate shield in (bar, plate, chips),
      guard(ctx, th, x, y, o?) (run 1) the field's guard, the same drawing: x, y the centre of his body; o { side 'you' (default) or
        'foe' (or 1), scale (1), alpha (1), phase (0: his bob, as on the field) },
@@ -343,6 +357,9 @@
      pinBolts [113, 247]   x of the pin's two clamp bolts, on the line at the lane's edges (radius 8, or 11 on a long pin)
      start (the start panel) { 12, 42, 336, 452 }   play { 100, 400, 160, 52 } (the Play button)
      card (the result card) { 12, 34, 336, 566 }, again { 90, 534, 180, 50 } = card.btn (Play again)
+                The card's time-up lines follow m.R.capBy (2026-12-04): 'hp' says "your gate had more HP" and the HP line shows HP only;
+                'total' (the older tabs) says "your gate and shield had more" and the HP line adds "+ N shield" for a side that has one.
+                A time-up win whose compared numbers would read equal as whole numbers prints one decimal for both gates (and shields).
      bubble { x: 64, w: 232, slots: [140, 235, 330] }
      knot(view) -> y of the line as drawn now
      tower(view, match, side) -> { x, y, mid, top }: that War Tower as drawn now: base point x, y on the ground, mid = y of its
@@ -355,7 +372,7 @@
      along the lane, then standing in a formation at the line (front row of six, rows of five behind), swinging, hit flashes,
      small HP bars, deaths in a puff; the line: a band across the lane in the pusher's colour, a flag at its left end, the "7 vs
      5" push tag with an arrow for the way it moves; each War Tower rolling behind its army, darts at units (one a volley, plus a
-     smaller extra dart per Tower upgrade level, with a "2 darts" / "3 darts" tag beside an upgraded tower), lobbed shots on the
+     smaller extra dart per Tower upgrade level, with one gold level pip per level beside an upgraded tower), lobbed shots on the
      gate while the line is in the enemy zone; gate HP bars and numbers (of 75), hit flashes, shake, the damage number, flames
      under 30% HP, the break; the HUD (clock, "Rival" pill and the Rival's style name, "Damage x2", "You"); banners RAID!,
      DOUBLE DAMAGE, THEIR GATE FALLS / YOUR GATE FALLS, TIME UP; each side's buff timers right of its gate (one icon per running
@@ -433,8 +450,8 @@
        Quick march "x2 speed" pops at the gate; while it runs that side's walking units trail speed lines and step quicker,
                    and the gate's doors pump open and shut with chevrons pointing out (the stream itself comes from the rules).
                    A replay pops "+N s".
-       Tower upgrade the War Tower pops and grows a size and a stage (Timber, Iron, Crystal) per level; "+1 dart" pops gold
-                   beside it, and a small gold tag beside it reads "2 darts" / "3 darts". On every volley after it each extra
+       Tower upgrade the War Tower pops and grows a size and a stage (Timber, Iron, Crystal) per level; "Tower up!" pops gold
+                   beside it, and one small gold pip per level sits beside it (no words). On every volley after it each extra
                    dart is its own, smaller dart that leaves a moment after the first.
        Overclock   no field effect by rule: a gold clock badge flies from that side's gate to its dock (yours: the bottom
                    dock, flyTo[0]; the Rival's: the readout box, flyTo[1]) and pops there; "x2 energy 10 s" pops at the gate (a
@@ -505,7 +522,7 @@
    the health bar and the tower's pop ring. FEEL.ring: before each unit, charger and guard of both sides, an oval under its feet
    (TWC.slotsPacks.draw.ring, RING_HW x its scale) in A's theme, 'you' for side 0 and 'foe' for side 1, at the figure's alpha;
    none under gates, towers or a charger bouncing off a Barricade; FEEL.ring.on false draws none. Everything else (the ground and
-   zones, rally glow, speed lines, flames, trails, cracks, posts, the "n darts" pill, bounces, every bar, the HUD) is drawn as
+   zones, rally glow, speed lines, flames, trails, cracks, posts, the tower's level pips, bounces, every bar, the HUD) is drawn as
    before in the theme draw is given. Step 4 adds the ground, territory, the sweep and the session's theme (below).
    The ground with looks worn (step 4): the one field and drawZones are replaced by two passes split at a y (the split), both under
    the screen shake: below it A (TWC.slotsPacks.draw.ground with A's look over the 360 x 640 board, clipped to x -14 to 374 and the
@@ -585,6 +602,64 @@
    arguments. The pill measures its label on a canvas of its own (none in node, where it reads the drawing context's measureText
    without setting a font), so nothing touches the drawing context before the piece is asked. The side-coloured timer bar, every
    coloured pill and every other shape stay in code.
+   THE CALM BATTLE (sheet 8's base UI plan, .plans/ltw-slots-sheet-8-base-ui.md, step 4). A third skin flag, calm (th.skin.calm ===
+   true; only the hidden Tower style of slots-packs.js has it), read from the theme a function is handed only, as tray and sheet are.
+   With it the top of the field goes quiet; without it every draw call is as before:
+     drawHud         no "Rival" pill, no Rival name (opts.rival / opts.rivalName), no "You" pill; the clock as before; "Damage x2" as
+                     before while the match runs and not drawn once it is over (m.over; sheet 8's result card plan, step 1)
+     drawZoneLabels  no resting pills ("Their zone", "Neutral", "Your zone"); the two alerts ("Your tower / is firing!", "Your gate /
+                     under fire!") as before
+     drawLineFlag    the post and the flag as before; no "n vs n" push tag, no ring round it, no Rally rows under it
+     drawBuffTimers  the badge and its ring as before; no whole seconds under it
+     drawPost        an empty post (no guard standing at home on it) is drawn at CALM_POST_ALPHA (0.55) of its alpha
+     the gates       the Rival's gate (index 1) gets its front part with barDy CALM_BAR_DY (-35; engine.js draw.gate): its HP bar and
+                     number sit at y 37 to 53 (number centre 45.5) in place of 72 to 88, above the battlements (y 58) and the corner
+                     towers' caps (from y 54, x to 132 and from 228), between the clock pill (to y 31, about 34 at the double damage
+                     pulse's peak) and the shield bar (layout.shieldBar(1), y 57 to 69, which stays), clear of the flags (x 103 to 117
+                     and 243 to 257); so the fighters walking out of that gate are no longer covered by it. Your gate is unchanged
+     flies           (drawFlies, drawCardFly) a fly that starts or ends inside RIVAL_BOX (the Rival's Overclock badge landing on
+                     flyTo[1], the Rival's card tile leaving its last-card chip) starts or ends at CALM_FLY (180, 34), the Rival
+                     gate's top centre (GATE_RECT[1]'s top edge), worked out when drawn (calmFly); nothing else moves
+     the dock        slots-dock.js draws no Rival readout, so nothing at all is drawn in RIVAL_BOX (4, 38, 96, 64)
+     the note        (drawNote; the menu into the game plan, .plans/ltw-slots-menu-into-game.md, step 2) the driven mode's note pill
+                     centred at y CALM_NOTE_Y (67: y 55 to 79, its shadow to 82) in place of NOTE_PILL.y (45), the nearest place under
+                     the lifted bar (y 37 to 53, its outline to 54) whose rect meets neither the bar nor the clock pill; it lies over the
+                     battlements and the Rival's shield bar (y 57 to 69) while it is shown
+   The meeting point (rounds 2 and 3 of piece B: the fight at the line reads as two coloured armies, two towers and one marker).
+   Drawing only: nobody stands anywhere else and nothing happens at another time:
+     drawTerritory   no seam across the field at the split (the halves' grounds still change there)
+     drawZones       the two zone edges are CALM_EDGE.lw (2) px of ink at CALM_EDGE.alpha (0.22), the lane's width only (x 112
+                     to 248), in place of 3 px of solid ink from x 106 to 254; the zone tints and glows as before
+     drawCalmPads    (round 3) before the stripe, the flames and every figure, a pad in each side's colour under its fighters at
+                     the line (unit records at the line, not fading) and its guards out: one ellipse a figure at its feet (half
+                     width RING_HW x its scale + CALM_PAD.grow (4), height CALM_PAD.ry (0.45) of that), all of a side in one path,
+                     first in ink at CALM_PAD.rimA (0.55) CALM_PAD.edge (2) px wider, then in 'foe' or 'you' at CALM_PAD.a (0.8);
+                     the Rival's first. So each army stands on one patch of its colour
+     drawLineBand    one solid stripe in neither side's colour ('panel', round 3) with a 2 px ink outline, CALM_LINE.h (8) px
+                     tall, from CALM_LINE.over (6) px left of the lane to as far right of it (x 106 to 254), round ends; no tinted
+                     band, no dashed edges, no centre stroke; a pin's teeth as before. Still under the armies; the flag keeps the
+                     pusher's colour
+     drawRec         (round 3) a unit's hit flash at CALM_HIT (0.35) of its strength and no HP bar (hp not passed), so a struck
+                     figure keeps its side's colour; a guard's figure as before
+     the towers      in the depth-sorted pass each War Tower's item is sorted at calmTowerY: past the lowest feet of its own
+                     side's fighters at the line and guards out (never past your gate's wall), so it is drawn whole over its own
+                     crowd; it stands where it stood
+     fx              engine.js fx.draw reads the same flag (FX_CALM there): pop texts at 0.8 of their size, at full alpha to 0.85
+                     of their life; debris chips fade out early; spark streaks half as thick (round 3). And (round 3) the view
+                     passes fx.draw's place option, calmPlace: a pop text that starts in the lane (x 112 to 248) within
+                     CALM_POP.near (60) px of the line (as it stands when the text is first drawn; kept for its life) is drawn
+                     from x CALM_POP.x (44, the left gutter) at its own height. Its words and when it pops and fades are unchanged
+   layout and every exported number stay as they were (layout.rivalBox and layout.flyTo[1] keep their values; the calm numbers are
+   CALM_* constants under LAYOUT; calmPlace, calmPadSpots, drawCalmPads and calmTowerY sit beside gateShakeX). The session draws
+   its frame in the UI style while looks are worn (THE UI), so a page gets the calm battle by wearing looks and putting the Tower
+   style in force.
+   THE FIELD HOOK (the same plan, step 4). Only while looks are worn, calm or not: in drawTerritory, after each half's ground, zone
+   tints and same-pack wash, inside that half's clip, the view calls TWC.slotsField.half(ctx, look, { clip, top, t }) when
+   TWC.slotsField is an object whose on is not false and whose half is a function (the page's scenery, sheet 8's slots-field.js; sheet
+   7 and the game do not load it). look is that half's look (side 1's above the split, side 0's below), clip a copy of the half's
+   clip rect ({ x -14, y, w 388, h }: the Rival's half from -14 to the split, yours from the split to the field's foot + 14), top
+   true for the Rival's half, t the view's time (v.time). A half with no height is not drawn and gets no call. What it returns is
+   not read. With no TWC.slotsField, or on false, every draw call is as before.
 
    SOUND (run 1, step 4). The view plays sound effects through TWC.slotsSfx and the session drives the music through
    TWC.slotsTune, both behind typeof guards: with neither script loaded nothing changes, and no sound call ever feeds back into
@@ -737,16 +812,45 @@
   const CLOCK = { x: 140, y: 5, w: 80, h: 26 };
   const RIVAL_TAG = { x: 31, y: 18 }, RIVAL_NAME = { x: 62, w: 74 }, YOU_TAG = { x: 322, y: 484 }, LATE_TAG = { x: 304, y: 18 };
   const RIVAL_BOX = { x: 4, y: 38, w: 96, h: 64 };
+  // THE CALM BATTLE (the header): the Rival gate's HP bar and number lifted this far (px) above the battlements, and where a Rival
+  // fly that would start or end in RIVAL_BOX starts or ends instead (the Rival gate's top centre, GATE_RECT[1]'s top edge)
+  const CALM_BAR_DY = -35, CALM_POST_ALPHA = 0.55, CALM_FLY = { x: 180, y: 34 };
+  // THE CALM BATTLE, the meeting point (the header): the line's stripe reaches CALM_LINE.over px past each lane edge and is
+  // CALM_LINE.h px tall; the zone edges are CALM_EDGE.lw px of ink at CALM_EDGE.alpha, the lane's width only
+  const CALM_LINE = { over: 6, h: 8 }, CALM_EDGE = { lw: 2, alpha: 0.22 };
+  function calmOf(th) { return !!(th && th.skin && th.skin.calm === true); }
+  // A fly (v.flies) as drawn in th: with calm, a copy whose start or end inside RIVAL_BOX is CALM_FLY; else the fly itself.
+  function calmFly(th, f) {
+    if (!calmOf(th)) return f;
+    const a = inRect(f.x0, f.y0, RIVAL_BOX), b = inRect(f.x1, f.y1, RIVAL_BOX);
+    if (!a && !b) return f;
+    const c = Object.assign({}, f);
+    if (a) { c.x0 = CALM_FLY.x; c.y0 = CALM_FLY.y; }
+    if (b) { c.x1 = CALM_FLY.x; c.y1 = CALM_FLY.y; }
+    return c;
+  }
   // the driven mode's note pill: centre y 45 (24 tall: y 33 to 57, under the clock pill and above the Rival's shield bar), at most
   // the Rival's gate wide (x 100 to 260)
   const NOTE_PILL = { y: CLOCK.y + CLOCK.h + 14, size: 12, maxW: 160 };
+  // THE CALM BATTLE (the header; the menu into the game plan, .plans/ltw-slots-menu-into-game.md, step 2): the note pill's centre y
+  // under calm, the nearest place clear of the Rival gate's lifted HP bar and of the clock pill. The lifted bar (engine.js draw.gate,
+  // barDy CALM_BAR_DY) runs from GATE[1].y - 6 + CALM_BAR_DY to GATE[1].y + 10 + CALM_BAR_DY (y 37 to 53), its ink outline 1 px past
+  // that (to 54); the pill (24 tall) starts 1 px under the outline: y 55 to 79, centre 67 (its shadow to 82)
+  const CALM_NOTE_Y = GATE[1].y + 10 + CALM_BAR_DY + 1 + 1 + Math.round(NOTE_PILL.size + 12) / 2;
   const GUTTER_R = 304, TAG2_DX = 4, TAG_X = 44, TAG_Y = [120, 420];
+  // THE CALM BATTLE, whose is whose (the header): the pad in a side's colour under its fighters at the line (one ellipse a figure:
+  // its ring's half width x its scale + grow wide, ry of that tall; an ink rim edge px wider at rimA, then the colour at a); a
+  // figure's hit flash at CALM_HIT of its strength; a pop text that starts in the lane within CALM_POP.near px of the line is drawn
+  // at x CALM_POP.x (the left gutter, where the push tag stands without calm) at its own height
+  const CALM_PAD = { grow: 4, ry: 0.45, edge: 2, a: 0.8, rimA: 0.55 }, CALM_HIT = 0.35, CALM_POP = { near: 60, x: TAG_X };
   const PIN_BOLT = [LANE_X0 + 1, LANE_X1 - 1], PIN_R = 9;
   const BUBBLE = { x: 64, w: 232, slots: [140, 235, 330] };
   const BUBBLE_CLEAR = 95;                         // the bubble moves when the line comes closer than this (px)
   const BANNER_Y = [225, 315];
   const TS = 0.8;                                  // War Tower scale at level 0
   const TS_STEP = 0.16;                            // the War Tower is this much bigger per Tower upgrade level
+  const TIP_R = 4.5;                               // a Tower level pip's radius (gold, beside an upgraded tower)
+  const TIP_STEP = 12;                             // the gap from one level pip's centre to the next
   // An upgraded tower's extra darts (dart events with `extra` k): the k-th leaves EXTRA_GAP x k s after the volley's first
   // dart, from EXTRA_SIDE px to one side of the muzzle (right for odd k, left for even, across its line of flight), drawn
   // at EXTRA_SCALE of a dart. Drawing only: no number shown on screen comes from these.
@@ -1346,8 +1450,8 @@
       }
       case 'buff': onBuff(v, m, e, s); break;
       case 'upgrade': {
-        // the War Tower grows a level (a size bigger, a stage up) and throws one more dart a volley: "+1 dart" pops gold
-        // beside it (upgradeWords, from the event) and its tag then reads the event's shots ("2 darts", "3 darts")
+        // the War Tower grows a level (a size bigger, a stage up) and fires one more shot a volley: "Tower up!" pops gold
+        // beside it (upgradeWords) and one more gold level pip then shows beside it (drawTowerItem, from T.shown)
         const T = v.tw[s], lv = clamp(Math.round(num(e.level, T.level)), 0, 4);
         T.shown = lv; T.level = Math.max(T.level, lv); T.popT = t;
         if (Number.isFinite(e.shots)) T.shots = e.shots;
@@ -1420,11 +1524,10 @@
       F.ring(v.fx, from.x, from.y, 26, 'gold');
     }
   }
-  // What pops over a War Tower when it is upgraded: the darts the level adds a volley ("+1 dart": the event's level minus
-  // was, when the rules' cards.upgrade.extra gives extra darts), else "Lv N" (the event's level).
+  // What pops over a War Tower when it is upgraded: always "Tower up!" (the level shows as pips beside the tower, so the
+  // pop carries no number; the signature stays as it was).
   function upgradeWords(m, e, lv) {
-    const add = num(cardRule(m, 'upgrade').extra, 0) > 0 ? Math.round(num(e.level, lv) - num(e.was, lv - 1)) : 0;
-    return add > 0 ? '+' + fmtN(add) + (add === 1 ? ' dart' : ' darts') : 'Lv ' + lv;
+    return 'Tower up!';
   }
   // A War Tower's dart (the rules' dart event). The volley's first dart turns the barrel and kicks it back, drawn as
   // before (scaled by its dmg against the rules' base dart; since 2026-11-23 it is the base dart at every level). An
@@ -1804,6 +1907,8 @@
     const ky = yOf(v.lineShown);
     // run 1 (FEEL.count): the last seconds, faint in the lane under everything standing on the field
     if (hud) drawCountdown(ctx, th, v, m, ky);
+    // THE CALM BATTLE: each side's pad under its fighters at the line, under the line's stripe, the flames and every figure
+    if (calmOf(th)) drawCalmPads(ctx, th, v);
     // the purple flames of the big units under the line and everything standing on the field
     drawFlames(ctx, th, v);
     const pins = pinsNow(v, m);
@@ -1825,9 +1930,11 @@
         drawGateStage(ctx, gth, v, gi, gx);
       }) });
     }
+    const calm = calmOf(th);
     for (const s of [0, 1]) {
       const b = towerBase(v, s);
-      items.push({ y: b.y + 0.5, draw: () => drawTowerItem(ctx, th, v, s, LK) });
+      // THE CALM BATTLE: each War Tower sorted past its own crowd at the line, so it is drawn whole over it (calmTowerY)
+      items.push({ y: calm ? calmTowerY(v, s) : b.y + 0.5, draw: () => drawTowerItem(ctx, th, v, s, LK) });
     }
     for (const r of v.units.values()) items.push({ y: r.sf, draw: () => drawRec(ctx, th, v, r, m, LK) });
     // sheet 7: the guard posts (plates and outlines) under their guards, the guards, chargers bouncing off a Barricade
@@ -1846,7 +1953,9 @@
     for (const gi of [0, 1]) {
       const G = v.gates[gi], fr = G.hp / gateMax(m, gi);
       if (!G.broken && fr < 0.3) D.ember(ctx, th, CX + gateShakeX(v, gi), GATE[gi].y - 12, 0.3 + (0.3 - fr) * 8, { w: 110, t });
-      popGate(ctx, v, gi, () => D.gate(ctx, th, GATE[gi].x + gateShakeX(v, gi), GATE[gi].y, sideKey(gi), G.hp > 0 && G.hp < 0.5 ? 0.5 : G.hp, gateMax(m, gi), { part: 'front', broken: G.broken, hit: G.hit, phase: t + gi }));
+      const fo = { part: 'front', broken: G.broken, hit: G.hit, phase: t + gi };
+      if (gi === 1 && calmOf(th)) fo.barDy = CALM_BAR_DY;   // THE CALM BATTLE: the Rival's bar above its battlements, clear of its fighters
+      popGate(ctx, v, gi, () => D.gate(ctx, th, GATE[gi].x + gateShakeX(v, gi), GATE[gi].y, sideKey(gi), G.hp > 0 && G.hp < 0.5 ? 0.5 : G.hp, gateMax(m, gi), fo));
       if (!G.broken && marchOn(v, m, gi)) drawMarchGate(ctx, th, v, gi);
       drawShield(ctx, th, v, m, gi);
       drawGateDrop(ctx, th, v, gi);   // pack sheet v2 (FEEL.gate): the chips and the dust of a stage drop, over the bars
@@ -1855,7 +1964,9 @@
     drawPinBolts(ctx, th, ky, pins);
     for (const s of [0, 1]) { const wall = barNow(v, m, s); if (wall) drawBarRing(ctx, th, v, s, wall); }
     drawProj(ctx, th, v, LK);
-    TWC.fx.draw(ctx, v.fx, th);
+    // THE CALM BATTLE: a pop that starts in the lane near the line is drawn in the left gutter at its own height (calmPlace)
+    if (calmOf(th)) TWC.fx.draw(ctx, v.fx, th, { place: (q) => calmPlace(q, ky) });
+    else TWC.fx.draw(ctx, v.fx, th);
     ctx.restore();   // shake and clip
 
     if (hud) drawEdges(ctx, th, v, bottom);   // run 1 (FEEL.edge), under the labels
@@ -1878,6 +1989,52 @@
   function gateShakeX(v, gi) {
     const G = v.gates[gi], x = G.shake > 0.05 ? Math.sin(v.time * 70 + gi * 2) * G.shake : 0, d = dropShakeX(v, gi);
     return d ? x + d : x;
+  }
+  // THE CALM BATTLE: where a floating text q (TWC.fx's own record; q.x, q.y: where it starts) is drawn from: x CALM_POP.x at its
+  // own y when it starts inside the lane (x 112 to 248) within CALM_POP.near px of the line's y ky, else null (where it was made).
+  // Decided the first time the text is drawn and kept for its life (CALM_PLACED, read and written only here), so a pop never jumps
+  // as the line moves under it. Draw-only: nothing kept here is read by anything else.
+  const CALM_PLACED = new WeakMap();
+  function calmPlace(q, ky) {
+    if (!q || typeof q !== 'object') return null;
+    if (!CALM_PLACED.has(q)) CALM_PLACED.set(q, num(q.x, -1) >= LANE_X0 && num(q.x, -1) <= LANE_X1 && Math.abs(num(q.y, 0) - ky) <= CALM_POP.near);
+    return CALM_PLACED.get(q) ? { x: CALM_POP.x, y: q.y } : null;
+  }
+  // THE CALM BATTLE: the figures a side's pad lies under: { x, y (feet), hw } for each of its fighters at the line that is not
+  // fading (unit records at the line) and each guard out, as drawn now (hw: the ring's half width x the figure's scale + grow).
+  function calmPadSpots(v, s) {
+    const out = [];
+    for (const r of v.units.values()) {
+      if (r.side !== s || !r.atLine || !FIGHTER[r.kind] || r.dead || r.gone) continue;
+      out.push({ x: r.sx, y: r.sf, hw: (RING_HW[r.kind] || RING_HW.grunt) * unitScale(r) + CALM_PAD.grow });
+    }
+    for (const f of v.posts[s] || []) if (f.on && f.out) out.push({ x: f.sx, y: f.sf, hw: RING_HW.guard * SCALE.guard + CALM_PAD.grow });
+    return out;
+  }
+  // The pads: per side (the Rival's first), one path of the spots' ellipses filled in ink at CALM_PAD.rimA (each CALM_PAD.edge px
+  // wider), then one path of them in the side's colour at CALM_PAD.a, so overlapping spots make one even patch with one rim.
+  function drawCalmPads(ctx, th, v) {
+    const P = TWC.path;
+    for (const s of [1, 0]) {
+      const spots = calmPadSpots(v, s);
+      if (!spots.length) continue;
+      ctx.save();
+      for (const [grow, fill] of [[CALM_PAD.edge, TWC.rgba(th.c.ink, CALM_PAD.rimA)], [0, TWC.rgba(TWC.col(th, sideKey(s)), CALM_PAD.a)]]) {
+        P.begin(ctx);
+        for (const p of spots) { const rx = p.hw + grow; P.ellipse(ctx, p.x, p.y, rx, p.hw * CALM_PAD.ry + grow, 0); }
+        ctx.fillStyle = fill; ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  // THE CALM BATTLE: the depth side s's War Tower is sorted at: its base or, if further down, the lowest feet of that side's fighters
+  // at the line (fading ones too, while they are drawn) and guards out (as drawn now), never past your gate's wall (TWC.gateDepth of
+  // GATE[0], so the wall still covers it), plus 0.5. Only the order changes: the tower stands where it stood.
+  function calmTowerY(v, s) {
+    let y = towerBase(v, s).y;
+    for (const r of v.units.values()) if (r.side === s && r.atLine && FIGHTER[r.kind] && r.sf > y) y = r.sf;
+    for (const f of v.posts[s] || []) if (f.on && f.out && f.sf > y) y = f.sf;
+    return Math.min(y, TWC.gateDepth(GATE[0].y) - 1) + 0.5;
   }
 
   /* ------------------------------------------------------------------ run 2: the looks (THE LOOKS in the header) */
@@ -1940,9 +2097,12 @@
       ctx.save(); clipTo();
       drawZones(ctx, LK.U || lth, v, m);   // THE UI: both halves' zone tints in the UI style when one is in force
       if (wash) { ctx.fillStyle = TWC.rgba(TWC.col(thA, h.key), tint); ctx.fillRect(clip.x, clip.y, clip.w, clip.h); }
+      // THE FIELD HOOK (the header): the page's scenery for this half, inside its clip, over the ground, zones and wash
+      const SF = TWC.slotsField;
+      if (SF && typeof SF === 'object' && SF.on !== false && typeof SF.half === 'function') SF.half(ctx, h.L, { clip: copy(clip), top: h.key === 'foe', t: v.time });
       ctx.restore();
     }
-    if (sy > top && sy < bot) {
+    if (sy > top && sy < bot && !calmOf(th)) {   // THE CALM BATTLE: no seam (the grounds' own change and the line's stripe mark it)
       ctx.save();
       ctx.fillStyle = TWC.rgba(thA.c.ink, 0.5);
       ctx.fillRect(-FIELD_PAD, sy - 1, W + 2 * FIELD_PAD, 2);
@@ -2284,9 +2444,10 @@
   }
   // fly: a card's tile in flight (FEEL.fly; the session makes them): it leaves big and settles smaller on an arc with a little tilt,
   // then a ring pops where it lands.
-  function drawCardFly(ctx, th, v, f) {
-    const F = FEEL.fly, age = v.time - f.t0;
+  function drawCardFly(ctx, th, v, f0) {
+    const F = FEEL.fly, age = v.time - f0.t0;
     if (!F.on || age < 0) return;
+    const f = calmFly(th, f0);   // THE CALM BATTLE: an end in the Rival's box moves to its gate's top centre
     const P = TWC.path, key = sideKey(f.side);
     ctx.save();
     if (age < f.dur) {
@@ -2340,18 +2501,24 @@
         if (z === 1) ctx.fillRect(LANE_X0, Y100, LANE_W, EDGE_THEM - Y100); else ctx.fillRect(LANE_X0, EDGE_YOU, LANE_W, Y0 - EDGE_YOU);
       }
     }
-    ctx.strokeStyle = th.c.ink; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    P.begin(ctx); P.seg(ctx, LANE_X0 - 6, EDGE_THEM, LANE_X1 + 6, EDGE_THEM); P.seg(ctx, LANE_X0 - 6, EDGE_YOU, LANE_X1 + 6, EDGE_YOU);
+    if (calmOf(th)) {
+      // THE CALM BATTLE: the two zone edges faint and only the lane's width, so they do not cut through the fight as bars
+      ctx.strokeStyle = TWC.rgba(th.c.ink, CALM_EDGE.alpha); ctx.lineWidth = CALM_EDGE.lw; ctx.lineCap = 'butt';
+      P.begin(ctx); P.seg(ctx, LANE_X0, EDGE_THEM, LANE_X1, EDGE_THEM); P.seg(ctx, LANE_X0, EDGE_YOU, LANE_X1, EDGE_YOU);
+    } else {
+      ctx.strokeStyle = th.c.ink; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      P.begin(ctx); P.seg(ctx, LANE_X0 - 6, EDGE_THEM, LANE_X1 + 6, EDGE_THEM); P.seg(ctx, LANE_X0 - 6, EDGE_YOU, LANE_X1 + 6, EDGE_YOU);
+    }
     ctx.stroke();
     ctx.restore();
   }
   function drawZoneLabels(ctx, th, v, m) {
-    const D = TWC.draw, pulse = 0.5 + 0.5 * Math.sin(v.time * 5);
+    const D = TWC.draw, pulse = 0.5 + 0.5 * Math.sin(v.time * 5), calm = calmOf(th);   // calm: the two alerts only
     if (m.zone === 1) tag2(ctx, th, GUTTER_R + TAG2_DX, LABEL_Y.them, ['Your tower', 'is firing!'], 'gold', pulse);
-    else D.pill(ctx, th, GUTTER_R, LABEL_Y.them, 'Their zone', { size: 11, colourKey: 'foe' });
-    piecePill(ctx, th, GUTTER_R, LABEL_Y.mid, 'Neutral', { size: 11 });   // a plain pill: th.pieces' 'pill' first
+    else if (!calm) D.pill(ctx, th, GUTTER_R, LABEL_Y.them, 'Their zone', { size: 11, colourKey: 'foe' });
+    if (!calm) piecePill(ctx, th, GUTTER_R, LABEL_Y.mid, 'Neutral', { size: 11 });   // a plain pill: th.pieces' 'pill' first
     if (m.zone === 0) tag2(ctx, th, GUTTER_R + TAG2_DX, LABEL_Y.you, ['Your gate', 'under fire!'], 'hpLow', pulse);
-    else D.pill(ctx, th, GUTTER_R, LABEL_Y.you, 'Your zone', { size: 11, colourKey: 'you' });
+    else if (!calm) D.pill(ctx, th, GUTTER_R, LABEL_Y.you, 'Your zone', { size: 11, colourKey: 'you' });
   }
   // A two-line tag (92 x 36) centred on x, y. The zone labels draw it 4 px right of the gutter's centre (TAG2_DX), so
   // even at its pulse it stays clear of the pin's right bolt (x up to 256) and inside the canvas (x up to 358).
@@ -2368,10 +2535,12 @@
   // The line: a band across the lane in the colour of whoever is pushing harder (under the armies). While a pin
   // holds, the band takes the pinner's colour and a row of teeth on its back side shows it cannot come back.
   function drawLineBand(ctx, th, v, m, ky, pins) {
-    const key = pins.length === 1 ? sideKey(pins[0].side) : moverKey(m), c = TWC.col(th, key), P = TWC.path;
+    const key = pins.length === 1 ? sideKey(pins[0].side) : moverKey(m), c = TWC.col(th, key), P = TWC.path, calm = calmOf(th);
     ctx.save();
-    ctx.fillStyle = TWC.rgba(c, pins.length ? 0.45 : 0.3);
-    ctx.fillRect(LANE_X0, ky - 5, LANE_W, 10);
+    if (!calm) {
+      ctx.fillStyle = TWC.rgba(c, pins.length ? 0.45 : 0.3);
+      ctx.fillRect(LANE_X0, ky - 5, LANE_W, 10);
+    }
     for (const p of pins) {
       const back = p.side === 0 ? 1 : -1, pc = TWC.col(th, sideKey(p.side));
       ctx.fillStyle = TWC.rgba(pc, 0.28);
@@ -2382,6 +2551,16 @@
       for (let x = LANE_X0 + 10; x <= LANE_X1 - 10; x += 16) P.poly(ctx, [x - 5, yb + back * 3, x, yb - back * 3, x + 5, yb + back * 3]);
       ctx.strokeStyle = TWC.rgba(th.c.ink, 0.7); ctx.lineWidth = 4.5; ctx.stroke();
       ctx.strokeStyle = pc; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+    if (calm) {
+      // THE CALM BATTLE: one solid stripe in neither side's colour ('panel'), outlined in ink, CALM_LINE.over px past each lane edge
+      // so its ends show beside the armies standing on it; no tinted band, no dashed edges (the flag still shows who pushes)
+      const h = CALM_LINE.h;
+      P.begin(ctx); P.rrect(ctx, LANE_X0 - CALM_LINE.over, ky - h / 2, LANE_W + 2 * CALM_LINE.over, h, h / 2);
+      ctx.fillStyle = TWC.col(th, 'panel'); ctx.fill();
+      ctx.strokeStyle = th.c.ink; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+      return;
     }
     ctx.setLineDash([7, 6]);
     ctx.lineDashOffset = -(v.time * 14) % 13;
@@ -2426,6 +2605,7 @@
     P.begin(ctx); P.seg(ctx, px, ky + 6, px, ky - 24); TWC.chunk(ctx, th, 'woodDark', 2);
     P.begin(ctx); P.poly(ctx, [px, ky - 24, px - 14, ky - 20 + wave, px, ky - 15]); TWC.paint(ctx, th, key, { lw: 0.8 });
     P.begin(ctx); P.circle(ctx, px, ky - 25, 2.5); TWC.paint(ctx, th, 'gold', { lw: 0.6 });
+    if (calmOf(th)) return;   // THE CALM BATTLE: the post and the flag only (no push tag, no ring round it, no Rally rows)
     const p = Array.isArray(m.push) ? m.push : [0, 0];
     const x = TAG_X, y = clamp(ky, TAG_Y[0], TAG_Y[1]);
     const pk = TWC.ease.pulse(seg(v.time, v.pushT, v.pushT + 0.3)), bk = TWC.ease.pulse(seg(v.time, v.bigT, v.bigT + 0.55));
@@ -2506,9 +2686,10 @@
     const flash = c01(1 - (t - r.flashAt) / 0.45);
     // round three: the guards' strike flashes the target white for GS_FLASH s (onGuardHit sets gHitAt)
     const struck = t >= r.gHitAt ? c01(1 - (t - r.gHitAt) / GS_FLASH) : 0;
-    const hit = Math.max(t >= r.hitAt ? c01(1 - (t - r.hitAt) / 0.2) : 0, flash, struck);
+    const calm = calmOf(th);   // THE CALM BATTLE: the hit flash at CALM_HIT of its strength and no HP bar, so a figure keeps its colour
+    const hit = Math.max(t >= r.hitAt ? c01(1 - (t - r.hitAt) / 0.2) : 0, flash, struck) * (calm ? CALM_HIT : 1);
     const ak = (t - r.atk0) / 0.3, attack = ak > 0 && ak < 1 ? ak : 0;
-    const sk = sideKey(r.side), hp = r.hpF < 0.999 ? r.hpF : undefined;
+    const sk = sideKey(r.side), hp = r.hpF < 0.999 && !calm ? r.hpF : undefined;
     const L = LK ? LK.side[r.side === 1 ? 1 : 0] : null, fth = L ? lookTh(L, th) : th, unitFn = L ? packDraw(LK, 'unit') : null;
     if (L) drawLookRing(ctx, th, LK, r.sx, r.sf, (RING_HW[r.kind] || RING_HW.grunt) * sc, r.side, alpha);
     if (r.kind === 'charger') {
@@ -2700,6 +2881,7 @@
       ctx.fillStyle = TWC.rgba(TWC.col(th, key + 'Light'), 0.85); ctx.fill();
       ctx.strokeStyle = th.c.ink; ctx.lineWidth = 1.6; ctx.stroke();
     } else {
+      if (calmOf(th)) ctx.globalAlpha *= CALM_POST_ALPHA;   // THE CALM BATTLE: an empty post is fainter
       ctx.fillStyle = TWC.rgba(TWC.col(th, key + 'Light'), 0.3); ctx.fill();
       ctx.setLineDash([4, 3]);
       ctx.strokeStyle = TWC.col(th, key + 'Dark'); ctx.lineWidth = 1.8; ctx.stroke();
@@ -2861,21 +3043,24 @@
     ctx.restore();
   }
   // A War Tower on wheels: aim and recoil; a size bigger and a stage up per Tower upgrade level (it pops as it grows),
-  // with a small tag beside it once upgraded: the darts it throws a volley, "2 darts" / "3 darts" (T.shots: the upgrade
-  // event's shots, else publicView tower.shots, else 1 + level; "Lv N" if that is not above 1). The tag's inner edge
-  // sits just clear of the body (right of yours, left of theirs) so a longer word grows away from the tower.
+  // with small gold level pips beside it once upgraded: one pip per level (T.shown, 1 to 4 at most), no words. The first
+  // pip's inner edge sits just clear of the body (right of yours, left of theirs) and the row grows away from the tower.
   // Run 2 (THE LOOKS in the header): with looks worn (LK) the tower from its side's look through TWC.slotsPacks.draw.tower, else
-  // today's engine call in that look's theme; the pill stays as it was.
+  // today's engine call in that look's theme; the pips are the same either way.
   function drawTowerItem(ctx, th, v, s, LK) {
     const T = v.tw[s], b = towerBase(v, s), o = towerOpts(v, s);
     const pop = T.popT > -9 ? c01((v.time - T.popT) / 0.6) : 1;
     const L = LK ? LK.side[s === 1 ? 1 : 0] : null, fn = L ? packDraw(LK, 'tower') : null;
     const drew = !!fn && fn(ctx, L, b.x, b.y, { top: s === 1, scale: o.scale, recoil: T.rec, pop: pop < 1 ? pop : 0, stage: o.stage, th: uiTh(LK, th) }) === true;
     if (!drew) TWC.draw.tower(ctx, L ? lookTh(L, th) : th, 'cannon', b.x, b.y, Object.assign(o, { recoil: T.rec, phase: v.time + s * 0.7, pop: pop < 1 ? pop : 0 }));
-    if (T.shown > 0) {
-      const n = Number.isFinite(T.shots) ? T.shots : 1 + T.shown;
-      const tx = b.x + (s === 0 ? 1 : -1) * 20 * o.scale / TS, ty = b.y - 34 * o.scale;
-      TWC.draw.pill(ctx, th, tx, ty, n > 1 ? fmtN(n) + ' darts' : 'Lv ' + T.shown, { size: 9, colourKey: 'gold', align: s === 0 ? 'left' : 'right' });
+    const n = clamp(Math.round(T.shown), 0, 4);   // one gold pip per level; nothing at level 0
+    if (n > 0) {
+      const P = TWC.path, dir = s === 0 ? 1 : -1;
+      const tx = b.x + dir * 20 * o.scale / TS, ty = b.y - 34 * o.scale;
+      for (let i = 0; i < n; i++) {
+        P.begin(ctx); P.circle(ctx, tx + dir * (TIP_R + i * TIP_STEP), ty, TIP_R);
+        TWC.paint(ctx, th, 'gold', { lw: 1 });
+      }
     }
   }
   // Run 2 (THE LOOKS in the header): with looks worn (LK) a dart comes from its side's look through TWC.slotsPacks.draw.dart (tip
@@ -2944,7 +3129,7 @@
         ctx.strokeStyle = TWC.rgba(th.c.ink, 0.6); ctx.lineWidth = 5.5; ctx.lineCap = 'round'; ctx.stroke();
         ctx.strokeStyle = TWC.col(th, k === 'rally' ? 'gold' : sideKey(s)); ctx.lineWidth = 3.5; ctx.stroke();
         ctx.restore();
-        TWC.draw.text(ctx, th, String(Math.ceil(left - 1e-6)), x, y + BUFF_R + 9, { size: 10, weight: 900, colourKey: 'white', outline: true });
+        if (!calmOf(th)) TWC.draw.text(ctx, th, String(Math.ceil(left - 1e-6)), x, y + BUFF_R + 9, { size: 10, weight: 900, colourKey: 'white', outline: true });   // calm: no number
         i++;
       }
     }
@@ -2955,10 +3140,11 @@
   function drawFlies(ctx, th, v) {
     if (!v || !v.flies || !v.flies.length) return;
     const P = TWC.path;
-    for (const f of v.flies) {
-      if (f.card) { drawCardFly(ctx, th, v, f); continue; }   // run 1 (FEEL.fly): a played card's tile
-      const age = v.time - f.t0;
+    for (const f0 of v.flies) {
+      if (f0.card) { drawCardFly(ctx, th, v, f0); continue; }   // run 1 (FEEL.fly): a played card's tile
+      const age = v.time - f0.t0;
       if (age < 0) continue;
+      const f = calmFly(th, f0);   // THE CALM BATTLE: an end in the Rival's box moves to its gate's top centre
       ctx.save();
       if (age < FLY_DUR) {
         const q = TWC.lob(f.x0, f.y0, f.x1, f.y1, TWC.ease.inOutSine(age / FLY_DUR), 60);
@@ -2978,10 +3164,10 @@
     }
   }
   function drawHud(ctx, th, m, O, v) {
-    const D = TWC.draw;
-    D.pill(ctx, th, RIVAL_TAG.x, RIVAL_TAG.y, 'Rival', { size: 12, colourKey: 'foe' });
+    const D = TWC.draw, calm = calmOf(th);   // THE CALM BATTLE: no "Rival" pill, no Rival name, no "You" pill
+    if (!calm) D.pill(ctx, th, RIVAL_TAG.x, RIVAL_TAG.y, 'Rival', { size: 12, colourKey: 'foe' });
     // opts.rivalName (a hosted session's TWC.host.name) stands in for the style's name
-    const nm = typeof O.rivalName === 'string' && O.rivalName ? O.rivalName : styleName(O.rival);
+    const nm = calm ? '' : typeof O.rivalName === 'string' && O.rivalName ? O.rivalName : styleName(O.rival);
     if (nm) D.text(ctx, th, nm, RIVAL_NAME.x, RIVAL_TAG.y + 0.5, { size: 12, weight: 900, colourKey: 'white', outline: true, align: 'left', maxW: RIVAL_NAME.w });
     // run 1 (FEEL.late): after double damage starts the clock and its "Damage x2" pill pulse; with no pulse, drawn as before
     const lp = v ? latePulse(v) : 0, grow = 1 + FEEL.late.scale * lp;
@@ -2990,8 +3176,9 @@
       ctx.save(); ctx.translate(x, y); ctx.scale(grow, grow); ctx.translate(-x, -y); fn(); ctx.restore();
     };
     pulsed(CLOCK.x + CLOCK.w / 2, CLOCK.y + CLOCK.h / 2, () => piecePill(ctx, th, CLOCK.x + CLOCK.w / 2, CLOCK.y + CLOCK.h / 2, fmtClock(Math.min(num(m.t, 0), capOf(m))), { size: 14, icon: 'clock', minW: CLOCK.w }));
-    if (m.late) pulsed(LATE_TAG.x, LATE_TAG.y, () => D.pill(ctx, th, LATE_TAG.x, LATE_TAG.y, 'Damage x2', { size: 12, colourKey: 'hpLow' }));
-    if (O.you !== false) D.pill(ctx, th, YOU_TAG.x, YOU_TAG.y, 'You', { size: 12, colourKey: 'you' });
+    // calm: "Damage x2" goes once the match is over (the clock stays)
+    if (m.late && !(calm && m.over)) pulsed(LATE_TAG.x, LATE_TAG.y, () => D.pill(ctx, th, LATE_TAG.x, LATE_TAG.y, 'Damage x2', { size: 12, colourKey: 'hpLow' }));
+    if (O.you !== false && !calm) D.pill(ctx, th, YOU_TAG.x, YOU_TAG.y, 'You', { size: 12, colourKey: 'you' });
   }
   function drawBanner(ctx, th, v) {
     const b = v.banners.length ? v.banners[v.banners.length - 1] : null;
@@ -3009,10 +3196,11 @@
     return cut.trimEnd() + '...';
   }
   // The driven mode's note (driver.note(), read in step and kept in s.host.note): one gold pill centred under the clock pill,
-  // over the top of the Rival's gate and no wider than the gate (NOTE_PILL), so it clears the Rival readout and the HUD.
+  // over the top of the Rival's gate and no wider than the gate (NOTE_PILL), so it clears the Rival readout and the HUD. THE CALM
+  // BATTLE: under calm the pill is drawn at CALM_NOTE_Y, under the Rival gate's lifted bar; without calm exactly as before.
   function drawNote(ctx, th, text) {
     if (typeof text !== 'string' || !text) return;
-    TWC.draw.pill(ctx, th, CX, NOTE_PILL.y, fitPill(ctx, th, text, NOTE_PILL.size, NOTE_PILL.maxW), { size: NOTE_PILL.size, colourKey: 'gold' });
+    TWC.draw.pill(ctx, th, CX, calmOf(th) ? CALM_NOTE_Y : NOTE_PILL.y, fitPill(ctx, th, text, NOTE_PILL.size, NOTE_PILL.maxW), { size: NOTE_PILL.size, colourKey: 'gold' });
   }
 
   /* ------------------------------------------------------------------ the picker (chips) and the result card */
@@ -3074,9 +3262,34 @@
     const o = m && m.over;
     if (!o) return '';
     if (o.how === 'gate') return o.winner === 0 ? 'You broke their gate.' : 'They broke your gate.';
-    if (o.how === 'time') return o.winner === 0 ? 'Time up: your gate had more HP.' : 'Time up: their gate had more HP.';
+    const byHp = capByHp(m);
+    if (o.how === 'time') {
+      if (byHp) return o.winner === 0 ? 'Time up: your gate had more HP.' : 'Time up: their gate had more HP.';
+      return o.winner === 0 ? 'Time up: your gate and shield had more.' : 'Time up: their gate and shield had more.';
+    }
     const hp = m.sides.map((s) => num(s.hp, 0));
-    return hp[0] <= 0 && hp[1] <= 0 ? 'Both gates broke at once.' : 'Time up: both gates had the same HP.';
+    if (hp[0] <= 0 && hp[1] <= 0) return 'Both gates broke at once.';
+    return byHp ? 'Time up: both gates had the same HP.' : 'Time up: both gates and shields came out equal.';
+  }
+  // True where a match that reaches the time cap is decided by gate HP alone (rules field capBy 'hp'); false where the Gate shield counts too.
+  function capByHp(m) { const R = rulesOf(m); return !!(R && R.capBy === 'hp'); }
+  // The two gates, one sentence ("Your gate 70 HP, theirs 0 HP"): the result card's HP line and a card-free host's result.lines.hp
+  // ('' before the end). Whole HP, or decimals when the whole numbers would read equal for a match won on HP (56.8 to 56.7). Where the
+  // shield counts at the cap (capBy not 'hp') and the match ended by time, a side that has a shield shows it after its HP ("3 HP + 12
+  // shield"), and the number compared for a time-up win is HP plus shield, so that is what must not read equal.
+  function hpText(m) {
+    const o = m && m.over;
+    if (!o) return '';
+    const raw = [0, 1].map((i) => num(m.sides[i].hp, 0));
+    const shd = [0, 1].map((i) => Math.max(0, num(m.sides[i].shield, 0)));
+    const timeEnd = o.how === 'time' || (o.how === 'draw' && raw[0] > 0 && raw[1] > 0);
+    const showSh = !capByHp(m) && timeEnd && (shd[0] > 0 || shd[1] > 0);
+    const cmp = o.how === 'time' && showSh ? [raw[0] + shd[0], raw[1] + shd[1]] : raw;
+    let dp = 0;
+    while (dp < 2 && cmp[0] !== cmp[1] && Math.max(0, cmp[0]).toFixed(dp) === Math.max(0, cmp[1]).toFixed(dp)) dp++;
+    const hp = (i) => (dp ? Math.max(0, raw[i]).toFixed(dp) : shownHp(raw[i]));
+    const sh = (i) => (showSh && shd[i] > 0 ? ' + ' + (dp ? shd[i].toFixed(dp) : shownHp(shd[i])) + ' shield' : '');
+    return 'Your gate ' + hp(0) + ' HP' + sh(0) + ', theirs ' + hp(1) + ' HP' + sh(1);
   }
   // The result card: VICTORY / DEFEAT / DRAW, who you played, how it ended, the HP, two stat lines, the chips to
   // pick the next Rival with the selected one's description, and Play again. k: 0..1 entrance.
@@ -3127,12 +3340,7 @@
     TWC.wrap(ctx, howText(m), CARD.w - 44).slice(0, 2).forEach((ln, j) => {
       D.text(ctx, th, ln, cx, CARD_Y.how + j * 16, { size: 14, weight: 700, colourKey: 'ink', glow: false, maxW: CARD.w - 30 });
     });
-    // whole HP, or decimals when the whole numbers would read equal for a match won on HP (56.8 to 56.7)
-    const raw = [0, 1].map((i) => num(m.sides[i].hp, 0));
-    let dp = 0;
-    while (dp < 2 && raw[0] !== raw[1] && Math.max(0, raw[0]).toFixed(dp) === Math.max(0, raw[1]).toFixed(dp)) dp++;
-    const hp = (i) => (dp ? Math.max(0, raw[i]).toFixed(dp) : shownHp(raw[i]));
-    D.text(ctx, th, 'Your gate ' + hp(0) + ' HP, theirs ' + hp(1) + ' HP', cx, CARD_Y.hp, { size: 12, weight: 700, colourKey: 'ink', alpha: 0.75, glow: false, maxW: CARD.w - 30 });
+    D.text(ctx, th, hpText(m), cx, CARD_Y.hp, { size: 12, weight: 700, colourKey: 'ink', alpha: 0.75, glow: false, maxW: CARD.w - 30 });
     const stats = info && info.stats;
     if (Array.isArray(stats)) {
       stats.slice(0, 2).forEach((ln, j) => {
@@ -3328,6 +3536,8 @@
     // keys added only when given, so a host without them keeps exactly the state it had before the driven mode
     if (drv) { H.driver = drv; H.note = ''; }
     if (typeof h.name === 'string' && h.name.trim()) H.name = h.name.trim();
+    // the host draws the result card (only the value false counts): no card, no touches once over, result.lines
+    if (h.card === false) H.card = false;
     return H;
   }
   // The driven mode (see the header): driverOf(d) -> d when it is an object with the functions match, advance, clock and send
@@ -3382,16 +3592,21 @@
       H.buttons = hostButtons(list);
     }
   }
-  // The result a host is handed (public state only: the gates' HP, the end time, the style played, the seed, the tab).
+  // The result a host is handed (public state only: the gates' HP, the end time, the style played, the seed, the tab). A host that
+  // draws its own card (card: false) also gets lines { how, hp }, the two sentences today's card draws; any other host no lines key.
   function hostResult(s) {
     const m = s.m, o = m.over;
-    return {
+    const r = {
       won: !o ? null : o.winner === 0 ? true : o.winner === 1 ? false : null,
       hp: [0, 1].map((i) => Math.max(0, num(m.sides[i].hp, 0))),
       time: o ? num(o.t, num(m.t, 0)) : num(m.t, 0),
       rival: s.played, seed: s.seed, system: s.system,
     };
+    if (s.host && s.host.card === false) r.lines = { how: howText(m), hp: hpText(m) };
+    return r;
   }
+  // True for a hosted session whose host draws the result card itself (TWC.host.card === false).
+  function hostCard(s) { return !!(s && s.host && s.host.card === false); }
   // A host callback: called with the host object as this; a throw is caught and kept in s.host.error.
   function hostCall(s, fn, args) {
     try { fn.apply(s.host.src, args); } catch (e) { s.host.error = String(e && e.message ? e.message : e); }
@@ -3402,7 +3617,8 @@
     if (!s || !s.m || !s.pick) return { where: null, chips: [], play: null, again: null };
     const over = !!(s.started && s.m.over && s.overT != null);
     if (s.host) {
-      return over ? { where: 'result', chips: [], play: null, again: null, buttons: s.host.buttons.map((b) => ({ id: b.id, label: b.label, rect: copy(b.rect) })) }
+      // a host that draws its own card (card: false): no buttons once over
+      return over ? { where: 'result', chips: [], play: null, again: null, buttons: hostCard(s) ? [] : s.host.buttons.map((b) => ({ id: b.id, label: b.label, rect: copy(b.rect) })) }
         : { where: null, chips: [], play: null, again: null, buttons: [] };
     }
     const where = !s.started ? 'start' : over ? 'result' : null;
@@ -3631,6 +3847,8 @@
       }
       if (s.swallow) { if (type === 'up') s.swallow = false; return; }
       if (s.m.over) {
+        // a host that draws its own card (card: false): every touch is ignored once over (no tap, no onButton, no restart)
+        if (hostCard(s)) return;
         if (type !== 'down' || s.overT == null || s.t - s.overT < CARD_READY) return;
         if (s.host) {
           // hosted: a host button calls host.onButton; with none, 'again' restarts (seed + 1, still hosted), except when driven
@@ -3678,7 +3896,8 @@
       // driven: the driver's note (read in step) as one pill under the clock, over the field and under the result card
       if (s.host && s.host.driver && s.host.note) drawNote(ctx, th, s.host.note);
       if (running) { drawTarget(ctx, th, s); drawNope(ctx, th, s); drawBubble(ctx, th, s); }
-      if (m.over && s.overT != null) drawCard(ctx, th, m, (s.t - s.overT - CARD_DELAY) / CARD_IN, { stats: s.stats, rival: s.rival, played: s.played, name, lay: PICK.card, host: s.host || null }, s.t);
+      // a host that draws its own card (card: false) gets nothing of the card here
+      if (m.over && s.overT != null && !hostCard(s)) drawCard(ctx, th, m, (s.t - s.overT - CARD_DELAY) / CARD_IN, { stats: s.stats, rival: s.rival, played: s.played, name, lay: PICK.card, host: s.host || null }, s.t);
       if (!s.started) drawStart(ctx, th, s);
       TWC.fx.draw(ctx, s.fx, th);
     }
@@ -3821,7 +4040,7 @@
   }
   // The eleven dealt cards' names as the page says them (the rules carry ids, not names): sheet 6's eight and round two's three.
   const CARD_NAMES = { brute: 'Brute', chargers: 'Chargers', rally: 'Rally', march: 'Quick march', upgrade: 'Tower upgrade', overclock: 'Overclock', giant: 'Giant', spark: 'Spark',
-    garrison: 'Garrison', gshield: 'Gate shield', barricade: 'Barricade' };
+    garrison: 'Guard', gshield: 'Gate shield', barricade: 'Barricade' };
   function cardName(id) { return CARD_NAMES[id] || (typeof id === 'string' ? id : ''); }
   function logEvent(s, e) {
     if (!e) return;
@@ -3852,7 +4071,7 @@
         break;
       case 'spark': str = (me ? 'Your Spark hit ' : 'Their Spark hit ') + (Array.isArray(e.hits) ? e.hits.length : 0); break;
       case 'upgrade':
-        str = Number.isFinite(e.shots) && e.shots > 1 ? (me ? 'Your tower now shoots ' : 'Their tower now shoots ') + fmtN(e.shots) + ' darts'
+        str = Number.isFinite(e.shots) && e.shots > 1 ? (me ? 'Your tower now fires ' : 'Their tower now fires ') + fmtN(e.shots) + ' shots'
           : (me ? 'Your tower is now level ' : 'Their tower is now level ') + fmtN(e.level);
         break;
       // guardHit (round three's guards striking) gives no line on purpose: it fires every 0.6 s a side

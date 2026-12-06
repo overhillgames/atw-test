@@ -20,8 +20,8 @@
    card (5 or 4) stay in view. Inside, top to bottom: a gold pill "Stage n", the name, a status pill on the right ("Cleared",
    "Open" or "Locked"); the theme line; four wrapped rows "Twist: ..." (or "No twist"), "They like to: ..." (the Rival style's how
    line, app.styles()), "You win: Break their gate, or have more HP at the m:ss time cap." (the time from app.rules().timeCap),
-   "Reward: Opens stage n + 1" (stage 8: "Reward: The Gauntlet is cleared"); then, centred at the bottom, the "Fight" button
-   (160 x 48) or, on a locked stage, a plate "Locked: clear stage n - 1 first" (no button). The rows shrink from 12.5 px down to
+   "Reward: Opens stage n + 1" (stage 8: "Reward: The Gauntlet is cleared"); then, centred at the bottom, the gold "Fight" button
+   (160 x 48, menuKit.button) or, on a locked stage, a plate "Locked: clear stage n - 1 first" (no button). The rows shrink from 12.5 px down to
    11 px until they fit; every line is measured with the kit's estimate (TWC.slotsUI.wrap with no ctx), so layout, drawing,
    pointer and targets agree.
 
@@ -33,13 +33,23 @@
 
    ON ENTRY the selected stage is app.params.stage (1 to 8) when given, else the highest unlocked stage.
 
-   A MATCH. Fight calls app.play({ kind: 'gauntlet', stage, rival, mods, buttons, onEnd, onButton }):
+   THE SCREEN'S ENTRY (plan .plans/ltw-slots-menu-into-game.md, step 8): { title: 'Gauntlet', back: 'menu', corner, make }. The
+   corner is the round blue Back button (id 'back', icon 'back', onTap app.back(), which goes to the menu) that the app has
+   TWC.menuBattle.wrap draw and touch in the top left 44 x 44 square; it is the last of app.targets(). The map is entered with a
+   fade (the app's default kind); the screen has no doors of its own, the match it starts has. The fallback screen, when the kit
+   did not load, is a list with a Back that goes to 'menu'. The Fight button is TWC.menuKit.button (gold, centre: true, the same
+   160 x 48 rect, the pulse and the press as before); without TWC.menuKit it is the old slotsUI button.
+
+   A MATCH. Fight calls app.play({ kind: 'gauntlet', stage, rival, mods, title: 'Stage n', buttons, onEnd, onButton }). The app
+   enters it through the doors (enter 'gate', the default), whose card reads "Stage n" instead of "Get ready!", and wraps the match
+   in TWC.menuBattle, which draws the result card and hands its button taps to onButton:
      onEnd(result)    a win (result.won === true) saves progress: stage n joins cleared and unlocked becomes at least n + 1
                       (at most 8). A loss or a draw saves nothing. Never changes screens.
      buttons(result)  resolved on the end frame after onEnd: a win on stages 1 to 7 "Next stage" (next) and "Map" (map); a win
                       on stage 8 "Map" only; a loss or a draw "Try again" (retry) and "Map".
-     onButton(id)     next: plays stage n + 1 at once; retry: plays stage n again on a new seed (the app's seedNext); map: back
-                      to this screen with stage n selected (app.go('gauntlet', { stage: n })).
+     onButton(id)     next: plays stage n + 1 at once, through the doors with its own title "Stage n + 1"; retry: plays stage n
+                      again on a new seed (the app's seedNext) with enter 'again' (the doors shut and open, no card) and the same
+                      title; map: a fade back to this screen with stage n selected (app.go('gauntlet', { stage: n })).
    THE STORE KEY gauntlet (owned here): { unlocked: 1..8, cleared: [stage numbers won, ascending] }. Read with repairs: cleared
    keeps whole numbers 1..8 once each, ascending; unlocked is at least the stages won in a row + 1 and at most 8.
 
@@ -47,11 +57,11 @@
      1 First steps   Army only    no twist
      2 Glass gates   Buffs only   both gates start at 50 HP                 mods.R { gateHp: 50 }
      3 Full pockets  First card   energy starts at 8                        mods.R { energy: { start: 8 } }
-     4 Thin walls    Coin flip    at most two guards a side                 mods.R { post: { max: 2 } }
+     4 The Keeper    Best bot     no twist
      5 The long war  Planner      both gates start at 110 HP                mods.R { gateHp: 110 }
      6 Slow coin     Reactor      a point of energy takes 1.5 times as long mods.R { energy: { every: 2.25 } } (round4: 1.5)
      7 Sudden death  Mix          damage doubles from 0:30                  mods.R { late: { at: 30 } }
-     8 The Keeper    Best bot     no twist (the boss)
+     8 Thin walls    Coin flip    at most two guards a side                 mods.R { post: { max: 2 } } (the boss)
    Each stage's twist line on the card says the normal value too, read from app.rules() (the round4 rules). */
 (function (g) {
   'use strict';
@@ -61,21 +71,22 @@
   /* ------------------------------------------------------------------ the stage table */
 
   // twist: the plan's words. normal(R): the value the twist replaces, from the round4 rules (shown as "normally ...").
+  // 2026-12-04 (plan .plans/ltw-slots-timeup-hp-only-gauntlet-swap.md): stages 4 and 8 swapped. Baz played all eight by hand: Thin walls took about ten tries and the rest, the Keeper included, fell at once, so Thin walls is the boss for now. Not measured.
   const STAGES = [
     { n: 1, name: 'First steps', theme: 'A quiet field to learn the ropes.', rival: 'armyOnly', twist: null, mods: null },
     { n: 2, name: 'Glass gates', theme: 'Thin gates. Every hit counts.', rival: 'buffsOnly',
       twist: 'Both gates start at 50 HP', normal: (R) => R.gateHp + ' HP', mods: { R: { gateHp: 50 } } },
     { n: 3, name: 'Full pockets', theme: 'Everyone starts rich. Spend it fast.', rival: 'firstCard',
       twist: 'Energy starts at 8', normal: (R) => String(R.energy.start), mods: { R: { energy: { start: 8 } } } },
-    { n: 4, name: 'Thin walls', theme: 'Few guards at home, so raids sting.', rival: 'coinFlip',
-      twist: 'At most two guards a side', normal: (R) => String(R.post.max), mods: { R: { post: { max: 2 } } } },
+    { n: 4, name: 'The Keeper', theme: 'The best bot bars the road.', rival: 'adaptive', twist: null, mods: null },
     { n: 5, name: 'The long war', theme: 'Thick gates. Dig in for a long fight.', rival: 'planner',
       twist: 'Both gates start at 110 HP', normal: (R) => R.gateHp + ' HP', mods: { R: { gateHp: 110 } } },
     { n: 6, name: 'Slow coin', theme: 'Energy trickles in. Make every card count.', rival: 'reactor',
       twist: 'One energy every 2.25 s', normal: (R) => R.energy.every + ' s', mods: { R: { energy: { every: 2.25 } } } },
     { n: 7, name: 'Sudden death', theme: 'The towers bite hard, and early.', rival: 'mix',
       twist: 'Damage doubles from 0:30', normal: (R) => clock(R.late.at), mods: { R: { late: { at: 30 } } } },
-    { n: 8, name: 'The Keeper (boss)', theme: 'The best bot guards the last gate.', rival: 'adaptive', twist: null, mods: null },
+    { n: 8, name: 'Thin walls (boss)', theme: 'Few guards at home, so raids sting.', rival: 'coinFlip',
+      twist: 'At most two guards a side', normal: (R) => String(R.post.max), mods: { R: { post: { max: 2 } } } },
   ];
 
   const W = 360, H = 640, LAST = 8;
@@ -158,7 +169,7 @@
     if (!K || !isFn(K.make)) {
       return U.listScreen({
         id: 'slots-gauntlet', title: 'Gauntlet', lines: ['The Gauntlet map did not load.'],
-        buttons: [{ id: 'back', label: 'Back', colour: 'iron', size: 'small', onTap: () => app.go('play') }],
+        buttons: [{ id: 'back', label: 'Back', colour: 'iron', size: 'small', onTap: () => app.go('menu') }],
       });
     }
     const R = app.rules() || null;
@@ -228,19 +239,21 @@
       return { n, open: open(n), card, headY, themeY, rowsTop, fit, fight: open(n) ? btn : null, lockRect: open(n) ? null : btn, markers };
     }
 
-    function start(n) {
+    // enter: undefined for the doors (the default 'gate', its card reading "Stage n"), 'again' for a replay of the same stage
+    function start(n, enter) {
       const st = STAGES[n - 1];
       if (!st) return;
       const opts = {
-        kind: 'gauntlet', stage: n, rival: st.rival,
+        kind: 'gauntlet', stage: n, rival: st.rival, title: 'Stage ' + n,
         buttons: (result) => resultButtons(n, result),
         onEnd(result) { if (result && result.won === true) saveWin(app, n); },
         onButton(id) {
           if (id === 'next' && n < LAST) start(n + 1);
-          else if (id === 'retry') start(n);
+          else if (id === 'retry') start(n, 'again');
           else app.go('gauntlet', { stage: n });
         },
       };
+      if (enter) opts.enter = enter;
       if (st.mods) opts.mods = clone(st.mods);
       app.play(opts);
     }
@@ -269,7 +282,12 @@
       });
       // the Fight button, or the locked plate
       if (L.fight) {
-        U.button(ctx, th, { rect: L.fight, label: 'Fight', colour: 'you', size: 'mid', pulse: true, pressed: s.press ? U.pressK(s.t, s.press.t0, 0.15) : 0 }, s.t);
+        const pressed = s.press ? U.pressK(s.t, s.press.t0, 0.15) : 0;
+        if (TWC.menuKit && isFn(TWC.menuKit.button)) {
+          TWC.menuKit.button(ctx, th, L.fight, 'Fight', { colour: 'gold', centre: true, pulse: true, t: s.t, pressed });
+        } else {
+          U.button(ctx, th, { rect: L.fight, label: 'Fight', colour: 'you', size: 'mid', pulse: true, pressed }, s.t);
+        }
       } else {
         const r = { x: c.x + 20, y: L.lockRect.y, w: c.w - 40, h: L.lockRect.h };
         TWC.shape.rrect(ctx, th, r.x, r.y, r.w, r.h, 12, 'panelDark', { stroke: 'ink', lw: 0.8 });
@@ -327,5 +345,9 @@
   }
 
   TWC.slotsGauntlet = { stages: STAGES, resultButtons };
-  TWC.slotsScreens.gauntlet = { title: 'Gauntlet', back: 'play', make };
+  TWC.slotsScreens.gauntlet = {
+    title: 'Gauntlet', back: 'menu',
+    corner: (app) => ({ id: 'back', icon: 'back', onTap: () => app.back() }),
+    make,
+  };
 })(globalThis);

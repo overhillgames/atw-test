@@ -1,44 +1,57 @@
 /* Tower slots inside the game: slots-look.js, the stored look (TWC.slotsLook) and the 'look' screen. Plan
-   .plans/ltw-slots-run-2-packs.md, step 7 (2026-12-02). Loaded after slots-music.js (see the header of slots-app.js), so after
-   slots-app.js, slots-ui.js and the synced pack-page.js and slots-packs.js (TWC.slotsPacks).
+   .plans/ltw-slots-run-2-packs.md, step 7 (2026-12-02); the screen moved into the menu's look and lost "Match my pack" by
+   .plans/ltw-slots-menu-into-game.md, step 6 (2026-12-05). Loaded after slots-music.js (see the header of slots-app.js), so after
+   slots-app.js, slots-ui.js and the synced pack-page.js and slots-packs.js (TWC.slotsPacks), and after the sheet 8 copies
+   (TWC.menuList, TWC.menuKit), which the screen reads when it is made and drawn.
 
    A classic script on the one global TWC. Nothing here runs at load: no DOM, no drawing, no canvas, no look is made. Deterministic:
    no system random, no wall clock, no network. Every use of TWC.slotsPacks is behind a guard, so a page without it shows the
    screen with no rows and wears nothing.
 
-   WORDS (slots-packs.js). A pack is three pictures and a few facts about them (Toybox and Neon are made in code). A look is a pack
-   made ready to draw. In a match you wear the look you picked here and the Rival wears the other one.
+   WORDS (slots-packs.js). A pack is three pictures and a few facts about them (Humans is made in code; Orcs is drawn in code into
+   a sheet at boot by the roster, slots-roster.js, which also retires Neon). A look is a pack made ready to draw. A match wears the
+   look you picked here, and you always fight a pack that is not yours: online the opponent's pick when it differs from yours,
+   otherwise a pack the app picks from the others (with two packs, the other one). The Rival's red copy is worn only when there is
+   no other pack (plan .plans/ltw-slots-humans-orcs.md, contract E; the app wears both, this file only stores the pick). One UI
+   (the Tower style) is drawn whatever is worn.
 
    TWC.slotsLook = {
      get()        the stored pick: a pack id of TWC.slotsPacks.list(); a missing or unknown stored value reads as the first pack (the
                   store is not rewritten); null only when TWC.slotsPacks is missing or lists nothing
      set(id)      stores id (true) when it is a pack id of the list, else changes nothing (false)
-     rival(id)    the Rival's pack when you wear id (TWC.slotsPacks.other(id)); id left out: the stored pick's rival; null without
-                  TWC.slotsPacks
-     match()      the stored switch "Match my pack" (plan .plans/ltw-slots-ui-pack.md, step 5): true or false; a missing or
-                  non-boolean stored value reads as false (the store is not rewritten)
-     setMatch(v)  stores v === true (any other value stores false) and returns true when it was stored, false when the store threw
+     rival(id)    TWC.slotsPacks.other(id) (id left out: of the stored pick); null without TWC.slotsPacks. Kept as it was; the app no
+                  longer reads it, the Rival is always TWC.slotsPacks.RIVAL
+     match()      the stored switch that was "Match my pack": true or false; a missing or non-boolean stored value reads as false (the
+                  store is not rewritten). Kept only so nothing breaks: nothing reads it, since "Match my pack" went (the game has one UI)
+     setMatch(v)  stores v === true (any other value stores false) and returns true when it was stored, false when the store threw.
+                  Kept and read by nothing, as match() is
    }
-   The app reads get() when a match is shown and wears (get(), the Rival's pack), and match() to decide the UI in force; see THE
-   LOOKS in slots-app.js. The switch is yours alone: it is never handed to slots-net.js.
+   The app reads get() when a match is shown and wears (get(), the enemy it picks); see THE LOOKS in slots-app.js. Looks is open
+   (plan .plans/ltw-slots-humans-orcs.md: the menu's brush opens this screen). Were it closed again (slots-app.js SOON holding
+   'looks') every match would wear the first pack and the Rival, whatever get() says, and the stored pick would be kept untouched.
+   The screen is also reached by app.go('look') or ?screen=look.
 
    THE STORE KEYS (owner: this file), read and written through TWC.slotsApp.store. No default in the app's DEFAULTS: a missing
    value reads as the first pack (look) or as off (uiMatch) here. Records' "Reset records" clears the whole store, so it clears
    both.
      look     a pack id
-     uiMatch  boolean, the switch "Match my pack" (default off: today's neutral UI stays unless the player turns it on)
+     uiMatch  boolean, the old switch "Match my pack"; nothing writes it any more (setMatch is kept, never called) and nothing reads it
 
-   THE SCREEN 'look' (back 'menu'): a list screen with the title "Look", one row per TWC.slotsPacks.list() entry (id 'look:<pack
-   id>', the pack's name, the stored one marked with the gold ring), then one more row, the switch (id 'look:match', the label
-   "Match my pack: on" or "Match my pack: off", the iron colour of the menus' secondary buttons and never marked, so it reads as
-   a switch and not as a third pack; a tap flips the stored value). Under the rows: the chosen pack's icon (ICON px square,
-   TWC.slotsPacks.draw.icon, on a plain tile so the place never sits empty while the icon is not ready), the line "Your Rival
-   wears the other one." and a second line that follows the pick and the switch: switch on and the pack has a UI of its own
-   (its TWC.slotsPacks.list() entry has ui true) "Its own buttons and panels come with it."; switch on and no UI "This pack has
-   no buttons of its own."; switch off "Buttons and panels stay the same.". Entering the screen and tapping a pack row prepare
-   that pack's look (made once, then kept), so its icon is ready to draw; draw never prepares. The panel is the list screen's own
-   height (the probe measures the rows, the switch among them) plus the room for the icon and the two lines (the second may wrap
-   to two lines, so room for two), centred on the canvas as the list screen centres its own. */
+   THE SCREEN 'look' (title "Looks", back 'menu'; the menu's brush opens it): a
+   TWC.menuList.listScreen spec (menu-list.js: the menu's look, centred labels, a touch that counts when it goes down and comes up
+   on the same button). One row per TWC.slotsPacks.list() entry (id 'look:<pack id>', the pack's name, size mid; its colour by pack
+   id, Humans ('toy') blue and Orcs ('orcs') green, and any other pack by its place in the list, blue first and purple second, as
+   the practice page's Looks screen has them), the stored one drawn selected (a gold ring) and
+   carrying the icon check; a tap stores that pack (and prepares its look). Under the rows: the chosen pack's icon (ICON px square,
+   TWC.slotsPacks.draw.icon, centred, on a plain tile so the place never sits empty while the icon is not ready). The tile has no
+   caption: the line "Your Rival wears the other one." went with the red Rival, and so did the second line and the "Match my pack"
+   row (id 'look:match'). No Back row: the app's default round arrow (the entry has no corner field, back 'menu') is the way out,
+   listed last in targets() as 'back'. The screen wears nothing itself. Entering the screen and tapping a pack row prepare that
+   pack's look (made once, then kept), so its icon is ready to draw; draw never prepares. The icon tile is not a button, so the list
+   screen's panel does not know it: the screen gives the list screen its own panel rect, worked out from a probe list screen with the
+   same rows plus TILE_ROOM (the gap to the icon, the icon and the tile's padding), so the panel's usual bottom padding sits under
+   the tile and the rows, the tile and that padding are centred together. With no packs (TWC.slotsPacks missing) there are no rows,
+   no tile and no room added: an empty panel with the title. */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
@@ -46,21 +59,21 @@
 
   const KEY = 'look';
   const ROW_PREFIX = 'look:';
-  const LINE = 'Your Rival wears the other one.';
+  const CX = 180;                  // the canvas's middle (360 wide)
   const ICON = 96;                 // the icon's size, px square
-  const ICON_GAP = 18;             // from the last row to the icon tile
-  const LINE_GAP = 12;             // from the icon tile to the line
-  const LINE_SIZE = 15;
-  const LINE_H = 20;               // the line's height (round(15 x 1.3))
+  const ICON_GAP = 18;             // from the last pack row to the icon
   const TILE_PAD = 4;              // the tile drawn round the icon
+  // the pack rows' menuKit colours: by pack id (Humans blue, Orcs green; plan .plans/ltw-slots-humans-orcs.md, contract E, "The
+  // Looks screen"), and any other pack by its place in the list, as before (the practice page's Looks)
+  const ID_COLOURS = Object.freeze({ toy: 'blue', orcs: 'green' });
+  const PACK_COLOURS = ['blue', 'purple'];
+  function rowColour(id, i) {
+    return Object.prototype.hasOwnProperty.call(ID_COLOURS, id) ? ID_COLOURS[id] : PACK_COLOURS[i % PACK_COLOURS.length];
+  }
   const MATCH_KEY = 'uiMatch';
-  const MATCH_ID = ROW_PREFIX + 'match';
-  const LINE_OWN = 'Its own buttons and panels come with it.';
-  const LINE_NONE = 'This pack has no buttons of its own.';
-  const LINE_OFF = 'Buttons and panels stay the same.';
-  const LINE2_GAP = 6;             // from the first line to the second
-  const LINE2_LINES = 2;           // the second line may wrap to two lines
-  const EXTRA = ICON_GAP + ICON + LINE_GAP + LINE_H + LINE2_GAP + LINE2_LINES * LINE_H;   // the room added under the rows (the switch row is measured with them)
+  // the room under the last pack row for the icon tile: the gap to the icon, the icon and the tile's padding below it (the list
+  // screen's own bottom padding then sits under that)
+  const TILE_ROOM = ICON_GAP + ICON + TILE_PAD;
 
   function isFn(v) { return typeof v === 'function'; }
   function packs() {
@@ -129,33 +142,22 @@
 
   function rows() {
     const pick = get();
-    const rs = list().map((p) => ({
-      id: ROW_PREFIX + p.id, label: typeof p.name === 'string' && p.name ? p.name : p.id, colour: 'crystal', size: 'mid',
-      selected: p.id === pick,
-      onTap: () => { if (set(p.id)) prepare(p.id); },
-    }));
-    // the switch: after the pack rows, another colour, never marked
-    rs.push({
-      id: MATCH_ID, label: 'Match my pack: ' + (match() ? 'on' : 'off'), colour: 'iron', size: 'mid', font: 16,
-      onTap: () => { setMatch(!match()); },
+    return list().map((p, i) => {
+      const on = p.id === pick;
+      return {
+        id: ROW_PREFIX + p.id, label: typeof p.name === 'string' && p.name ? p.name : p.id, colour: rowColour(p.id, i),
+        size: 'mid', selected: on, icon: on ? 'check' : null,
+        onTap: () => { if (set(p.id)) prepare(p.id); },
+      };
     });
-    return rs;
   }
 
-  // The second line: whether the worn pack brings its own UI, as far as the switch says it is used.
-  function lineTwo() {
-    if (!match()) return LINE_OFF;
-    const pick = get();
-    const entry = list().find((p) => p.id === pick);
-    return entry && entry.ui === true ? LINE_OWN : LINE_NONE;
-  }
-
-  // The icon tile and the lines under the last row.
-  function drawUnder(ctx, th, L) {
-    const U = TWC.slotsUI;
-    const last = L.buttons.length ? L.buttons[L.buttons.length - 1].rect : null;
-    const top = last ? last.y + last.h : L.panel.y + 66;
-    const x = U.CX - ICON / 2, y = top + ICON_GAP;
+  // The icon tile under the last pack row.
+  function drawIcon(ctx, th, L) {
+    let last = null;
+    for (const b of L.buttons) if (b.id.indexOf(ROW_PREFIX) === 0) last = b.rect;
+    if (!last) return;
+    const x = CX - ICON / 2, y = last.y + last.h + ICON_GAP;
     if (TWC.shape && isFn(TWC.shape.rrect)) {
       TWC.shape.rrect(ctx, th, x - TILE_PAD, y - TILE_PAD, ICON + TILE_PAD * 2, ICON + TILE_PAD * 2, 14, 'panelDark', { stroke: 'ink', lw: 1 });
     }
@@ -167,27 +169,26 @@
         if (look) P.draw.icon(ctx, look, x, y, ICON);
       } catch (e) { /* the plain tile stays */ }
     }
-    const ly = y + ICON + LINE_GAP;
-    U.textBlock(ctx, th, LINE, U.CX, ly, { size: LINE_SIZE, maxW: L.panel.w - 48 });
-    U.textBlock(ctx, th, lineTwo(), U.CX, ly + LINE_H + LINE2_GAP, { size: LINE_SIZE, maxW: L.panel.w - 48, maxLines: LINE2_LINES });
   }
 
   TWC.slotsScreens.look = {
-    title: 'Look',
+    title: 'Looks',
     back: 'menu',
-    make() {
-      const U = TWC.slotsUI;
-      // the rows alone, to measure the list screen's own height; the screen adds EXTRA under it for the icon and the line
-      const probe = U.listScreen({ id: 'slots-look-probe', title: 'Look', build() { return { buttons: rows() }; } });
-      return U.listScreen({
-        id: 'slots-look', title: 'Look',
+    make(app) {
+      void app;
+      const probe = TWC.menuList.listScreen({ id: 'slots-look-probe', title: 'Looks', build() { return { buttons: rows() }; } });
+      return TWC.menuList.listScreen({
+        id: 'slots-look', title: 'Looks',
         init() { prepare(get()); },
         build(s) {
-          const natural = probe.layout(s).panel;
-          const h = Math.min(U.H - 32, natural.h + EXTRA);
-          return { buttons: rows(), panel: { x: natural.x, y: Math.max(16, Math.round((U.H - h) / 2)), w: natural.w, h } };
+          const buttons = rows();
+          if (!buttons.length) return { buttons };
+          // the panel covers the rows and the icon tile under them, centred as the list screen centres its own
+          const P = probe.layout(s).panel;
+          const h = Math.min(640 - 32, P.h + TILE_ROOM);
+          return { buttons, panel: { x: P.x, y: Math.max(16, Math.round((640 - h) / 2)), w: P.w, h } };
         },
-        draw(ctx, s, th, L) { drawUnder(ctx, th, L); },
+        draw(ctx, s, th, L) { drawIcon(ctx, th, L); },
       });
     },
   };

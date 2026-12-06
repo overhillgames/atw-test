@@ -2,12 +2,12 @@
   "source": "concepts/sheet-7",
   "files": {
     "engine.js": {
-      "sha256": "e4957e8cfdca46fd6abb139c04b63fb3016d0bd4f6351bbb74454575d5a65a40",
-      "bytes": 147964
+      "sha256": "61639fd78a83bab60b4af832a42e9fe565abb9522784869be60085f5f315a24b",
+      "bytes": 150117
     },
     "rules-slots.js": {
-      "sha256": "2b46245544ec59c3db1a3a8f2b7afbe96928bf9a1a7348e9f260954b556f730f",
-      "bytes": 236952
+      "sha256": "fd85e3f0629ce76128337ca0ff4bdb72e7784563185dc134aa72f96a84dda0f9",
+      "bytes": 240558
     },
     "slots-sfx.js": {
       "sha256": "7036553b189edec38772997dda4601c55012d02350dffa7472c99f4e5ec58a69",
@@ -18,20 +18,95 @@
       "bytes": 69665
     },
     "slots-view.js": {
-      "sha256": "efd807588b02c9493299c815a27091bd9f40aa78baa76130b994a84fcaa97090",
-      "bytes": 292471
+      "sha256": "bcca3e8a8890591882ddc6ee2cf2d7124fc589f9c8697889a979c9cc265ab7c4",
+      "bytes": 312531
     },
     "slots-dock.js": {
-      "sha256": "bd11119612edbe552ba19b6cbd3e9f988397d6410a35682c270e9af71e94d392",
-      "bytes": 92652
+      "sha256": "c45aebeb4b76e866c3be285356cb31aff98802d30f406d13a487ce2eaf7c24f0",
+      "bytes": 95012
     },
     "pack-page.js": {
-      "sha256": "884a006c4b3cd31abdae302b7e4844408cb30bdb87e9aeae13a2a6c63b061f1e",
-      "bytes": 111489
+      "sha256": "2775c96e2aabc99b9e2774611fd4bdfea77ea8635e1cbefeaf1fc0268c112e48",
+      "bytes": 111533
     },
     "slots-packs.js": {
-      "sha256": "bbb2ede2961c860ee3b80bf51595aec94f111d8ccd13aa5f02ec40160230407b",
-      "bytes": 60804
+      "sha256": "6f532bf3f5e09c50c41cd9d2d97b292933125df295346994aa80454129fed4e4",
+      "bytes": 66617
+    },
+    "slots-orcs.js": {
+      "sha256": "c1c4696764ff618befadff4b1772efe2802c461c56b78a6404518af1762b7950",
+      "bytes": 45172
+    },
+    "slots-orcs-fighters.js": {
+      "sha256": "7ef5bc4e9b58a185886a5d9a7fa5806a8fc0ef5801e7d938a827f7437cbdcd73",
+      "bytes": 26848
+    },
+    "slots-orcs-riders.js": {
+      "sha256": "0c51f59e10e24dd947eab0394be9ce8782026df4e0ab947e33c69bf8d973ce4c",
+      "bytes": 18261
+    },
+    "slots-orcs-works.js": {
+      "sha256": "a9e9dc2a9901de72f739a1b94eb082956b4f983ddb070ce82fddb3a91b6d6741",
+      "bytes": 26395
+    },
+    "slots-roster.js": {
+      "sha256": "6a7bef4c35f97fbb059eb3255f2eea5ec657b1d4e2e4e1c4f2b4c2ee3438a49a",
+      "bytes": 2775
+    },
+    "learn-core.js": {
+      "sha256": "111ebffac96ab3f9e03dabd6dec376e7289ffd5c782135003376fda7832f01b7",
+      "bytes": 77643,
+      "source": "concepts/sheet-9"
+    },
+    "learn-story.js": {
+      "sha256": "bf819bd64ca194fb2c24f6768b83bc946e7042980a88dfab21e75efd9fffb207",
+      "bytes": 17661,
+      "source": "concepts/sheet-9"
+    },
+    "learn-press.js": {
+      "sha256": "9e226c14cfdcd7f2622e38ec2100f5a5a9ab10d20dd646cdc31c24b03c981f58",
+      "bytes": 9530,
+      "source": "concepts/sheet-9"
+    },
+    "learn-cards.js": {
+      "sha256": "9993f84b531e9140011582793e5f2030f2793fc2ba7f916c360192ad0087f070",
+      "bytes": 15463,
+      "source": "concepts/sheet-9"
+    },
+    "menu-art.js": {
+      "sha256": "215d73a364fbe71f2642ebef5f9520c7e88ae217588a6e5b2f736f6371012ac6",
+      "bytes": 41430,
+      "source": "concepts/sheet-8"
+    },
+    "menu-kit.js": {
+      "sha256": "1de9e7609afbec7ce88efba701e8c41517d717e7b65106193709d8d6ec961224",
+      "bytes": 40014,
+      "source": "concepts/sheet-8"
+    },
+    "menu-screen.js": {
+      "sha256": "0617e738e01c213283f4eed7685653aa32a59e4a94161e9faf3b326f2dda7ea9",
+      "bytes": 13813,
+      "source": "concepts/sheet-8"
+    },
+    "menu-list.js": {
+      "sha256": "6f655f28ce7fd6bfb352685275c538a11ac59eca4ab41d94e92de6054143ca3a",
+      "bytes": 22447,
+      "source": "concepts/sheet-8"
+    },
+    "menu-trans.js": {
+      "sha256": "bf59c2f0c034eec33e6407f63dbaa5096b201eeec68c4a09d4b234d44297a57b",
+      "bytes": 27601,
+      "source": "concepts/sheet-8"
+    },
+    "slots-field.js": {
+      "sha256": "1e720e2907e4fa0786591fb2bdfb2ce8147939ca70da4208680d37bec0413d92",
+      "bytes": 9803,
+      "source": "concepts/sheet-8"
+    },
+    "menu-battle.js": {
+      "sha256": "9b607651901bc3a7248aae8e285630a98e17b9841b9f0ca65784d300cbeae760",
+      "bytes": 30495,
+      "source": "concepts/sheet-8"
     },
     "gauntlet-kit.js": {
       "sha256": "2eb343c3b714c85955ee3ecc732728c36f2e7b91e7f8b4204cce42e6fc8f3cca",

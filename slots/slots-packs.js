@@ -7,16 +7,30 @@
    is a pack made ready to draw. Each player wears one look.
 
    TWC.slotsPacks = {
-     PACKS            frozen, in picker order: { id 'toy', name 'Toybox', theme 'toy', made 'code' }, { id 'neon', name 'Neon', theme
+     PACKS            frozen, in picker order: { id 'toy', name 'Humans', theme 'toy', made 'code' }, { id 'neon', name 'Neon', theme
                       'glow', made 'code', ui 'neon' }. The first is the default. ui is the UI style a code pack's UI sheet is drawn in
-                      (Toybox has none).
+                      (Humans has none). The id 'toy' and the theme 'toy' stay; only the shown name is Humans (plan
+                      .plans/ltw-slots-humans-orcs.md, step 2).
+     RIVAL            'rival': the id of the red Humans, the pack the Rival wears (plan .plans/ltw-slots-sheet-8-base-ui.md, step 3).
+                      A hidden code pack { id 'rival', name 'Humans', made 'code' }: not in PACKS, list() or other() (so the pickers
+                      and "the next pack" do not change), and add() refuses its id; prepare, get and wear know it. Its look's th is a
+                      copy of the toy theme made once, id and name 'toy-rival', in which every colour key starting with 'you' takes
+                      the value of its 'foe' twin (you, youLight, youDark take foe, foeLight, foeDark); every other field and colour
+                      is the toy theme's. Its sheet, icon and every engine figure are drawn in that copy, so the fighters, the guard,
+                      the gate's band and flags and the tower are red, and its ground is Toybox's. colours null, ui null.
      ART              'sheet' (default) or 'code'. 'code' makes every figure helper (unit, guard, gate, tower, dart) return false, so the
                       view draws every figure with the engine in the look's theme. ring, ground and icon do not read it.
      TURN             the top player's rule per figure (a fresh copy on every read), TWC.packPage.layout().turn: { grunt, brute, giant,
                       guard, gate, tower: 'none', charger: 'flip', dart: 'aim' }. A pack with topDown: true makes every 'none' a 'flip'.
      lastError        null, or the plain reason the last add() was refused.
-     list()           [{ id, name, made: 'code' | 'files', ui: true | false }]: PACKS, then the packs added from files, a fresh copy. ui:
-                      whether the pack brings a UI sheet (a code pack with a ui style; a file pack added with a ui picture).
+     list()           [{ id, name, made: 'code' | 'files', ui: true | false }]: PACKS, then the packs added from files, a fresh copy,
+                      without the retired packs. ui: whether the pack brings a UI sheet (a code pack with a ui style; a file pack
+                      added with a ui picture).
+     retire(id)       hides a code pack from list() (and so from other() and every picker): id is the id of a PACKS entry other than
+                      the first. Returns true (also when it is already retired); anything else (the first pack, 'rival', a pack from
+                      files, an unknown id, a non-string) returns false and changes nothing. There is no way back. An explicit
+                      retired id still prepares, gets and wears; nothing in the game asks for one.
+     retired()        a fresh array of the retired ids, in PACKS order.
      add(record)      { id, name?, theme?: 'toy', sheet, background?, icon?, ui?, topDown?: false }. sheet, background, icon and ui are an
                       address, a data address, or an image or canvas (ui is kept in the pack's src.ui). Returns the id, or null with the
                       reason in lastError (no record, a bad id, an id of PACKS, no sheet). Adding the same id again replaces that pack
@@ -44,10 +58,11 @@
      UIS              frozen, in picker order: { id 'clean', name 'Clean' }, { id 'deck', name 'Deck' }, { id 'plain', name 'Plain' }. The
                       first is the default wherever "the first UI" is used.
      uiList()         [{ id, name }]: UIS, a fresh copy.
-     setUi(id)        an id of UIS puts that UI style in force and returns the id; 'pack' puts "match my pack" in force and returns
-                      'pack'; anything else (null, undefined, 'look', 'neon', an unknown id) puts none in force and returns null. wear()
-                      and clear() never touch it.
-     ui()             null (the default: the UI follows the look you wear), or { id, name, th } for the style in force: th is an
+     setUi(id)        an id of UIS, or 'tower' (THE TOWER UI STYLE below), puts that UI style in force and returns the id; 'pack' puts
+                      "match my pack" in force and returns 'pack'; anything else (null, undefined, 'look', 'neon', an unknown id) puts
+                      none in force and returns null. wear() and clear() never touch it.
+     ui()             null (the default: the UI follows the look you wear), or { id, name, th } for the style in force ('tower' gives
+                      { id 'tower', name 'Tower', th }): th is an
                       engine theme object made once, on first use, from TWC.themes (id and name 'ui-<id>', label the display name,
                       every field the engine's theme comment lists); null when the engine's themes are missing. These themes never
                       carry pieces.
@@ -57,7 +72,7 @@
                       setUi(UIS[0].id) gives). Called every frame: once the sheets and looks are made it builds nothing.
      uiSheet(id)      for 'clean', 'deck' or 'neon': the UI sheet of that style drawn in code, made once on first call and kept:
                       { id, name, sheet, cells, th, ready, failed }; th is a copy of the style's theme with pieces when ready, else null.
-                      null for anything else ('plain' has no skin, so no sheet).
+                      null for anything else ('plain' has no skin, so no sheet; 'tower' has none drawn).
                       THE SKIN. 'clean' and 'deck' are the designed styles: lw 2.4, r 10, and th.skin, a frozen object
                       { tray, well, plate, cardShadow, sheet } with all five true (the dock and the view draw a designed shape where
                       a flag is set). They carry five more colour keys in th.c: tray, trayEdge, trayInk, well, plate; Deck differs
@@ -67,6 +82,13 @@
                       uiSheet('neon'): the glow theme's fields and flags as they are, glow's colour table with five keys laid over
                       (tray '#0b1029' a very dark navy, trayEdge '#3fe0ff' a lit cyan, trayInk '#dff4ff' pale, well '#050817' darker
                       than the tray, plate '#03040c' near black), id and name 'ui-neon', label 'Neon', and the frozen skin of five flags.
+                      THE TOWER UI STYLE (plan .plans/ltw-slots-sheet-8-base-ui.md, step 3). The game's one UI, in the main menu's
+                      family and quieter than it. Not in UIS, uiList() or the UI sheets (uiSheet('tower') is null), but setUi('tower')
+                      puts it in force. The toy theme's fields as they are (its own lw 3 and r 9), the toy colour table with five keys
+                      laid over (tray '#f3e6c8' a warm cream, trayEdge '#2b2238' and trayInk '#2b2238' the toy ink, well '#e2d2ad' a
+                      deeper cream, plate '#f8eed8' a pale cream), id and name 'ui-tower', label 'Tower', and the frozen skin
+                      { tray, well, plate, cardShadow, sheet, calm }, all six true. calm asks the view, the dock and the engine for
+                      the quiet battle (they read it from th.skin only); no other style's skin has it.
      draw            the helpers below.
    }
    A sheet of another size with the same shape (3072 x 4096, say) is accepted and its cells are scaled; any other shape fails with
@@ -181,9 +203,13 @@
   const ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/i;
 
   const PACKS = Object.freeze([
-    Object.freeze({ id: 'toy', name: 'Toybox', theme: 'toy', made: 'code' }),
+    Object.freeze({ id: 'toy', name: 'Humans', theme: 'toy', made: 'code' }),
     Object.freeze({ id: 'neon', name: 'Neon', theme: 'glow', made: 'code', ui: 'neon' }),
   ]);
+  // The red Toybox (plan .plans/ltw-slots-sheet-8-base-ui.md, step 3): the pack the Rival wears, hidden. Not in PACKS, so list(),
+  // other() and the pickers do not change; packOf knows it, so prepare, get and wear do. Its look's theme is rivalTheme(), not toy.
+  const RIVAL = 'rival';
+  const RIVAL_PACK = Object.freeze({ id: RIVAL, name: 'Humans', theme: 'toy', made: 'code' });
 
   /* ------------------------------------------------------------------ small helpers */
   function num(v, d) { return typeof v === 'number' && Number.isFinite(v) ? v : d; }
@@ -213,9 +239,16 @@
   const LOOKS = new Map();   // id -> look
   let WORN = null;           // { you, them } ids while somebody wears something
 
-  function packOf(id) { return PACKS.find((p) => p.id === id) || FILES.find((p) => p.id === id) || null; }
+  function packOf(id) { return PACKS.find((p) => p.id === id) || (id === RIVAL ? RIVAL_PACK : null) || FILES.find((p) => p.id === id) || null; }
   function hasUi(p) { return p.made === 'code' ? typeof p.ui === 'string' : !!p.src && p.src.ui != null; }
-  function list() { return PACKS.concat(FILES).map((p) => ({ id: p.id, name: p.name, made: p.made, ui: hasUi(p) })); }
+  const RETIRED = new Set();   // ids of PACKS (never the first) hidden from list(); there is no way back
+  function list() { return PACKS.concat(FILES).filter((p) => !RETIRED.has(p.id)).map((p) => ({ id: p.id, name: p.name, made: p.made, ui: hasUi(p) })); }
+  function retire(id) {
+    if (typeof id !== 'string' || id === PACKS[0].id || !PACKS.some((p) => p.id === id)) return false;
+    RETIRED.add(id);
+    return true;
+  }
+  function retired() { return PACKS.filter((p) => RETIRED.has(p.id)).map((p) => p.id); }
   function known(id) { return typeof id === 'string' && !!packOf(id); }
   function resolve(id) { return known(id) ? id : PACKS[0].id; }
 
@@ -224,7 +257,7 @@
     if (!record || typeof record !== 'object') return refuse('A pack is a record: { id, name, sheet }.');
     const id = record.id;
     if (typeof id !== 'string' || !ID_RE.test(id)) return refuse('A pack id is 1 to 32 letters, digits, - or _, starting with a letter or a digit.');
-    if (PACKS.some((p) => p.id === id)) return refuse('"' + id + '" is a pack made in code. Choose another id.');
+    if (PACKS.some((p) => p.id === id) || id === RIVAL) return refuse('"' + id + '" is a pack made in code. Choose another id.');
     const pic = (v) => (typeof v === 'string' && v.length > 0) || (!!v && typeof v === 'object');
     if (!pic(record.sheet)) return refuse('A pack needs a sheet.');
     const theme = typeof record.theme === 'string' && TWC.themes && isTheme(TWC.themes[record.theme]) ? record.theme : 'toy';
@@ -290,9 +323,29 @@
     for (const fn of w) fn(look);
   }
   function fail(look, why) { look.ready = false; look.failed = why; settle(look); return look; }
+  // The red Toybox's theme: a copy of the toy theme, made once (again only if TWC.themes.toy is replaced), id and name 'toy-rival',
+  // in which every colour key starting with 'you' takes the value of its 'foe' twin when the toy table has one (you, youLight and
+  // youDark take foe, foeLight and foeDark). Every other field and colour is the toy theme's, so its ground is Toybox's. null with no
+  // toy theme.
+  let RIVAL_TH = null, RIVAL_FROM = null;
+  function rivalTheme() {
+    const t = toy();
+    if (!isTheme(t)) return null;
+    if (RIVAL_TH && RIVAL_FROM === t) return RIVAL_TH;
+    const c = Object.assign({}, t.c);
+    for (const k of Object.keys(t.c)) {
+      if (k.indexOf('you') !== 0) continue;
+      const twin = 'foe' + k.slice(3);
+      if (Object.prototype.hasOwnProperty.call(t.c, twin)) c[k] = t.c[twin];
+    }
+    RIVAL_TH = Object.assign({}, t, { id: 'toy-rival', name: 'toy-rival', c });
+    RIVAL_FROM = t;
+    return RIVAL_TH;
+  }
+  function packTheme(pack) { return pack === RIVAL_PACK ? rivalTheme() : themeOf(pack.theme); }
   function newLook(pack) {
     const look = {
-      id: pack.id, name: pack.name, th: themeOf(pack.theme), made: pack.made, ready: false, failed: null,
+      id: pack.id, name: pack.name, th: packTheme(pack), made: pack.made, ready: false, failed: null,
       sheet: null, background: null, icon: null, cells: null, colours: null, topDown: pack.topDown === true,
     };
     Object.defineProperty(look, '_wait', { value: [], writable: true, enumerable: false });
@@ -460,17 +513,23 @@
   ]);
   // Neon's UI style (plan .plans/ltw-slots-ui-pack.md, step 2) is made by the same tables but is not in UIS: it is reached only as
   // Neon's ui and through uiSheet('neon'). Its colours are laid over glow's own table, and it keeps glow's fields and flags.
-  const UI_MORE = Object.freeze([Object.freeze({ id: 'neon', name: 'Neon' })]);
-  const UI_BASE = { clean: 'toy', deck: 'toy', plain: 'toy', neon: 'glow' };          // the theme whose top-level fields are copied
-  const UI_FROM = { clean: 'toy', deck: 'toy', plain: 'toy', neon: 'glow' };          // the theme whose colour table the colours are laid over
-  const UI_CHAIN = { clean: ['plain', 'clean'], deck: ['plain', 'clean', 'deck'], plain: ['plain'], neon: ['neon'] };   // the tables, in the order they are laid
+  // The Tower style (plan .plans/ltw-slots-sheet-8-base-ui.md, step 3) is made by the same tables and is not in UIS either, but unlike
+  // Neon's it can be put in force by id (UI_BY_ID): the game's one UI, in the main menu's family. Its colours are laid over the toy
+  // theme's own table (not Plain's greys), it keeps the toy theme's own line and radius, and its skin carries one more flag, calm.
+  const UI_MORE = Object.freeze([Object.freeze({ id: 'neon', name: 'Neon' }), Object.freeze({ id: 'tower', name: 'Tower' })]);
+  const UI_BY_ID = ['tower'];                                          // the hidden styles setUi() takes by id
+  const UI_BASE = { clean: 'toy', deck: 'toy', plain: 'toy', neon: 'glow', tower: 'toy' };   // the theme whose top-level fields are copied
+  const UI_FROM = { clean: 'toy', deck: 'toy', plain: 'toy', neon: 'glow', tower: 'toy' };   // the theme whose colour table the colours are laid over
+  const UI_CHAIN = { clean: ['plain', 'clean'], deck: ['plain', 'clean', 'deck'], plain: ['plain'], neon: ['neon'], tower: ['tower'] };   // the tables, in the order they are laid
   const UI_FLAGS = {
     clean: { lw: 2.4, r: 10 },
     deck: { lw: 2.4, r: 10 },
     plain: {},
     neon: {},
+    tower: {},
   };
-  const UI_SKIN = { clean: true, deck: true, neon: true };              // the styles that carry a skin (plain has none)
+  const UI_SKIN = { clean: true, deck: true, neon: true, tower: true }; // the styles that carry a skin (plain has none)
+  const UI_CALM = { tower: true };                                     // the skins that also carry calm: true (the quiet battle)
   const UI_COLOURS = {
     plain: {
       bg: '#b9bec6', bg2: '#c4c9d0', tuft: '#9aa1ab',
@@ -492,6 +551,11 @@
     neon: {
       tray: '#0b1029', trayEdge: '#3fe0ff', trayInk: '#dff4ff', well: '#050817', plate: '#03040c',
     },
+    // the menu's family, quieter than the menu: a warm cream tray edged in the toy ink (the menu's outline), its words in that ink,
+    // wells a deeper cream, and a pale cream plate so the pictures keep their ink outlines (picked without a screen)
+    tower: {
+      tray: '#f3e6c8', trayEdge: '#2b2238', trayInk: '#2b2238', well: '#e2d2ad', plate: '#f8eed8',
+    },
   };
   const UI_MADE = {};        // id -> the theme, made on first use
   let UI_ID = null;          // the id in force ('pack' for "match my pack"), or null: the UI follows the look you wear
@@ -507,19 +571,23 @@
     const c = Object.assign({}, from.c);
     for (const t of UI_CHAIN[id]) Object.assign(c, UI_COLOURS[t]);
     const th = Object.assign({}, base, UI_FLAGS[id], { id: 'ui-' + id, name: 'ui-' + id, label, c });
-    if (UI_SKIN[id]) th.skin = Object.freeze({ tray: true, well: true, plate: true, cardShadow: true, sheet: true });
+    if (UI_SKIN[id]) {
+      const skin = { tray: true, well: true, plate: true, cardShadow: true, sheet: true };
+      if (UI_CALM[id]) skin.calm = true;
+      th.skin = Object.freeze(skin);
+    }
     UI_MADE[id] = th;
     return UI_MADE[id];
   }
   function setUi(id) {
-    UI_ID = id === 'pack' ? 'pack' : typeof id === 'string' && UIS.some((u) => u.id === id) ? id : null;
+    UI_ID = id === 'pack' ? 'pack' : typeof id === 'string' && (UIS.some((u) => u.id === id) || UI_BY_ID.includes(id)) ? id : null;
     return UI_ID;
   }
   function ui() {
     if (!UI_ID) return null;
     if (UI_ID === 'pack') return packUi();
     const th = uiTheme(UI_ID);
-    return th ? { id: UI_ID, name: UIS.find((u) => u.id === UI_ID).name, th } : null;
+    return th ? { id: UI_ID, name: uiName(UI_ID), th } : null;
   }
   // "Match my pack": the UI of the look you wear when it is ready, else the base (the first style's sheet, or its plain theme while
   // that sheet is not ready). The answer is kept and handed out again while it is the same, so a frame makes nothing new.
@@ -995,10 +1063,11 @@
 
   const API = {
     PACKS,
+    RIVAL,
     ART: 'sheet',
     get TURN() { return turnTable(); },
     lastError: null,
-    list, add, remove, other, prepare, get, wear, worn, clear,
+    list, add, remove, retire, retired, other, prepare, get, wear, worn, clear,
     UIS, uiList, setUi, ui, uiSheet,
     draw: {
       unit: drawUnit, guard: drawGuard, gate: drawGate, tower: drawTower, dart: drawDart, ground: drawGround, ring: drawRing, icon: drawIcon,

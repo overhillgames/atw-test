@@ -1082,7 +1082,9 @@
   // opts { w 150, h 40, hit 0..1 (white flash), broken (rubble, no HP bar), barrier 0..1 (shield dome),
   //        showHp true, phase (seconds, waves the flags),
   //        part: 'back' (shadow, wall, merlons, corner towers, flags, base band, or the rubble),
-  //              'front' (HP bar and number, hit flash, dome), omitted = both as in sheet 1 }
+  //              'front' (HP bar and number, hit flash, dome), omitted = both as in sheet 1,
+  //        barDy 0 (px added to the y of the HP bar and its number only; nothing else moves. Sheet 8's base UI plan, step 4:
+  //              the calm battle lifts the Rival gate's bar above its battlements with it) }
   // Depth: draw the 'back' part in TWC.sorted with y = TWC.gateDepth(y, opts), then 'front' after the
   // sorted pass, so units above the wall's base are hidden by it and the HP bar stays on top.
   function gate(ctx, th, x, y, side, hp, hpMax, o) {
@@ -1150,7 +1152,7 @@
     if (front) {
       if (!o.broken) {
         if (o.showHp !== false) {
-          const bw = Math.min(88, w - 2 * tw - 12), bh = 16, by = (T + B) / 2 - bh / 2 - 2;
+          const bw = Math.min(88, w - 2 * tw - 12), bh = 16, by = (T + B) / 2 - bh / 2 - 2 + num(o.barDy, 0);
           bp(ctx); nr(); rr(ctx, -bw / 2, by, bw, bh, bh / 2);
           ctx.fillStyle = th.c.track; ctx.fill();
           ctx.lineWidth = th.flat ? 1.5 : 2; ctx.strokeStyle = th.flat ? rgba(col(th, sk), 0.8) : th.c.ink; ctx.stroke();
@@ -2147,6 +2149,9 @@
     zap: { n: 6, key: 'spark' }, debris: { n: 12, key: 'stone' },
   };
   const MAX_PARTS = 600;
+  // fx.draw under a calm skin (see fx.draw): floating texts at 0.8 of their size, full alpha to 0.85 of their life; debris chips fade
+  // out as their life left goes from 0.5 to 0.2; spark streaks half as thick (0.4 of their size against 0.8)
+  const FX_CALM = Object.freeze({ textScale: 0.8, textHold: 0.85, debrisFull: 0.5, debrisGone: 0.2, sparkWidth: 0.4 });
   function rnd(fx) { return fx && typeof fx.rnd === 'function' ? fx.rnd() : 0.5; }
   function isFx(fx) { return !!(fx && Array.isArray(fx.parts)); }
 
@@ -2267,9 +2272,19 @@
     },
     // fx.draw(ctx, fx, th): draw rings, particles, flying items, then floating texts (on top).
     // In glow, rings and particles are additive ('lighter'). Does not apply the shake itself.
-    draw(ctx, fx, th) {
+    // A theme whose skin has calm (th.skin.calm === true; sheet 8's base UI plan, the calm battle: only slots-packs.js' hidden
+    // Tower style) changes how three things are drawn, nothing else (what is made, where and for how long is unchanged; FX_CALM):
+    // a floating text is drawn at textScale of its size and at full alpha until textHold of its life, then fades to the end
+    // (else from 0.7); a 'debris' chip fades out between debrisFull and debrisGone of its life left (else it is drawn at a x 1.6
+    // to the end), so no faint chips linger on the field; a 'spark' streak is sparkWidth of its size thick (else 0.8). Without calm every call
+    // is as before.
+    // opts (optional) { place(q) }: q is a floating text's own record (read it, do not change it: q.x, q.y are where it starts);
+    // place returns { x, y } to draw it from there instead (it rises and fades the same), or null to leave it. With no opts, or no
+    // place, every call is as before.
+    draw(ctx, fx, th, o) {
       th = thm(th);
       if (!isFx(fx)) return;
+      const calm = !!(th.skin && th.skin.calm === true), place = o && typeof o.place === 'function' ? o.place : null;
       ctx.save();
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       if (th.additive) ctx.globalCompositeOperation = 'lighter';
@@ -2285,12 +2300,13 @@
       }
       for (const p of fx.parts) {
         const a = c01(p.life / p.max), c = col(th, p.key);
-        ctx.globalAlpha = p.kind === 'smoke' ? a * 0.6 : Math.min(1, a * 1.6);
+        const al = p.kind === 'smoke' ? a * 0.6 : Math.min(1, a * 1.6);
+        ctx.globalAlpha = calm && p.kind === 'debris' ? Math.min(al, c01((a - FX_CALM.debrisGone) / (FX_CALM.debrisFull - FX_CALM.debrisGone))) : al;
         bp(ctx);
         switch (p.kind) {
           case 'spark':
             mv(ctx, p.x, p.y); ln(ctx, p.x - p.vx * 0.04, p.y - p.vy * 0.04);
-            ctx.strokeStyle = c; ctx.lineWidth = p.size * 0.8; ctx.stroke();
+            ctx.strokeStyle = c; ctx.lineWidth = calm ? p.size * FX_CALM.sparkWidth : p.size * 0.8; ctx.stroke();
             break;
           case 'zap': {
             const ca = Math.cos(p.rot), sa = Math.sin(p.rot), s = p.size;
@@ -2346,12 +2362,13 @@
       }
       for (const t of fx.texts) {
         const k = 1 - c01(t.life / t.max);
-        const yy = t.y - 30 * TWC.ease.outCubic(k);
+        const at = place ? place(t) : null, x0 = at && Number.isFinite(at.x) ? at.x : t.x, y0 = at && Number.isFinite(at.y) ? at.y : t.y;
+        const yy = y0 - 30 * TWC.ease.outCubic(k);
         const sc = k < 0.15 ? 0.6 + 0.4 * TWC.ease.outBack(k / 0.15) : 1;
-        const al = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
+        const hold = FX_CALM.textHold, al = calm ? (k > hold ? 1 - (k - hold) / (1 - hold) : 1) : (k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1);
         ctx.save();
-        ctx.translate(t.x, yy); ctx.scale(sc, sc);
-        text(ctx, th, t.str, 0, 0, { size: t.size, weight: 900, colourKey: t.key, outline: true, alpha: al });
+        ctx.translate(x0, yy); ctx.scale(sc, sc);
+        text(ctx, th, t.str, 0, 0, { size: calm ? t.size * FX_CALM.textScale : t.size, weight: 900, colourKey: t.key, outline: true, alpha: al });
         ctx.restore();
       }
       ctx.restore();

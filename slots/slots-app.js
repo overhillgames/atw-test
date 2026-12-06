@@ -1,32 +1,47 @@
 /* Tower slots inside the game: slots-app.js, the app core of www/slots/index.html (plan .plans/ltw-tower-slots-full-ui.md,
-   step 2, "The app core"; run 1's shell, plan .plans/ltw-tower-slots-in-game-ui.md, grown into a small app; online play, plan
-   .plans/ltw-tower-slots-pvp.md, step 5). A screen router, the store, the hosted match flow, the online flow (THE ONLINE FLOW
-   below), the strip above the canvas, the "Paused" card and the online "Leave the match?" card, plus three screens: menu, play,
-   online. The match screen is built in. Every other screen comes from its own file through TWC.slotsScreens.
+   step 2, "The app core"; online play, plan .plans/ltw-tower-slots-pvp.md, step 5; the sheet 8 menu, the doors and the wrapped
+   match, plan .plans/ltw-slots-menu-into-game.md, step 5, "The contract", part D; the short doors on every hop, the default
+   corner, the closed menu buttons, Looks closed and the phone's back, plan .plans/ltw-slots-monday-fixes.md, step 3, "The
+   contract", D). A screen router with one change of screen at a
+   time behind a cover (TWC.menuTrans), the store, the hosted match flow round TWC.menuBattle (the pause button, the paused card,
+   the online leave card and the result card, all drawn on the canvas), the online flow (THE ONLINE FLOW below) and two screens:
+   menu (sheet 8's TWC.menuScreen) and online (a TWC.menuList screen). The match screen is built in. Every other screen comes from
+   its own file through TWC.slotsScreens. The page has no strip and no DOM card: everything a player touches is on the canvas.
 
-   THE COPIED SCRIPTS. engine.js, rules-slots.js, slots-sfx.js, slots-tune.js, slots-view.js, slots-dock.js, pack-page.js and
-   slots-packs.js in this folder are byte-identical copies of ../../../concepts/sheet-7/ (the Overhill repo; gauntlet-kit.js comes
-   from sheet 2), written only by tools/sync-slots.mjs and proved by its --check against SYNC.json. They are never edited here.
-   This file uses them only through TWC.mount, TWC.setCurrentLook, TWC.themes.toy, TWC.slots.create, TWC.slotsView (styles,
-   picker), TWC.slotsModes.round4.runnable (the system is the one constant SYSTEM below), TWC.slotsSfx.unlock (the first tap) and
-   TWC.slotsPacks (wear, worn, clear, other; THE LOOKS below), and draws through TWC.slotsUI (slots-ui.js). It never reads the
-   Rival's dock.
+   THE COPIED SCRIPTS. engine.js, rules-slots.js, slots-sfx.js, slots-tune.js, slots-view.js, slots-dock.js, pack-page.js,
+   slots-packs.js, the four Orcs scripts (slots-orcs.js, slots-orcs-fighters.js, slots-orcs-riders.js, slots-orcs-works.js) and
+   slots-roster.js in this folder are byte-identical copies of ../../../concepts/sheet-7/ (the Overhill repo); gauntlet-kit.js comes
+   from sheet 2; learn-core.js, learn-story.js, learn-press.js and learn-cards.js from sheet 9 (the tutorial match and the Cards,
+   used only by slots-learn.js); menu-art.js, menu-kit.js, menu-screen.js, menu-list.js, menu-trans.js, slots-field.js and
+   menu-battle.js from sheet 8 (the menu, the list screen in the menu's look, the transitions, the field's scenery switch and the
+   wrapper round a match). All are written only by tools/sync-slots.mjs and proved by its --check against SYNC.json. They are
+   never edited here.
+   This file uses them only through TWC.mount, TWC.setCurrentLook, TWC.slots.create, TWC.slotsView (styles, picker), TWC.slotsModes
+   .round4.runnable (the system is the one constant SYSTEM below), TWC.slotsSfx.unlock (the first tap), TWC.slotsPacks (THE LOOKS
+   below), TWC.slotsRoster.apply (once, at boot), TWC.menuScreen.make, TWC.menuList.listScreen, TWC.menuKit.title, TWC.menuTrans.wrap and off, TWC.slotsField.on and
+   TWC.menuBattle (wrap, pause, resume, paused, ask, asking). It never reads the Rival's dock.
 
    RULES FOR EVERY FILE IN THIS FOLDER (the screen files included). A classic script on the one global TWC; nothing touches the
    DOM or draws at load (all DOM work starts in TWC.slotsApp.boot(doc), all drawing in a mounted runnable's draw). Deterministic:
-   no system random, no wall clock, no network; every animation clock advances in a runnable's step, never in its draw, so a
-   frame drawn straight after seek equals a played frame. Never the Rival's dock (TWC.slots.dockOf(m, 1)). Canvas buttons at
-   least 44 logical px tall. Document-relative paths only. The one exception is the online flow in this file: it reaches the
-   network only through TWC.slotsNet (slots-net.js, which owns the clock, the timers and the database) and reads time only
+   no system random, no wall clock, no network, no timer; every animation clock advances in a runnable's step, never in its draw,
+   so a frame drawn straight after seek equals a played frame. The one queued call is the swap of screens (queueMicrotask, see
+   CHANGING SCREENS). Never the Rival's dock (TWC.slots.dockOf(m, 1)). Canvas buttons at least 44 logical px tall. Document-relative
+   paths only. Never change screens from a draw. The one exception to "no network" is the online flow in this file: it reaches
+   the network only through TWC.slotsNet (slots-net.js, which owns the clock, the timers and the database) and reads time only
    through session.serverNow(), from a step or a net state, never from a draw. It never calls firebase or MP itself.
 
    LOAD ORDER (index.html): ../build-info.js, engine.js, rules-slots.js, slots-sfx.js, slots-tune.js, slots-view.js,
-   slots-dock.js, pack-page.js, slots-packs.js, slots-ui.js, then the
-   three Firebase compat SDK files and ../multiplayer.js (all four deferred: they run after parsing, after boot), slots-mirror.js,
+   slots-dock.js, pack-page.js, slots-packs.js, slots-orcs.js, slots-orcs-fighters.js, slots-orcs-riders.js, slots-orcs-works.js,
+   slots-roster.js, learn-core.js, learn-story.js, learn-press.js, learn-cards.js, menu-art.js,
+   menu-kit.js, menu-screen.js, menu-list.js, menu-trans.js, slots-field.js, menu-battle.js, slots-ui.js, then the three Firebase
+   compat SDK files and ../multiplayer.js (all four deferred: they run after parsing, after boot), slots-mirror.js,
    slots-lockstep.js, slots-net.js, slots-app.js, slots-screens.js, gauntlet-kit.js, slots-gauntlet.js, slots-howto.js,
-   slots-music.js, slots-look.js, then TWC.slotsApp.boot(document). A screen file that is missing simply leaves its screens
-   unregistered; a missing slots-net.js makes Play Online show the "not available" screen; a missing slots-packs.js wears nothing
-   (every match in the toy look, as before run 2).
+   slots-learn.js, slots-music.js, slots-look.js, then TWC.slotsApp.boot(document). A screen file that is missing simply leaves
+   its screens unregistered (the menu's button for it does nothing); a missing slots-net.js makes Play Online show the "not
+   available" screen; a missing slots-packs.js wears nothing; a missing slots-roster.js leaves Neon listed and Orcs out; missing
+   Orcs scripts (or a page that cannot make a canvas) leave Humans alone; missing learn scripts leave Play and Gauntlet ungated; a missing
+   menu-trans.js changes screens at once with no cover; a missing menu-battle.js gives the match the session's own result card
+   (the host then carries buttons and onButton, as before contract D) and no pause button.
 
    ============================================================================================================
    REGISTERING A SCREEN (what a screen file does)
@@ -34,44 +49,80 @@
      TWC.slotsScreens = TWC.slotsScreens || {};          // at load, in every file that registers
      TWC.slotsScreens[id] = {
        title,        // string: the document title ("<title> | Tower slots") and the canvas label
-       back,         // the screen the strip's Back (and app.back()) goes to: a screen id, a function (app) -> id, or null (no
-                     // Back on the strip). Most sub-screens: 'menu'
+       back,         // where app.back() goes: a screen id, a function (app) -> id, or null (nothing). Most sub-screens: 'menu'
        make(app)     // -> a runnable, called every time the screen is shown (app.params is already set). One mount at a time:
                      // the old mount is destroyed before make is called for the next
+       match,        // optional: true dresses the screen like a solo match before it mounts (THE LOOKS: the Tower UI, your
+                     // stored pick against the enemy pack, as a solo match, the field's scenery on) and keeps the pointer on the canvas
+                     // while a thumb is down. TWC.host stays null, there is no hosted run and nothing is recorded
+                     // (slots-learn.js: 'guided' and 'cards')
+       corner,       // optional: the control in the top left corner, drawn and touched by TWC.menuBattle (its opts.top): an
+                     // object { id, icon, label, onTap(), shown(st) } (menu-battle.js), or a function (app) -> such an object
+                     // or null, asked every time the screen is shown. THE DEFAULT (plan .plans/ltw-slots-monday-fixes.md,
+                     // contract D): an entry with no corner field (undefined) whose back, asked when the screen is shown, is a
+                     // screen id gets the round Back button { id: 'back', icon: 'back', onTap: () => app.back() } (target
+                     // { id 'back', label 'back', rect 4, 4, 44 x 44 }, listed after the screen's own targets). It is the one
+                     // way back on every screen: a screen draws no Back row of its own. corner: null means no corner; a
+                     // function that returns null gives none; an entry whose back is null (the menu, the first-time tutorial)
+                     // gets none. The tutorial's Skip is its own corner. The wrapper hides the corner once a hosted session's
+                     // match is over
+       doors,        // optional: true enters the screen through the doors ('gate', card "Get ready!") instead of the short
+                     // doors ('again')
+       result        // optional, read only with match: true: { buttons, onResult(id, app), session(st) } (or a function (app)
+                     // -> that object, asked every time the screen is shown), handed to TWC.menuBattle.wrap as its buttons,
+                     // onResult and session, so a director whose session has host.card false gets the wrapper's result card
      };
+     A made runnable is wrapped, from the inside out: TWC.menuBattle.wrap(r, { top: corner or 'none', buttons, onResult,
+     session }) for an entry with a corner (its own or the default) or with match: true (only top when result is missing); then
+     always TWC.menuTrans.wrap(x, enter). Without TWC.menuBattle the made runnable is mounted bare (no corner). The old field skip
+     is gone and ignored (a corner replaces it).
      runnable = { id, title, length: 0, create(seed), step(s, dt), draw(ctx, s, th), onPointer(s, type, x, y),
-                  targets(s) -> [{ id, label, rect: { x, y, w, h } }] }
-       It is mounted with TWC.mount(slot, runnable, { look: 'toy', seed: 1, loop: false, controls: false, caption: false,
+                  targets(s) -> [{ id, label, rect: { x, y, w, h }, dim }] }
+       It is mounted with TWC.mount(slot, wrapped, { look: 'toy', seed: 1, loop: false, controls: false, caption: false,
        frame: false, label }). length 0 keeps it stepping. onPointer gets 'down' | 'move' | 'up' in logical 360 x 640 units;
-       act on 'down', and ignore touches in capture mode (TWC.capture true). targets(s) lists every button for the check and
-       the capture tool (rects inside the canvas, h >= 44). TWC.slotsUI.listScreen(spec) builds all of this for a panel with a
-       title, lines and buttons (see slots-ui.js).
-     Ids in use: 'menu', 'play', 'online' (this file), 'match' (built in; registering it does nothing), and for the other files
-     'difficulty', 'records' (slots-screens.js), 'gauntlet' (slots-gauntlet.js), 'howto' (slots-howto.js), 'music'
-     (slots-music.js), 'look' (slots-look.js). The menu's buttons for those draw dimmed and do nothing until their file has registered the id.
-     A screen file must not: touch the DOM, mount anything itself, set TWC.host (use app.play), write TWC.rival or TWC.capture,
-     keep a reference to a mount, change screens from a runnable's step or draw or from a match's onEnd (only from a pointer
-     handler or a match result button), or write a store key it does not own (see THE STORE).
+       a touch counts when it goes down and comes up on the same control (TWC.menuList.listScreen builds a whole screen that
+       way: a panel with a title, lines and buttons in the menu's look; the old kit, TWC.slotsUI.listScreen, still acts on
+       'down'). Ignore touches in capture mode (TWC.capture true). targets(s) lists every button for the check and the capture
+       tool (rects inside the canvas, h >= 44).
+     Ids in use: 'menu', 'online' (this file), 'match' (built in; registering it does nothing), and for the other files
+     'settings', 'difficulty', 'records' (slots-screens.js), 'gauntlet' (slots-gauntlet.js), 'howto' (slots-howto.js), 'learn',
+     'cards', 'guided' (slots-learn.js), 'music' (slots-music.js), 'look' (slots-look.js). 'play' is no longer a screen.
+     A screen file must not: touch the DOM, mount anything itself, set TWC.host (use app.play), write TWC.rival, TWC.capture or
+     TWC.menuTrans.off, keep a reference to a mount, change screens from a runnable's step or draw, from make or from a match's
+     onEnd (only from a pointer handler, a corner's onTap or a result button), or write a store key it does not own (THE STORE).
 
    ============================================================================================================
    THE APP (app = TWC.slotsApp; the same object is passed to make(app))
    ============================================================================================================
-     boot(doc)       reads the query, sets TWC.capture and TWC.rival, puts a UI in force (?ui=), the toy look and the strip's colours, resolves the store,
-                     applies the stored music choice (TWC.slotsMusic.apply(), which only sets the code-made music's track and
-                     switches it on or off, the effects on or off and the levels; it starts nothing), wires the strip, the
-                     Paused card and the audio unlock, and shows
-                     the first screen. A second call does nothing.
-     go(id, params)  shows screen id (a registered id or 'match'; anything else means 'menu') with params (any object; default
-                     {}), which app.params holds while it is shown. go('match') without app.play plays a solo match. Going to the
-                     screen already shown with no params does nothing; with params it shows it afresh. Leaving 'match' always
-                     clears TWC.host and closes the Paused card. Before boot it only records the screen boot starts on.
+     boot(doc)       first applies the roster, once: TWC.slotsRoster.apply() when it is a function, inside try/catch (a throw is
+                     logged and boot goes on; THE LOOKS), then reads the query, sets TWC.capture, TWC.rival and (capture mode or ?trans=off) TWC.menuTrans.off = true, puts a
+                     UI in force, the toy look, resolves the store, applies the stored music choice (TWC.slotsMusic.apply(), which
+                     sets the music and the effects and starts nothing), listens for the first pointer (MUSIC below) and shows the
+                     first screen with no entrance. A second call does nothing.
+     go(id, params, kind)  asks for screen id (a registered id or 'match'; anything else means 'menu') with params (any object;
+                     default {}), which app.params holds while it is shown. kind is the cover: 'again' (the default: the short
+                     doors, shut and open, no card), 'gate' (the doors and the card "Get ready!"; the default for an entry with
+                     doors: true) or 'fade'. go('match') is
+                     play({ kind: 'solo' }). Asking for the screen already shown (or already asked for) with no params does
+                     nothing; with params it is shown afresh. Leaving 'match' always clears TWC.host. Before boot it only records
+                     the screen boot starts on.
      back()          goes to the current screen's back (a screen id, or a function (app) -> id); nothing when it is null. On
-                     'match' it quits the match like "Quit match" (records nothing; to 'gauntlet' for a gauntlet match, else
-                     'menu'); on an online match it shows the leave card instead (leaveAsk).
-     screen          (getter) the screen shown (before boot the one recorded; 'menu' by default)
-     params          (getter) a copy of the current screen's params
-     play(opts)      starts a hosted match on the 'match' screen (see THE HOSTED MATCH)
-     last            (getter) a copy of the latest match started by play: { kind, stage, rival, seed, level, result } (result
+                     'match' it quits the match like the paused card's Quit (records nothing; to 'gauntlet' for a Gauntlet match,
+                     else 'menu'); on an online match it opens the leave card instead (leaveAsk). The default corner calls it.
+     backKey()       the phone's back (Android). Nothing during a change (busy) or before boot. On 'menu': the App plugin's
+                     minimizeApp() (the app goes to the background), else its exitApp(), each only when it is a function, behind
+                     try/catch (a returned promise's rejection is logged); without the plugin nothing. On 'match': nothing once
+                     the match is over (its result card); online, the leave card closed when it is up (leaveKeep) and opened when
+                     it is not (leaveAsk); solo and Gauntlet, resume() when paused, else pause(). Any other screen: back() (so the
+                     first-time tutorial, whose back is null, does nothing). boot adds one listener, once:
+                     window.Capacitor.Plugins.App.addListener('backButton', () => app.backKey()), only when addListener is a
+                     function there (inside try/catch); with no Capacitor nothing is added
+     soon            (getter) a copy of the menu's closed controls, ['gauntlet'] (SCREENS OF THIS FILE, menu)
+     busy            (getter) true from a change's request to its swap (CHANGING SCREENS)
+     screen          (getter) the screen shown (before boot the one recorded; 'menu' by default). It changes at the swap
+     params          (getter) a copy of the current screen's params. It changes at the swap
+     play(opts)      asks for a hosted match on the 'match' screen (see THE HOSTED MATCH)
+     last            (getter) a copy of the latest match shown by play: { kind, stage, rival, seed, level, result } (result
                      null until it ends), or null
      store           the store (see THE STORE); works before boot (memory only until boot)
      storage         the backing storage, an object with getItem and setItem (removeItem optional). Set it before boot to inject
@@ -80,80 +131,110 @@
      rules()         the Round four rules object (TWC.slots.create({ system: 'round4', seed: 1 }).R, made once and cached).
                      Read it; never write it
      styles()        the nine Rival styles, copies of TWC.slotsView.styles: [{ id, name, group, how }] in the picker's order
-                     (mix, reactor, planner, rareHunter, coinFlip, armyOnly, buffsOnly, firstCard, adaptive)
      levels          the five difficulty levels' Rival style ids, easiest first: ['armyOnly', 'buffsOnly', 'planner', 'mix',
-                     'adaptive'] (store key difficulty is an index into it; the names are the difficulty screen's)
+                     'adaptive'] (store key difficulty is an index into it)
      level()         the stored difficulty index, 0 to 4 (default 2)
      music           (getter) TWC.slotsMusic when that global is an object, else null
-     nav(url)        the ONE way out of the page; "Back to the game" calls it with '../index.html'. Replace it to stub
-                     navigation (TWC.slotsApp.nav = function (url) { ... }). Default: location.href = url
      seek(seconds)   seek(seconds) on the current mount (capture mode: recreate and step to that time, draw once)
-     targets()       the current screen's buttons [{ id, label, rect }] in logical units: the runnable's targets(state); on
-                     'match' the hosted result buttons, TWC.slotsView.picker(state).buttons ([] while the match runs). [] before
-                     boot or when nothing is mounted. The menu's ids: play, online, difficulty, records, music, look, howto, back;
-                     play's: solo, gauntlet, back; a solo result card's: again, menu; online's by phase (THE ONLINE FLOW):
-                     connecting and searching: cancel; found: none; end (left, gone, desync): again, menu; unavailable:
-                     back; the online result card's: again, menu. The leave card is DOM, not a target (see the strip)
-     pause()         'match' only: pauses the mount and shows the Paused card (what the strip's Menu does). Nothing on an
-                     online match (there is no pause online)
-     resume()        hides the card and resumes the mount (the card's Resume)
-     quit()          the card's "Quit match": clears TWC.host, records nothing, goes to 'gauntlet' for a gauntlet match (or
-                     'menu' if that screen is not registered), else 'menu'. On an online match it is leaveMatch()
-     paused          (getter) true while the Paused card is up
-     leaveAsk()      online match only: shows the leave card (what the strip's Leave does); the match keeps running under it.
-                     Once the match is over it goes straight to the menu (as the result card's Menu)
-     leaveKeep()     hides the leave card (its "Keep playing")
-     leaveMatch()    the leave card's "Leave": counts a loss (once, when the match is under way and not yet counted), calls
-                     TWC.slotsNet.leave('quit') (the opponent gets 'left') and goes to 'menu'
-     leaving         (getter) true while the leave card is up
+     targets()       the mounted wrapper's targets(state) on every screen, the match included: [{ id, label, rect, dim }] in
+                     logical units, and a slide bar (the Sound screen's music and effects) also { kind: 'slider', value } with
+                     value 0..1 (a finite number, else 0), no other entry has kind or value; [] before boot, when nothing is mounted and during a transition. The menu's ids: play,
+                     gauntlet, online, settings, howto, looks (gauntlet and looks with dim: true while they are in soon); a
+                     running solo or Gauntlet match's: pause; paused: resume, quit; an online match's: leave, and with its card
+                     up keep, go; a settled result card's: its buttons (solo again, menu; Gauntlet the stage file's; online
+                     again, menu); a screen with a corner: its own targets, then the corner's (the default corner: back); the
+                     online screen's by phase (THE ONLINE FLOW): connecting and searching: cancel, back (the corner); found:
+                     none; end (left, gone, desync): again, menu; unavailable: back (the corner) alone
+     pause()         a solo or Gauntlet match only: pauses it through TWC.menuBattle.pause on the mounted state (what the pause
+                     button does: the paused card with Resume and Quit). Nothing on an online match, once it is over or during
+                     a change
+     resume()        TWC.menuBattle.resume on the mounted state (the card's Resume)
+     quit()          the card's Quit: records nothing and goes to 'gauntlet' for a Gauntlet match (or 'menu' if that screen is
+                     not registered), else 'menu'. On an online match it is leaveMatch()
+     paused          (getter) TWC.menuBattle.paused of the mounted match's state
+     leaveAsk()      online match only: opens the wrapper's leave card ("Leave the match?", "It counts as a loss.", "Keep
+                     playing", "Leave"; TWC.menuBattle.ask); the match keeps running under it. Once the match is over it goes
+                     straight to the menu (as the result card's Menu)
+     leaveKeep()     closes the leave card (its "Keep playing")
+     leaveMatch()    the leave card's "Leave" (its onLeave): counts a loss (once, when the match is under way and not yet
+                     counted), calls TWC.slotsNet.leave('quit') (the opponent gets 'left') and goes to 'menu'
+     leaving         (getter) TWC.menuBattle.asking of the mounted online match's state
      online()        the status reader for tools: null when no online flow is shown, else a fresh plain object { state (the
                      last net state, 'over' after a normal end), phase (the online screen's: connecting | searching | found |
                      starting | playing | over | end | unavailable), end (null | 'left' | 'gone' | 'desync'), backend, role,
-                     me, opponentName, opponentLook (the session's, a string or null), tick, target, waiting, lockState, late, hashes, lastHashTick (from session.lock and its
-                     stats), away (session.opponentAway), note (the pill the match shows now, '' for none) }; the session
-                     fields are null before 'found' and after an 'opponent-left' search. It stays readable on the end screens
-                     (the last session's figures) until the flow is left
+                     me, opponentName, opponentLook, tick, target, waiting, lockState, late, hashes, lastHashTick, away, note
+                     (the pill the match shows now, '' for none) }; the session fields are null before 'found' and after an
+                     'opponent-left' search. It stays readable on the end screens until the flow is left
      ready           false until the first screen has been shown
+   Gone with contract D: nav, skip, "Back to the game", the 'play' screen, the strip, the DOM cards and the data-paused and
+   data-leaving attributes.
    Query (location.search): ?screen=<a registered id or match> picks the first screen (unknown: menu); ?screen=match plays a
    solo match (in capture mode the sheet's capture match: TWC.host is ignored there); ?capture=1 (or true, or a global
-   TWC_CAPTURE = true) sets TWC.capture = true before anything mounts and adds the class "capture" to <html>; ?rival=<id> (one
-   of the nine style ids; anything else is ignored) is set as TWC.rival before every mount and is the Rival of every solo match
-   started without opts.rival (overriding the difficulty); ?ui=<id> (an id of TWC.slotsPacks.uiList(): clean, deck, plain) puts
-   that UI in force, ?ui=look puts none (the UI follows the look you wear, as run 2), ?ui=pack puts 'pack' (the UI of the pack you
-   wear, else the base UI), anything else (an unknown or empty value) reads as the first of uiList(); with no ?ui= at all the UI
-   follows the stored switch "Match my pack" (TWC.slotsLook.match(): on gives 'pack', off the first of uiList(); THE LOOKS). An
-   explicit ?ui= always wins over the switch. <html data-screen="<id>"> follows the screen shown and
-   <html data-paused="1"> is set while the card is up.
+   TWC_CAPTURE = true) sets TWC.capture = true before anything mounts, adds the class "capture" to <html> and switches the
+   transitions off; ?trans=off switches the transitions off (TWC.menuTrans.off = true; without either the app leaves off as it
+   found it); ?rival=<id> (one of the nine style ids; anything else is ignored) is set as TWC.rival before every mount and is
+   the Rival of every solo match started without opts.rival (overriding the difficulty); ?ui=<id> (an id of
+   TWC.slotsPacks.uiList()) puts that UI in force, ?ui=look puts none (the UI follows the look you wear), ?ui=pack puts 'pack',
+   anything else (an unknown or empty value) the first of uiList(); with no ?ui= at all the UI is always 'tower' (THE LOOKS).
+   <html data-screen="<id>"> follows the screen shown.
+
+   ============================================================================================================
+   CHANGING SCREENS (TWC.menuTrans, menu-trans.js)
+   ============================================================================================================
+     Every mount is TWC.menuTrans.wrap(x, enter), x being the made runnable (wrapped by TWC.menuBattle where REGISTERING A
+     SCREEN says) or the match. enter is null for the first screen at boot (and a fall back to the menu), else { kind, info }.
+     The kinds (plan .plans/ltw-slots-monday-fixes.md, contract D): into a solo or Gauntlet match and into an entry with doors:
+     true 'gate', its card's title (info.title) the run's title (app.play's opts.title) or "Get ready!"; the online flow's own
+     moves 'fade' (the online screen to the online match, the match or a change on its way to it back to the online screen for
+     an end screen or a new search, the searching screen shown again after 'opponent-left', "Play again" from an online result
+     or end screen); every other change 'again', the short doors (shut, open, no card): a menu hop, back(), a result button
+     that plays the same match again (a stage file's retry passes enter: 'again'), leaving a match to the menu or the map (the
+     result card's Menu or Map, the paused card's Quit, the leave card's Leave) and leaving the online screens to the menu
+     (Cancel, Menu, the corner). go's kind and play's opts.enter choose another (an explicit kind always wins).
+     One change at a time. A request (go, back, play, quit, a result button, a menu tap, a net state, a tool) asks the mounted
+     wrapper to leave(state, kind, done) with the target's kind and sets busy. When done is called inside that same leave call
+     (TWC.menuTrans.off) the swap happens at once, in that call; otherwise done comes from the old screen's step once its cover
+     is shut, and the swap runs on a microtask after that step (window.queueMicrotask, else globalThis.queueMicrotask), or at once
+     where there is neither. While a change is on its way out a new request starts no second leave: it replaces where the change
+     goes (the latest wins), so a net state that arrives during a fade is never lost. Nothing is made for a target until the
+     swap: the swap stops the net layer when the target is not an online screen, destroys the old mount, makes the match's run
+     (its seed, app.last) or the screen, dresses it (THE LOOKS), sets app.screen and app.params and mounts. A hosted match that
+     is left before its end (any request while it runs) is dropped there and then: its end, should it come during the way out,
+     records nothing.
+     A screen that fails to make or mount is logged; anything but the menu falls back to the menu (no entrance); a menu that fails
+     leaves the note "Tower slots did not load. Reload the page to try again." in the slot.
 
    ============================================================================================================
    THE HOSTED MATCH (app.play)
    ============================================================================================================
-     app.play({ kind, rival, seed, mods, stage, buttons, onButton, onEnd })
+     app.play({ kind, rival, seed, mods, stage, title, enter, buttons, onButton, onEnd })
        kind      'solo' (default) | 'gauntlet' | 'online'. An online match is started only by the online flow (from the net
                  layer's 'playing'; THE ONLINE FLOW); play({ kind: 'online' }) does go('online'), which starts a search
        rival     a Rival style id. Solo default: ?rival when given, else app.levels[app.level()]. Gauntlet default 'mix'
-       seed      the match seed (a finite number, rounded, at least 1). Default: the store's seedNext, which is then raised by
-                 one (so each new match is a new seed without any system random)
+       seed      the match seed (a finite number, rounded, at least 1). Default: the store's seedNext, taken at the swap and
+                 then raised by one (so each new match is a new seed without any system random)
        mods      optional rules override, passed to TWC.slots.create({ system: 'round4', seed, mods }) (mods.R overrides rules)
-       stage     optional (a gauntlet stage number); kept in app.last and app.params
-       buttons   the result card's buttons: an array, or a function (result) -> array resolved when the match ends. The
-                 array is [{ id, label }] (strings), its first two valid entries kept. The function is called once on the
-                 end frame, after the app has recorded the result and called opts.onEnd, with a copy of the result; a throw,
-                 a non-array or no valid entry gives the kind's default. Default solo [{ id: 'again', label: 'Play again' },
-                 { id: 'menu', label: 'Menu' }]; gauntlet [{ id: 'map', label: 'Map' }]. (The session resolves a function
-                 only once the synced slots-view.js supports it; an older copy shows its own default, "Play again")
+       stage     optional (a Gauntlet stage number); kept in app.last and app.params
+       title     optional, a non-empty string: the doors card's title (default "Get ready!"); a Gauntlet stage passes "Stage n"
+       enter     optional: 'gate' (the default: the doors, the card and 3, 2, 1), 'again' (the doors shut and open, no card) or
+                 'fade'
+       buttons   the result card's buttons: an array, or a function (result) -> array called once when the card first needs
+                 it. The array is [{ id, label }] (strings), its first two valid entries kept. A throw, a non-array or no valid
+                 entry gives the kind's default: solo [{ id: 'again', label: 'Play again' }, { id: 'menu', label: 'Menu' }];
+                 gauntlet [{ id: 'map', label: 'Map' }]
        onButton(id, result)  optional: called when a result button is tapped (after the card has settled), instead of the
-                 default handling. Default handling: 'again' plays the same opts again on the next seed (seedNext, or the
-                 given seed + 1 when opts.seed was given); 'menu' goes to 'menu'; 'map' goes to 'gauntlet'; others nothing.
-                 A gauntlet file passes its own buttons and onButton and routes from there (app.play again, or app.go)
-       onEnd(result)         optional: called once when the match ends, after the app has recorded it. Use it to save
-                 progress (a gauntlet unlock) so a quit from the result card keeps it. Never change screens from it
-     It sets TWC.host = { rival, seed, mods, buttons (the array, or a function (result) -> array wrapping the caller's), onEnd,
-     onButton } (slots-view.js, "The hosted mode") and shows 'match'
-     (params { kind, stage, rival, seed }), mounting TWC.slotsModes.round4.runnable unchanged. The match starts at once.
-     result = { won: true | false | null (a draw), hp: [yours, theirs], time (seconds), rival, seed, system: 'round4' }.
-     On the end the app records the result in the store (records; see below) once per match, remembers it in app.last, then
-     calls opts.onEnd. A match quit from the Paused card before its end records nothing.
+                 default handling. Default: 'again' plays the same opts again on the next seed (seedNext, or the given seed + 1
+                 when opts.seed was given) with enter 'again'; 'menu' goes to 'menu'; 'map' goes to 'gauntlet'; others nothing
+       onEnd(result)         optional: called once when the match ends, after the app has recorded it. Never change screens
+                 from it
+     At the swap it sets TWC.host = { rival, seed, mods (when given), card: false, onEnd } (slots-view.js, "The hosted mode";
+     card false: the session draws no result card and the result carries lines { how, hp }) and shows 'match' (params { kind,
+     stage, rival, seed }), mounting TWC.menuTrans.wrap(TWC.menuBattle.wrap(TWC.slotsModes.round4.runnable, { top: 'pause',
+     buttons, onResult(id) (the default handling or onButton), onQuit() (app.quit()) }), enter). The wrapper draws the pause
+     button, the paused card and the result card ("VICTORY", "DEFEAT" or "DRAW", the result's lines and the buttons). result =
+     { won: true | false | null (a draw), hp: [yours, theirs], time (seconds), rival, seed, system: 'round4', lines }. On the end
+     the app records the result in the store (records) once per match, remembers it in app.last, then calls opts.onEnd. A match
+     quit before its end records nothing.
 
    ============================================================================================================
    THE STORE (app.store; one JSON object in storage under (ATW_BUILD.storagePrefix or "") + "slots:v1")
@@ -161,118 +242,135 @@
      store.get(key, fallback)  a deep copy of the value; when the key is missing: fallback if given, else the key's default
                                below (a copy), else undefined
      store.set(key, value)     stores a deep copy (JSON values only) and writes the whole object; undefined deletes the key
-     store.reset()             clears every key (Records' "Reset records" clears everything: the level, the music choice, the
-                               look and the Gauntlet too)
+     store.reset()             clears every key (Records' "Reset records" clears everything)
      Storage that is missing or throws falls back to memory for the rest of the page. Before boot the store is memory only;
      boot loads the stored object and keeps any key set before it.
      Keys (owner: who writes it; anyone may read):
        difficulty  0..4, an index into app.levels; default 2. Owner: the difficulty screen
        seedNext    integer >= 1, the next default match seed; default 1. Owner: the app
        records     { played, won, lost, drawn, byLevel: [{ played, won }] x 5 (by difficulty index), fastestWin: seconds |
-                   null, online: { played, won } }; default all 0 and null. A stored object without online (written before
-                   online play) reads as online 0 of 0. Owner: the app (every hosted match's end adds to played and won /
-                   lost / drawn; a solo match also adds to byLevel[the level when it started] and, on a win, lowers fastestWin
-                   to its time; an online result adds to played and won / lost / drawn and to online.played and, on a win,
-                   online.won, never to byLevel or fastestWin; see THE ONLINE FLOW for what counts). Records' reset uses
-                   store.reset()
-       gauntlet    { unlocked: 1..8 (the highest stage open), cleared: [stage numbers won, ascending] }; default { unlocked: 1,
-                   cleared: [] }. Owner: the gauntlet file (the app only counts a gauntlet match in records)
-       music       { pack: a pack id | 'tune:<code-made track id>' | 'off', volume: 'low' | 'mid' | 'high', sfx: boolean };
-                   no default here (the music file has its own, and reads any other stored pack as that default).
-                   Owner: the music file
-       look        a pack id of TWC.slotsPacks.list() ('toy' Toybox, 'neon' Neon): the look you wear in a match; no default here
-                   (a missing or unknown value reads as the first pack, Toybox). Owner: the look file (slots-look.js, read through
-                   TWC.slotsLook.get())
+                   null, online: { played, won } }; default all 0 and null. A stored object without online reads as online 0
+                   of 0. Owner: the app (every hosted match's end adds to played and won / lost / drawn; a solo match also adds
+                   to byLevel[the level when it started] and, on a win, lowers fastestWin to its time; an online result adds to
+                   played and won / lost / drawn and to online.played and, on a win, online.won, never to byLevel or
+                   fastestWin; see THE ONLINE FLOW for what counts)
+       gauntlet    { unlocked: 1..8, cleared: [stage numbers won, ascending] }; default { unlocked: 1, cleared: [] }. Owner:
+                   the Gauntlet file
+       music       { pack, music: 0..100, effects: 0..100 } (older builds wrote { pack, volume, sfx }, which the music file still
+                   reads); no default here. Owner: the music file
+       look        a pack id of TWC.slotsPacks.list(): the look you wear in a match; no default here. Owner: the look file
+       learn       { done: true } once the tutorial match was finished or skipped. Owner: slots-learn.js
 
    ============================================================================================================
-   THE STRIP, THE PAUSED CARD AND MUSIC
+   MUSIC
    ============================================================================================================
-     The strip above the canvas (DOM, never over the canvas, fixed height so the canvas never moves): "Back" ([data-back]) on
-     every screen but menu and match whose back is not null (it calls app.back()); "Menu" ([data-menu]) on a solo or Gauntlet
-     match (app.pause()); "Leave" ([data-leave]) on an online match instead of Menu (app.leaveAsk()); nothing on menu. The canvas
-     is centred both ways in the space under the strip.
-     The Paused card ([data-pause] in index.html): a small DOM card over the canvas with "Paused", "Resume" ([data-resume],
-     app.resume()) and "Quit match" ([data-quit], app.quit()). The strip and the cards take their colours from the --toy-*
-     variables on <html>: the toy theme's, and while a match is shown the theme of the UI in force (THE LOOKS), else of the look you wear.
-     The leave card ([data-leave-card]): the same kind of card, less dimmed, with "Leave the match?", "It counts as a loss.",
-     "Leave" ([data-leave-go], app.leaveMatch()) and "Keep playing" ([data-leave-keep], app.leaveKeep()). The match keeps running
-     under it. <html data-leaving="1"> is set while it is up. Any screen change hides it.
-     Music: the app calls TWC.slotsSfx.unlock() (the audio context of the effects and the code-made music) and then
+     The app calls TWC.slotsSfx.unlock() (the audio context of the effects and the code-made music) and then
      TWC.slotsMusic.unlock() (each when that function exists) on the page's first pointerdown and again on its first pointerup
      (touch browsers allow audio only from the up), so both must be safe to call more than once. One pointerdown and one
-     pointerup listener on the document, no more.
+     pointerup listener on the document, no more. The same pointerdown listener, on every pointerdown, captures the pointer on
+     the canvas (when the event's target is a canvas with setPointerCapture, it is called with the event's pointerId inside a
+     try): the engine listens for pointerup on the canvas only, so without it a mouse let go outside the picture would leave a
+     slide bar following the mouse (touch already behaves this way). Plan .plans/ltw-slots-sound-screen.md, step 2.
 
-   SCREENS OF THIS FILE (listScreen panels over the dimmed field)
-     menu     "Tower slots"; "Play Match" (play, pulsing), "Play Online" (online); a second block of two rows of halves,
-              "Difficulty" and "Records", "Music" and "Look", then "How to Play" on one full-width row; small "Back to the game"
-              (nav('../index.html')). back null. (Run 2 put "Look" beside "Music" and gave "How to Play" its own row: the panel
-              is 494 tall instead of 434, its last button 24 px above its bottom, inside 360 x 640.)
-     play     "Play Match"; "Solo Match" (app.play solo, pulsing), "Gauntlet" (gauntlet), small "Back" (menu). back 'menu'.
-     online   "Play online" and, by the flow's phase: "Connecting" or "Looking for an opponent" over a moving row of dots with
-              "Cancel" (cancel(), menu); "Opponent found", the opponent's name and a big 3, 2, 1 (no button); the end screens
-              "You win. Your opponent left.", "You win. Your opponent lost their connection.", "The match fell out of step.
-              Nothing was counted." with "Play again" and "Menu"; "Online play is not available right now. Check your
-              connection." with "Back" (menu). Reaching it from any other screen starts a search. back 'menu'.
-     match    TWC.slotsModes.round4.runnable exactly as the sheet runs it, hosted (solo, gauntlet) or driven (online). back:
-              the quit target (online: the leave card).
+   SCREENS OF THIS FILE
+     menu     sheet 8's main menu, TWC.menuScreen.make({ onTap, soon: SOON, look, far }) (no stage): Play, Gauntlet, Play Online
+              and the three round icon buttons (Settings, How to Play, Looks). back null, so no corner. SOON (frozen
+              ['gauntlet'], app.soon; Looks reopened by plan .plans/ltw-slots-humans-orcs.md) is closed for now: drawn dim
+              (Gauntlet with "Coming soon" as its second line), listed with dim: true, and a whole touch on it shows sheet 8's
+              "Coming soon" pill and does nothing else (onTap is not called; menuTap also returns at once for a soon id, so
+              Gauntlet does not start the tutorial). Its screen stays registered: ?screen=gauntlet and app.go() still open it for
+              tools. play: the tutorial (TWC.slotsLearn.start(app)) when TWC.slotsLearn.due(app) is true, else a solo match;
+              online: 'online' (never gated); settings: 'settings'; howto: 'learn' when registered, else 'howto'; looks: 'look';
+              gauntlet: nothing while soon (else the tutorial when due, else 'gauntlet'). A button whose screen is not registered
+              does nothing. A touch counts on down and up on the same button. The title screen's looks (THE LOOKS): every make
+              reads my pick, makes its own pick for the far gate among the other packs (not the kept enemy), prepares both looks
+              (TWC.slotsPacks.prepare, guarded; preparing is not wearing: the menu still wears nothing) and hands the menu look:
+              () => TWC.slotsPacks.get(mine) and far: () => (the far pick ? TWC.slotsPacks.get(it) : null), so with no other pack
+              far gives null and the menu draws today's red far gate. Without TWC.slotsPacks (or its get), and were Looks closed
+              again, neither option is given (the menu as before).
+     online   a TWC.menuList screen "Play online" and, by the flow's phase: "Connecting" or "Looking for an opponent" over a
+              moving row of dots with "Cancel" (grey: cancel(), menu); "Opponent found", the opponent's name and a big 3, 2, 1
+              (no button); the end screens "You win. Your opponent left.", "You win. Your opponent lost their connection.",
+              "The match fell out of step. Nothing was counted." with "Play again" (gold) and "Menu" (grey); "Online play is
+              not available right now. Check your connection." with no button of its own. Its corner is the round Back button
+              { id 'back', icon 'back', onTap app.back() (to the menu, the net layer reset at the swap as Cancel does) },
+              shown while the phase is connecting, searching or unavailable, hidden from "Opponent found" on and on the end
+              screens. Reaching it from any other screen starts a search. back 'menu'.
+     match    TWC.slotsModes.round4.runnable exactly as the sheet runs it, hosted (solo, Gauntlet) or driven (online), inside
+              TWC.menuBattle. back: the quit target (online: the leave card).
 
    ============================================================================================================
-   THE LOOKS (TWC.slotsPacks, slots-packs.js; TWC.slotsLook, slots-look.js; plan .plans/ltw-slots-run-2-packs.md, step 7)
+   THE LOOKS (TWC.slotsPacks, slots-packs.js; TWC.slotsLook, slots-look.js; TWC.slotsField, slots-field.js)
    ============================================================================================================
-     One place decides who wears what: show(). Showing 'match' calls wearFor(run) before it mounts: TWC.slotsPacks.wear(mine,
-     theirs) with mine = TWC.slotsLook.get() (the stored pick; the first pack when the look file is missing) and theirs =
-     TWC.slotsPacks.other(mine) for solo and gauntlet. Online (step 8): find() is given look: mine, which travels with the room,
-     and theirs is the session's opponentLook (kept on the run as run.opponentLook) when it is an id of TWC.slotsPacks.list(),
-     else (null: an older build or no pick; an unknown id) other(mine); the guest's flipped copy already puts it at the bottom,
-     so nothing else changes. Showing any other screen calls TWC.slotsPacks.clear() first, so the menus and their dimmed field are drawn as before
-     run 2 (Toybox). A rematch ("Play again", "Try again"), the next Gauntlet stage and a new online match all show 'match' again,
-     so they wear afresh (and read a pick changed in between); the Paused card, the leave card and the result card are part of the
-     match and keep the look. The view and the session follow the worn looks by themselves (mounts keep passing look: 'toy'): the
-     ground and the figures are drawn in each side's look. Everything else (the dock, the cards, the HUD, the effects, the result
-     card) is drawn in the UI in force (plan .plans/ltw-slots-neutral-ui.md, step 4), one style for the whole screen that no pack
-     changes (plan .plans/ltw-slots-ui-pack.md, step 5: unless the player turns on "Match my pack"): boot() puts a UI in force
-     from ?ui= (see Query), else the first of TWC.slotsPacks.uiList(), and show() decides it again every time a match is about to
-     be shown, before the looks are worn and before stripTheme reads it: an explicit ?ui= wins exactly as at boot ('look' puts
-     none, a known id that one, 'pack' puts 'pack', an unknown value the first UI); with no ?ui=, 'pack' when
-     TWC.slotsLook.match() is true, else the first of uiList(). With 'pack' the UI is the worn pack's own when that pack has a
-     ready UI (ui().from 'pack'), else the base UI (ui().from 'base'); the other player still sees your art pack as before.
-     The raw ?ui= is kept on S.uiQuery. The UI is memory only: never written to the store (the switch's own key uiMatch is
-     slots-look.js's), never handed to slots-net.js (the room and claim writes carry only the look). Missing TWC.slotsLook, a
-     missing match() or a throw read as the switch off (the first UI). With ui()
-     null (?ui=look, or no setUi) the dock and cards follow the look you wear, as run 2. The strip and the DOM cards follow too:
-     applyTheme sets the --toy-* variables from ui().th while a match is shown and a UI is in force, else from worn().you.th, and
-     from the toy theme on every other screen (the menus are still Toybox; nothing worn, a UI is ignored). Without TWC.slotsPacks
-     nothing is worn and every match is Toybox.
+     THE ROSTER (plan .plans/ltw-slots-humans-orcs.md, contract E, "Roster at boot"): boot first calls TWC.slotsRoster.apply()
+     (slots-roster.js) once, when it is a function, inside try/catch (a throw is logged, boot goes on). It retires Neon and installs
+     Orcs (drawn into a canvas from TWC.makeCanvas), so TWC.slotsPacks.list() is Humans and Orcs from then on (Humans alone when
+     the Orcs scripts are missing or no canvas can be made). Nothing else here calls it.
+     LOOKS OPEN (plan .plans/ltw-slots-humans-orcs.md, contract E): SOON no longer holds 'looks', so the menu's brush opens the
+     Looks screen and a match wears your stored pick. Solo and Gauntlet always fight a pack that is not yours; online you fight the other player's own pick.
+     One place decides who wears what: the swap. A solo or Gauntlet match, an online match and an entry with match: true are
+     dressed before they mount: the UI put in force (?ui= when the page has one, by the rules under Query; else 'tower'),
+     TWC.slotsPacks.wear(mine, theirs) and TWC.slotsField.on = true. Who wears what (wearFor):
+       mine     TWC.slotsLook.get(): the stored pick, an id of TWC.slotsPacks.list(), else the first pack (the first pack too when
+                the look file is missing)
+       others   the ids of TWC.slotsPacks.list() but mine, in list order
+       theirs   online, when the opponent's pick as the room carried it (run.opponentLook) is any pack of the list: that pick, also
+                when it equals mine (Humans against Humans, Orcs against Orcs; S.enemy is not read or written; plan
+                .plans/ltw-slots-online-mirror.md). Else (solo, Gauntlet, an unknown or missing pick): the kept enemy S.enemy when it
+                is one of others; else a new pick from others, kept in S.enemy. With others empty (no second pack: the Orcs
+                scripts missing, no canvas): TWC.slotsPacks.RIVAL, the Rival's red copy of the first pack
+                (TWC.slotsPacks.other(mine) where RIVAL is missing), as before; online with one pack only and a known pick: that
+                pack against itself
+       the pick others[mix(n) % others.length], n = the store's seedNext as read at that moment (an integer, at least 1; the
+                store is not written) plus a memory counter (S.picks) that starts at 0 and goes up by one per pick; mix(n) =
+                Math.imul(n, 2654435761) >>> 0. No system random and no clock. With two packs it is always the other one
+       S.enemy  memory only (never stored, never sent), cleared at every swap to the menu: a rematch ("Play again"), the next
+                Gauntlet stage and a dressed screen keep the enemy; a fresh match from the menu rolls again
+     find() is given look: mine, which travels with the room; each device decides its own enemy, so online each
+     player sees the other's own pick at the top, the same pack on both sides when both picked it (the view washes each half of
+     the ground then); solo and Gauntlet show a pack picked from the others.
+     The title screen (the menu; SCREENS OF THIS FILE, menu) makes its own pick among others for its far gate, separately from
+     the match's (it neither reads nor writes S.enemy; it does move the counter).
+     Every other screen: TWC.slotsPacks.clear() (nothing worn) and TWC.slotsField.on = false. TWC.slotsLook.match() is no longer
+     read. A rematch, the next Gauntlet stage and a new online match each swap to 'match' again, so they wear afresh. The UI is
+     memory only: never written to the store, never handed to slots-net.js. Without TWC.slotsPacks nothing is worn.
+     LOOKS CLOSED (plan .plans/ltw-slots-monday-fixes.md, contract D; kept in the code, looksClosed()): were 'looks' put back in
+     SOON, mine would be the first pack of TWC.slotsPacks.list() whatever is stored (the store's look key never read or written
+     for it), every enemy, online too, TWC.slotsPacks.RIVAL (other(mine) where RIVAL is missing), find() given that first pack,
+     the menu given no looks and the brush dim, exactly as before Looks opened.
 
    ============================================================================================================
    THE ONLINE FLOW (TWC.slotsNet, slots-net.js; TWC.slotsMirror, slots-mirror.js; plan .plans/ltw-tower-slots-pvp.md, step 5)
    ============================================================================================================
-     Showing 'online' from any other screen (the menu's Play Online, go('online'), ?screen=online, play({ kind: 'online' }))
-     calls TWC.slotsNet.find({ look: TWC.slotsLook.get(), onState }) (while the document is still loading, on DOMContentLoaded, so the deferred Firebase
-     files are in). Without TWC.slotsNet the screen shows "not available" at once. The net layer's states move the flow:
+     Swapping to 'online' from any other screen (the menu's Play Online, go('online'), ?screen=online, play({ kind: 'online' }))
+     calls TWC.slotsNet.find({ look: mine (THE LOOKS), onState }) (while the document is still loading, on DOMContentLoaded,
+     so the deferred Firebase files are in). Without TWC.slotsNet the screen shows "not available" at once. The net layer's
+     states move the flow:
        connecting, searching   the online screen ('searching' after 'found', reason 'opponent-left': the session is dropped and
-                               the searching screen shows again, the match unmounted should it be up)
+                               the searching screen shows again, the match unmounted should it be up or on its way)
        found, starting         "Opponent found": every frame the screen's step calls session.lock.advance(session.targetTick())
                                and takes the count, min(3, max(1, ceil((startAt - serverNow()) / 1000)))
-       playing                 the match: show('match', { kind: 'online', role, opponent, seed }) with TWC.host = { name:
-                               session.opponentName, driver, buttons [Play again, Menu], onEnd, onButton }. The driver: match()
-                               is session.lock.real for the host (me 0) and one mirror's update(session.lock.real) for the guest
-                               (me 1), the same object for the match's life; advance(dt) calls session.lock.advance(session.
-                               targetTick()); clock() is the server's seconds since startAt held between the rules' time t and
-                               t + one tick, still while the engine waits and t once over; send(a) is session.lock.queue(
-                               TWC.slotsMirror.flipAction(a)); note() is "Waiting for opponent" once the engine has been
-                               waiting, or session.opponentAway has been true, for NOTE_AFTER_MS (1000 ms) without a break,
-                               else ''. No bot is made.
-       a normal end            (no net state) the result card: the result is recorded, "Play again" searches again (back to
-                               the online screen, a new find), "Menu" calls reset() and goes to 'menu'
-       left, gone, desync      the end screen (the match unmounted when it is up; it works before the match too)
-       unavailable             the "not available" screen with Back
+       playing                 a change to the match with kind 'fade' (its engine keeps advancing through the fade), params
+                               { kind: 'online', role, opponent, seed }, TWC.host = { name: session.opponentName, driver, card:
+                               false, onEnd } and TWC.menuBattle.wrap(match, { top: 'leave', onLeave: leaveMatch, buttons
+                               [Play again, Menu], onResult }). The driver: match() is session.lock.real for the host (me 0) and
+                               one mirror's update(session.lock.real) for the guest (me 1), the same object for the match's life;
+                               advance(dt) calls session.lock.advance(session.targetTick()); clock() is the server's seconds since
+                               startAt held between the rules' time t and t + one tick, still while the engine waits and t once
+                               over; send(a) is session.lock.queue(TWC.slotsMirror.flipAction(a)); note() is "Waiting for
+                               opponent" once the engine has been waiting, or session.opponentAway has been true, for NOTE_AFTER_MS
+                               (1000 ms) without a break, else ''. No bot is made.
+       a normal end            (no net state) the wrapper's result card: the result is recorded, "Play again" searches again
+                               (back to the online screen, a new find), "Menu" calls reset() and goes to 'menu'
+       left, gone, desync      the end screen (the match unmounted when it is up or on its way; it works before the match too)
+       unavailable             the "not available" screen with the corner's round Back button (no Back row)
+     A net state that arrives while a change is taking the page away from the online screens and the online match is dropped.
      Records: a normal end counts as any match (won / lost / drawn) plus online.played and online.won; 'left' and 'gone' count
      as a win; my own Leave (or any other way out of a match under way: Back, go(...), a new search) counts as a loss; 'desync'
      and 'unavailable' count nothing; nothing counts before the match reached startAt. Each match counts at most once.
-     Leaving the online screens or the online match by any route (Cancel, Back, Menu, Leave, any go) cancels or resets the net
-     layer: no search and no session runs behind another screen. TWC.capture: the view ignores TWC.host in capture mode, so an
-     online match cannot be shown there; drive the online flow with capture mode off. */
+     Leaving the online screens or the online match by any route (Cancel, the corner, Menu, Leave, any go) cancels or resets the net
+     layer at the swap: no search and no session runs behind another screen. TWC.capture: the view ignores TWC.host in capture
+     mode, so an online match cannot be shown there; drive the online flow with capture mode off. */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
@@ -282,7 +380,6 @@
   // The rules system the game plays: Round four (Round three with no big versions; plan
   // .plans/ltw-slots-run-1-sound-no-big-pack-page.md, step 8). slots-ui.js, slots-net.js and slots-lockstep.js name it too.
   const SYSTEM = 'round4';
-  const BACK_URL = '../index.html';
   const STORE_NAME = 'slots:v1';
   const LEVELS = ['armyOnly', 'buffsOnly', 'planner', 'mix', 'adaptive'];
   const DEFAULT_LEVEL = 2;
@@ -291,6 +388,24 @@
   const GAUNTLET_BUTTONS = [{ id: 'map', label: 'Map' }];
   const ONLINE_BUTTONS = [{ id: 'again', label: 'Play again' }, { id: 'menu', label: 'Menu' }];
   const MATCH_TITLE = 'Match';
+  // the covers (TWC.menuTrans.KINDS) and the doors card's default title. HOP is the cover of an ordinary change of screen (the
+  // short doors: shut, open, no card; plan .plans/ltw-slots-monday-fixes.md, contract D); the online flow's own moves keep 'fade'
+  const KINDS = ['fade', 'gate', 'again'];
+  const HOP = 'again';
+  const READY = 'Get ready!';
+  // The menu's controls that are closed for now (TWC.menuScreen's opts.soon): drawn dim, a touch shows "Coming soon" and does
+  // nothing else. Their screens stay registered for tools (?screen=gauntlet, app.go). Plan .plans/ltw-slots-monday-fixes.md,
+  // contract D; Looks reopened by .plans/ltw-slots-humans-orcs.md, contract E ("Looks open"). Were 'looks' put back, everyone would
+  // wear the first pack against the Rival and the menu would get no looks, as before (THE LOOKS, looksClosed()).
+  const SOON = Object.freeze(['gauntlet']);
+  // The enemy pick (THE LOOKS, "Who wears what"): a fixed 32-bit integer mix of n, the store's seedNext as read now (not written)
+  // plus a memory counter that goes up by one per pick. No system random, no clock.
+  const PICK_MIX = 2654435761;
+  // the round Back button every screen with a way back gets unless its entry says otherwise (REGISTERING A SCREEN, corner)
+  const BACK_ICON = 'back';
+  // the UI every match is drawn in when the page has no ?ui= (TWC.slotsPacks.setUi('tower'): the menu's family)
+  const UI_TOWER = 'tower';
+  const NOTE_MENU = 'Tower slots did not load. Reload the page to try again.';
   // The online flow's words (plan .plans/ltw-tower-slots-pvp.md, "The app's online screens").
   const ON_WORDS = {
     connecting: 'Connecting',
@@ -319,16 +434,18 @@
     gauntlet: { unlocked: 1, cleared: [] },
   };
 
-  // The app's state. handle = the live mount (or null); run = the hosted match on screen (or null).
+  // The app's state. handle = the live mount (or null); runnable = the wrapped runnable it was given; run = the hosted match on
+  // screen (or null); change = the pending change of screen { target, inLeave, done } from its request to its swap (or null).
   const S = {
     doc: null, win: null, booted: false, screen: 'menu', params: {}, handle: null, runnable: null, rival: undefined,
-    slot: null, backBtn: null, menuBtn: null, pauseEl: null, paused: false, run: null, last: null, pending: null,
+    slot: null, run: null, last: null, pending: null, change: null,
     data: {}, key: STORE_NAME, backend: null, live: false, rules: null, unlocked: { down: false, up: false },
-    // the online flow: leaveBtn / leaveEl = the strip's Leave and the leave card; on = the running flow (or null); onInternal
-    // = true while the flow itself shows its own screen (so show() does not start a new search)
-    leaveBtn: null, leaveEl: null, leaving: false, on: null, onInternal: false,
+    // the online flow (or null)
+    on: null,
     // the raw ?ui= value read at boot (a string), or undefined when the page had none (THE LOOKS)
     uiQuery: undefined,
+    // THE LOOKS, "Who wears what": the kept enemy pack id (memory only; cleared at every swap to the menu) and the pick counter
+    enemy: null, picks: 0,
   };
 
   /* ------------------------------------------------------------------ small helpers (no DOM) */
@@ -342,6 +459,8 @@
   function int(v, d, lo, hi) { v = Math.round(num(v, d)); return v < lo ? lo : v > hi ? hi : v; }
   function clone(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
   function copyRect(r) { return { x: r.x, y: r.y, w: r.w, h: r.h }; }
+  function titleOf(v) { return typeof v === 'string' && v.trim() ? v : READY; }
+  function kindOf(k, d) { return KINDS.indexOf(k) >= 0 ? k : d; }
   function parseQuery(str0) {
     const out = {};
     const s = String(str0 || '').replace(/^[?#]/, '');
@@ -366,6 +485,8 @@
     return isObj(e) && isFn(e.make) ? e : null;
   }
   function known(id) { return id === 'match' || !!entry(id); }
+  // A screen dressed like a solo match (entry field match: true; never 'match' itself, which is dressed by its own run).
+  function dressed(id) { const e = entry(id); return !!e && e.match === true; }
   function idOf(v) {
     const s = String(v == null ? '' : v).replace(/^[?#]/, '').trim();
     return known(s) ? s : 'menu';
@@ -379,6 +500,22 @@
   }
   function quitTarget() {
     return S.run && S.run.kind === 'gauntlet' && known('gauntlet') ? 'gauntlet' : 'menu';
+  }
+  // Sheet 8's two wrappers, read at call time: TWC.menuBattle (the corner, the paused and leave cards, the result card) when it
+  // has what this file uses, and TWC.menuTrans (the covers).
+  function battleApi() {
+    const B = TWC.menuBattle;
+    return B && typeof B === 'object' && ['wrap', 'pause', 'resume', 'paused', 'ask', 'asking'].every((k) => isFn(B[k])) ? B : null;
+  }
+  function transApi() {
+    const T = TWC.menuTrans;
+    return T && typeof T === 'object' && isFn(T.wrap) ? T : null;
+  }
+  // The mounted state (the wrappers return the inner runnable's own state object), or null.
+  function stateNow() {
+    const h = S.handle;
+    if (!h || !isFn(h.state)) return null;
+    try { const st = h.state(); return st && typeof st === 'object' ? st : null; } catch (e) { log('state', e); return null; }
   }
 
   /* ------------------------------------------------------------------ the store */
@@ -492,12 +629,18 @@
     const ok = Array.isArray(list) ? list.filter((b) => isObj(b) && typeof b.id === 'string' && b.id && typeof b.label === 'string' && b.label).slice(0, 2) : [];
     return (ok.length ? ok : kind === 'gauntlet' ? GAUNTLET_BUTTONS : SOLO_BUTTONS).map((b) => ({ id: b.id, label: b.label }));
   }
+  function copyButtons(list) { return isFn(list) ? list : list.map((b) => ({ id: b.id, label: b.label })); }
+  // app.play: asks for the match; its run (the seed, app.last) is made at the swap (hostedMatch).
   function play(opts) {
     opts = isObj(opts) ? opts : {};
     // an online match is started only by the online flow (playOnline); asked for here, it opens the search
     if (opts.kind === 'online') { go('online'); return; }
-    const kind = opts.kind === 'gauntlet' ? 'gauntlet' : 'solo';
     if (!S.booted) { S.screen = 'match'; S.params = {}; S.pending = Object.assign({}, opts); return; }
+    request({ id: 'match', opts: Object.assign({}, opts), kind: kindOf(opts.enter, 'gate'), info: { title: titleOf(opts.title) } });
+  }
+  // At the swap: the run and the host of a solo or Gauntlet match.
+  function hostedMatch(opts) {
+    const kind = opts.kind === 'gauntlet' ? 'gauntlet' : 'solo';
     const lv = level();
     const rival = rivalOf(opts.rival) || (kind === 'solo' ? S.rival || LEVELS[lv] : 'mix');
     const given = typeof opts.seed === 'number' && Number.isFinite(opts.seed);
@@ -509,90 +652,92 @@
       buttons: buttonsOf(opts.buttons, kind),
       onButton: isFn(opts.onButton) ? opts.onButton : null,
       onEnd: isFn(opts.onEnd) ? opts.onEnd : null,
-      opts: Object.assign({}, opts), given, result: null, recorded: false,
+      opts: Object.assign({}, opts), given, result: null, recorded: false, dropped: false,
     };
     S.last = run;
-    const host = {
-      rival, seed, buttons: isFn(run.buttons) ? run.buttons : run.buttons.map((b) => ({ id: b.id, label: b.label })),
-      onEnd(result) { ended(run, result); },
-      onButton(id, result) { pressed(run, id, result); },
-    };
+    const host = { rival, seed, card: false, onEnd(result) { ended(run, result); } };
     if (run.mods) host.mods = run.mods;
-    show('match', { kind, stage: run.stage, rival, seed }, run, host);
+    if (!battleApi()) {
+      // no wrapper to draw the card: the session draws its own, with the run's buttons (as before contract D)
+      delete host.card;
+      host.buttons = copyButtons(run.buttons);
+      host.onButton = (id, result) => pressed(run, id, result);
+    }
+    return { run, host, params: { kind, stage: run.stage, rival, seed } };
   }
-  // From the session's step on the frame the match ends: record once, remember, tell the caller. Never changes screens.
+  // From the session's step on the frame the match ends: record once, remember, tell the caller. Never changes screens. A run
+  // that was left before its end (dropped) records nothing.
   function ended(run, result) {
-    if (run.recorded) return;
+    if (run.recorded || run.dropped) return;
     run.recorded = true;
     run.result = isObj(result) ? clone(result) : { won: null, hp: [0, 0], time: 0, rival: run.rival, seed: run.seed, system: SYSTEM };
-    // an online match counts once: not again when its flow already counted it (it cannot, today: an end state unmounts the match)
+    // an online match counts once: not again when its flow already counted it
     const counted = run.kind === 'online' && run.on && run.on.counted;
     if (run.kind === 'online' && run.on) run.on.counted = true;
     if (!counted) { try { record(run, run.result); } catch (e) { log('record', e); } }
     if (run.onEnd) { try { run.onEnd(clone(run.result)); } catch (e) { log('onEnd', e); } }
   }
-  // From the session's onPointer: a result button.
+  // A result button (the wrapper's onResult, or the session's onButton without the wrapper).
   function pressed(run, id, result) {
     if (run !== S.run) return;
     const res = clone(run.result || result);
-    if (run.onButton) { run.onButton(id, res); return; }
+    if (run.onButton) { try { run.onButton(id, res); } catch (e) { log('onButton', e); } return; }
     if (id === 'again') {
       const o = Object.assign({}, run.opts);
       if (run.given) o.seed = run.seed + 1; else delete o.seed;
+      o.enter = 'again';
       play(o);
     } else if (id === 'menu') go('menu');
     else if (id === 'map') go('gauntlet');
   }
+  // The match's runnable at the swap: the round4 runnable inside TWC.menuBattle (pause or leave in the corner, the result card).
+  function matchMount(run) {
+    const m = matchRunnable();
+    if (!m || !run) return null;
+    const B = battleApi();
+    if (!B) return m;
+    if (run.kind === 'online') {
+      return B.wrap(m, { top: 'leave', onLeave: () => leaveMatch(), buttons: run.buttons, onResult: (id) => onlineResult(run, id) });
+    }
+    return B.wrap(m, { top: 'pause', buttons: run.buttons, onResult: (id) => pressed(run, id, run.result), onQuit: () => quit() });
+  }
 
-  /* ------------------------------------------------------------------ the three screens of this file */
+  /* ------------------------------------------------------------------ the screens of this file */
 
-  const UI = () => TWC.slotsUI;
-  // A button that opens a screen: dimmed (and doing nothing) while that screen's file has not registered it.
-  function opener(id, label, colour, size, extra) {
-    const on = known(id);
-    return Object.assign({ id, label, colour, size, dim: !on, onTap: on ? () => go(id) : null }, extra || {});
+  // The tutorial match is due (slots-learn.js: never finished or skipped, and it can run); false when the file is missing,
+  // lacks due, or due throws, so a missing file never blocks Play.
+  function learnDue() {
+    const L = TWC.slotsLearn;
+    if (!L || typeof L !== 'object' || !isFn(L.due) || !isFn(L.start)) return false;
+    try { return L.due(app) === true; } catch (e) { log('learn due', e); return false; }
+  }
+  // Starts the tutorial when it is due; true when it did.
+  function startLearn() {
+    if (!learnDue()) return false;
+    try { TWC.slotsLearn.start(app); return true; } catch (e) { log('learn start', e); return false; }
+  }
+  // The menu's six buttons (TWC.menuScreen IDS). A button whose screen is not registered does nothing.
+  function menuTap(id) {
+    // a closed control does nothing (TWC.menuScreen never calls onTap for one; this holds even if it did)
+    if (SOON.indexOf(id) >= 0) return;
+    if (id === 'play') { if (!startLearn()) play({ kind: 'solo' }); }
+    else if (id === 'gauntlet') { if (known('gauntlet') && !startLearn()) go('gauntlet'); }
+    else if (id === 'online') go('online');
+    else if (id === 'settings') { if (known('settings')) go('settings'); }
+    else if (id === 'howto') { if (known('learn')) go('learn'); else if (known('howto')) go('howto'); }
+    else if (id === 'looks') { if (known('look')) go('look'); }
   }
 
   TWC.slotsScreens.menu = {
     title: 'Tower slots',
     back: null,
     make() {
-      return UI().listScreen({
-        id: 'slots-menu', title: 'Tower slots',
-        build() {
-          return {
-            buttons: [
-              opener('play', 'Play Match', 'you', 'big', { pulse: true }),
-              opener('online', 'Play Online', 'gold', 'big'),
-              opener('difficulty', 'Difficulty', 'crystal', 'mid', { half: true, gapBefore: 12 }),
-              opener('records', 'Records', 'crystal', 'mid', { half: true }),
-              opener('music', 'Music', 'crystal', 'mid', { half: true }),
-              opener('look', 'Look', 'crystal', 'mid', { half: true }),
-              opener('howto', 'How to Play', 'crystal', 'mid'),
-              { id: 'back', label: 'Back to the game', colour: 'iron', size: 'small', gapBefore: 12, onTap: () => leave(BACK_URL) },
-            ],
-          };
-        },
-      });
-    },
-  };
-
-  TWC.slotsScreens.play = {
-    title: 'Play Match',
-    back: 'menu',
-    make(app) {
-      return UI().listScreen({
-        id: 'slots-play', title: 'Play Match',
-        build() {
-          return {
-            buttons: [
-              { id: 'solo', label: 'Solo Match', colour: 'you', size: 'big', pulse: true, onTap: () => app.play({ kind: 'solo' }) },
-              opener('gauntlet', 'Gauntlet', 'gold', 'big'),
-              { id: 'back', label: 'Back', colour: 'iron', size: 'small', gapBefore: 12, onTap: () => go('menu') },
-            ],
-          };
-        },
-      });
+      const M = TWC.menuScreen;
+      if (!M || !isFn(M.make)) return null;
+      const o = { onTap: (id) => menuTap(id), soon: SOON.slice() };
+      const t = titleLooks();
+      if (t) { o.look = t.look; o.far = t.far; }
+      return M.make(o);
     },
   };
 
@@ -600,14 +745,14 @@
   // draw, pointer and targets call, so a new net state changes what it shows without a new mount.
   const ONLINE = { dots: 5, dotGap: 22, dotsH: 40, countH: 96, countSize: 72 };
   function onPhase() { return S.on ? S.on.phase : 'unavailable'; }
-  function onlineContent(s) {
+  function onlineContent() {
     const on = S.on, ph = onPhase();
     const head = (text) => ({ text, size: 18, weight: 900, role: 'head' });
     if (ph === 'connecting' || ph === 'searching') {
       return {
         lines: [head(ph === 'connecting' ? ON_WORDS.connecting : ON_WORDS.searching)],
         space: ONLINE.dotsH,
-        buttons: [{ id: 'cancel', label: 'Cancel', colour: 'foe', size: 'mid', w: 180, onTap: () => onlineCancel() }],
+        buttons: [{ id: 'cancel', label: 'Cancel', colour: 'grey', size: 'mid', w: 180, onTap: () => onlineCancel() }],
       };
     }
     if (ph === 'found' || ph === 'starting' || ph === 'playing') {
@@ -619,18 +764,16 @@
       };
     }
     if (ph === 'unavailable') {
-      return {
-        lines: [{ text: ON_WORDS.unavailable, size: 17, weight: 900 }],
-        buttons: [{ id: 'back', label: 'Back', colour: 'iron', size: 'mid', w: 180, gapBefore: 6, onTap: () => go('menu') }],
-      };
+      // no Back row: the entry's corner (the round Back button) is the way out
+      return { lines: [{ text: ON_WORDS.unavailable, size: 17, weight: 900 }], buttons: [] };
     }
     // 'end' (left, gone, desync) and, should the screen ever show it, 'over'
     const words = on && ON_WORDS[on.end] ? ON_WORDS[on.end] : '';
     return {
       lines: words ? [{ text: words, size: 17, weight: 900 }] : [],
       buttons: [
-        { id: 'again', label: 'Play again', colour: 'you', size: 'mid', pulse: true, gapBefore: 6, onTap: () => onlineAgain() },
-        { id: 'menu', label: 'Menu', colour: 'iron', size: 'mid', onTap: () => onlineMenu() },
+        { id: 'again', label: 'Play again', colour: 'gold', size: 'mid', pulse: true, gapBefore: 6, onTap: () => onlineAgain() },
+        { id: 'menu', label: 'Menu', colour: 'grey', size: 'mid', onTap: () => onlineMenu() },
       ],
     };
   }
@@ -648,11 +791,12 @@
     } catch (e) { log('online step', e); }
   }
   function onlineDraw(ctx, s, th, L) {
-    const sp = L.space, ph = onPhase();
+    const sp = L && L.space, ph = onPhase();
     if (!sp) return;
     const cx = sp.x + sp.w / 2;
     if (ph === 'connecting' || ph === 'searching') {
       // the moving row of dots: each rises and fills in turn, then a short rest (the clock is s.t, advanced in step)
+      if (!TWC.shape || !isFn(TWC.shape.circle)) return;
       const dy = sp.y + 22, p = (s.t * 4) % (ONLINE.dots + 1);
       for (let i = 0; i < ONLINE.dots; i++) {
         const k = Math.max(0, 1 - Math.abs(p - i - 0.5));
@@ -661,19 +805,28 @@
       }
     } else if (ph === 'found' || ph === 'starting' || ph === 'playing') {
       const n = typeof s.ui.count === 'number' ? s.ui.count : 3;
-      UI().title(ctx, th, String(n), sp.y + sp.h / 2, { x: cx, size: ONLINE.countSize, colour: 'gold' });
+      const K = TWC.menuKit;
+      // the count in the logo's gold lettering, centred in the space (title takes its top; 0.53 of the size centres it)
+      if (K && isFn(K.title)) K.title(ctx, th, String(n), cx, sp.y + sp.h / 2 - ONLINE.countSize * 0.53, { size: ONLINE.countSize, colour: 'gold' });
     }
   }
+  // The online screen's corner: the round Back button while there is nothing to lose (connecting, searching, not available); it is
+  // hidden from "Opponent found" on and on the end screens (their Menu is the way out). Its tap is app.back(): to the menu, the
+  // net layer reset at the swap like Cancel (nothing counts before the match)
+  const ONLINE_CORNER_PHASES = ['connecting', 'searching', 'unavailable'];
   TWC.slotsScreens.online = {
     title: 'Play online',
     back: 'menu',
+    corner: { id: 'back', icon: BACK_ICON, onTap: () => back(), shown: () => ONLINE_CORNER_PHASES.indexOf(onPhase()) >= 0 },
     make() {
-      return UI().listScreen({
+      const L = TWC.menuList;
+      if (!L || !isFn(L.listScreen)) return null;
+      return L.listScreen({
         id: 'slots-online', title: 'Play online',
         init(s) { s.ui.count = 3; },
-        build(s) { return onlineContent(s); },
+        build() { return onlineContent(); },
         step(s) { onlineStep(s); },
-        draw(ctx, s, th, L) { onlineDraw(ctx, s, th, L); },
+        draw(ctx, s, th, Lay) { onlineDraw(ctx, s, th, Lay); },
       });
     },
   };
@@ -687,6 +840,17 @@
     try { return n[name](arg); } catch (e) { log('net ' + name, e); return undefined; }
   }
   function onlineRun() { return S.run && S.run.kind === 'online' ? S.run : null; }
+  // Where the page is going: the pending change's target, or null when no change is pending.
+  function headed() { return S.change ? S.change.target : null; }
+  function isOnlineTarget(t) { return !!t && (t.id === 'online' || (t.id === 'match' && !!t.on)); }
+  // A change is taking the page away from the online screens and the online match: the flow's states are dropped.
+  function leavingFlow() { const t = headed(); return !!t && !isOnlineTarget(t); }
+  // The online match is shown, or a change is on its way to it.
+  function onlineMatchAhead() {
+    const t = headed();
+    if (t) return t.id === 'match' && !!t.on;
+    return !!onlineRun();
+  }
   // A match under way that this page gives up (its Leave, or any other route out) counts once as my loss.
   function abandon(on) {
     if (!on || on.counted || on.phase !== 'playing') return;
@@ -705,7 +869,8 @@
     try { on.backend = n.backend; } catch (e) { on.backend = null; }
     const start = () => {
       if (S.on !== on) return;
-      // my stored pick travels with the room (slots-net.js cleans it and writes nothing when it is not a clean id)
+      // my look (THE LOOKS: the first pack while Looks is closed, else my stored pick) travels with the room (slots-net.js cleans
+      // it and writes nothing when it is not a clean id)
       try { n.find({ look: myLook(), onState: (st, info) => onlineState(on, st, info) }); } catch (e) {
         log('online find', e);
         on.phase = 'unavailable'; on.state = 'unavailable'; on.reason = 'error';
@@ -716,18 +881,17 @@
     if (doc && doc.readyState === 'loading' && isFn(doc.addEventListener)) doc.addEventListener('DOMContentLoaded', start, { once: true });
     else start();
   }
-  // Every route away from the online screens and the online match: the net layer is reset (a search, a waiting room or a
+  // At the swap away from the online screens and the online match: the net layer is reset (a search, a waiting room or a
   // session is ended; a match under way counts as my loss and the opponent gets 'left').
   function onlineStop() {
     const on = S.on;
     S.on = null;
     abandon(on);
-    setLeaving(false);
     netCall('reset');
   }
   // The net layer's states, on their own timer tasks (never inside a step or a draw).
   function onlineState(on, st, info) {
-    if (S.on !== on) return;
+    if (S.on !== on || leavingFlow()) return;
     on.state = st;
     if (st === 'connecting') {
       on.phase = 'connecting';
@@ -736,7 +900,7 @@
       // also the opponent giving up before the start ('opponent-left'): the session that came with 'found' is dead
       on.sess = null; on.playing = false; on.end = null; on.phase = 'searching';
       if (isObj(info) && typeof info.backend === 'string') on.backend = info.backend;
-      if (onlineRun()) showOnline();
+      if (onlineMatchAhead()) showOnline();
     } else if (st === 'found' || st === 'starting') {
       if (isObj(info) && info.lock) on.sess = info;
       on.phase = st;
@@ -750,7 +914,7 @@
     } else if (st === 'unavailable') {
       on.sess = null; on.phase = 'unavailable';
       on.reason = isObj(info) && typeof info.reason === 'string' ? info.reason : null;
-      if (onlineRun()) showOnline();
+      if (onlineMatchAhead()) showOnline();
     }
   }
   // 'left' / 'gone' (I win) and 'desync' (nothing counts), before or during the match: the end screen replaces the match.
@@ -766,18 +930,21 @@
       if (st === 'desync') on.counted = true;                // nothing is counted, now or later
       else if (reached) { on.counted = true; try { record({ kind: 'online' }, { won: true }); } catch (e) { log('record', e); } }
     }
-    setLeaving(false);
-    if (S.screen !== 'online') showOnline();
+    const t = headed();
+    if ((t ? t.id : S.screen) !== 'online') showOnline();
   }
-  // The flow's own move to the online screen (unmounting the match when it is up); show() then starts no new search.
-  function showOnline() {
-    S.onInternal = true;
-    try { show('online', {}); } finally { S.onInternal = false; }
-  }
+  // The flow's own move to the online screen (from the match, or retargeting a change on its way to it); the swap then starts
+  // no new search.
+  function showOnline() { request({ id: 'online', params: {}, kind: 'fade', internal: true }); }
   // Buttons of the online screens and of the online result card.
   function onlineCancel() { netCall('cancel'); go('menu'); }
   function onlineAgain() { onlineFind(); showOnline(); }
   function onlineMenu() { netCall('reset'); go('menu'); }
+  function onlineResult(run, id) {
+    if (run !== S.run) return;
+    if (id === 'again') onlineAgain();
+    else if (id === 'menu') onlineMenu();
+  }
 
   // The driver the session shows an online match through (slots-view.js, "The driven mode"). The host is shown the real match,
   // the guest the mirror of it (one shown object for the match's life); both see themselves at the bottom as side 0.
@@ -816,60 +983,63 @@
       note() { return d.note; },
     };
   }
-  // 'playing': the match screen, driven by the session. Its result card has "Play again" (search again) and "Menu".
+  // 'playing': a change to the match screen, driven by the session (made at the swap, onlineMatch). It enters with the fade, which
+  // steps the match, so the lockstep engine never stops.
   function playOnline(on) {
     const sess = on.sess;
     if (!sess || !sess.lock) return;
+    request({ id: 'match', on, kind: 'fade', info: null });
+  }
+  // At the swap: the run and the host of the online match, or null when the flow moved on (the swap then shows the online
+  // screen instead).
+  function onlineMatch(on) {
+    const sess = on && S.on === on ? on.sess : null;
+    if (!sess || !sess.lock) return null;
     const run = {
       kind: 'online', rival: null, seed: sess.seed, level: null, stage: null, mods: null,
       buttons: ONLINE_BUTTONS.map((b) => ({ id: b.id, label: b.label })), onButton: null, onEnd: null,
-      opts: {}, given: true, result: null, recorded: false, on,
+      opts: {}, given: true, result: null, recorded: false, dropped: false, on,
       opponentLook: typeof sess.opponentLook === 'string' ? sess.opponentLook : null,   // the opponent's pick (wearFor)
     };
-    run.onEnd = () => { if (S.on === on) { on.phase = 'over'; on.state = 'over'; } setLeaving(false); };
+    run.onEnd = () => { if (S.on === on) { on.phase = 'over'; on.state = 'over'; } };
     S.last = run;
-    const host = {
-      name: typeof sess.opponentName === 'string' ? sess.opponentName : '',
-      driver: makeDriver(on, sess),
-      buttons: run.buttons.map((b) => ({ id: b.id, label: b.label })),
-      onEnd(result) { ended(run, result); },
-      onButton(id) {
-        if (run !== S.run) return;
-        if (id === 'again') onlineAgain();
-        else if (id === 'menu') onlineMenu();
-      },
-    };
-    show('match', { kind: 'online', role: sess.role, opponent: host.name, seed: sess.seed }, run, host);
+    const name = typeof sess.opponentName === 'string' ? sess.opponentName : '';
+    const host = { name, driver: makeDriver(on, sess), card: false, onEnd(result) { ended(run, result); } };
+    if (!battleApi()) {
+      delete host.card;
+      host.buttons = copyButtons(run.buttons);
+      host.onButton = (id) => onlineResult(run, id);
+    }
+    return { run, host, params: { kind: 'online', role: sess.role, opponent: name, seed: sess.seed } };
   }
 
   /* ------------------------------------------------------------------ Leave (an online match has no pause) */
 
-  function setLeaving(on) {
-    S.leaving = !!on;
-    if (S.leaveEl) S.leaveEl.hidden = !S.leaving;
-    const de = S.doc && S.doc.documentElement;
-    if (de) {
-      if (S.leaving && isFn(de.setAttribute)) de.setAttribute('data-leaving', '1');
-      else if (!S.leaving && isFn(de.removeAttribute)) de.removeAttribute('data-leaving');
-    }
-  }
-  // The strip's Leave: the card "Leave the match? It counts as a loss." over the match, which keeps running. Once the match is
+  // The corner's leave button and app.leaveAsk(): the wrapper's card over the match, which keeps running. Once the match is
   // over there is nothing to lose: straight to the menu.
   function leaveAsk() {
-    const run = onlineRun();
-    if (!S.booted || S.screen !== 'match' || !run) return;
+    const run = onlineRun(), B = battleApi(), st = stateNow();
+    if (!S.booted || S.screen !== 'match' || !run || S.change) return;
     if (run.recorded) { onlineMenu(); return; }
-    setLeaving(true);
+    if (B && st) { try { B.ask(st, true); } catch (e) { log('leave ask', e); } }
   }
-  function leaveKeep() { setLeaving(false); }
-  // The card's Leave: my loss counted, the net layer told (my left mark: the opponent wins), back to the main menu.
+  function leaveKeep() {
+    const B = battleApi(), st = stateNow();
+    if (S.screen === 'match' && onlineRun() && B && st) { try { B.ask(st, false); } catch (e) { log('leave keep', e); } }
+  }
+  // The card's Leave (its onLeave): my loss counted, the net layer told (my left mark: the opponent wins), back to the main menu.
   function leaveMatch() {
     const run = onlineRun();
-    if (!S.booted || S.screen !== 'match' || !run) { setLeaving(false); return; }
-    setLeaving(false);
+    leaveKeep();
+    if (!S.booted || S.screen !== 'match' || !run) return;
     abandon(S.on);
     netCall('leave', 'quit');
     go('menu');
+  }
+  function leavingNow() {
+    const B = battleApi(), st = stateNow();
+    if (S.screen !== 'match' || !onlineRun() || !B || !st) return false;
+    try { return B.asking(st) === true; } catch (e) { return false; }
   }
 
   // The status reader for tools: a plain copy, or null when no online flow is shown.
@@ -880,8 +1050,9 @@
     let target = null;
     if (sess) { try { target = sess.targetTick(); } catch (e) { target = null; } }
     let note = '';
-    if (S.screen === 'match' && onlineRun() && S.handle && isFn(S.handle.state)) {
-      try { const s = S.handle.state(); note = s && s.host && typeof s.host.note === 'string' ? s.host.note : ''; } catch (e) { note = ''; }
+    if (S.screen === 'match' && onlineRun()) {
+      const s = stateNow();
+      note = s && s.host && typeof s.host.note === 'string' ? s.host.note : '';
     }
     return {
       state: on.state, phase: on.phase, end: on.end, backend: on.backend,
@@ -893,18 +1064,19 @@
     };
   }
 
-  /* ------------------------------------------------------------------ navigation */
+  /* ------------------------------------------------------------------ changing screens: one change at a time */
 
-  // The one way out of the page: whatever TWC.slotsApp.nav is now (a test may have replaced it).
-  function leave(url) {
-    try {
-      const fn = isFn(app.nav) ? app.nav : defaultNav;
-      fn(url);
-    } catch (e) { log('leave', e); }
-  }
-  function defaultNav(url) {
-    const w = S.win || g;
-    if (w && w.location) w.location.href = String(url);
+  // The screen in force for "already there" questions: the pending change's target, else the screen shown.
+  function at() { return S.change ? S.change.target : { id: S.screen }; }
+
+  function go(id, params, kind) {
+    const want = idOf(id);
+    if (!S.booted) { S.screen = want; S.params = isObj(params) ? Object.assign({}, params) : {}; S.pending = null; return; }
+    if (want === 'match') { play({ kind: 'solo' }); return; }
+    if (want === at().id && params === undefined && (S.handle || S.change)) return;
+    const e = entry(want);
+    const k = kindOf(kind, e && e.doors === true ? 'gate' : HOP);
+    request({ id: want, params: isObj(params) ? Object.assign({}, params) : {}, kind: k, info: { title: READY } });
   }
 
   function backOf(id) {
@@ -915,15 +1087,6 @@
     if (isFn(b)) { try { b = b(app); } catch (x) { log('back', x); b = null; } }
     return typeof b === 'string' && b ? b : null;
   }
-
-  function go(id, params) {
-    const want = idOf(id);
-    if (!S.booted) { S.screen = want; S.params = isObj(params) ? Object.assign({}, params) : {}; S.pending = null; return; }
-    if (want === 'match') { play({ kind: 'solo' }); return; }
-    if (want === S.screen && S.handle && params === undefined) return;
-    show(want, isObj(params) ? params : {});
-  }
-
   function back() {
     if (!S.booted) return;
     if (S.screen === 'match' && onlineRun()) { leaveAsk(); return; }
@@ -932,51 +1095,49 @@
     if (b) go(b);
   }
 
-  /* ------------------------------------------------------------------ pause */
-
-  function setPaused(on) {
-    S.paused = !!on;
-    if (S.pauseEl) S.pauseEl.hidden = !S.paused;
-    const de = S.doc && S.doc.documentElement;
-    if (de) {
-      if (S.paused && isFn(de.setAttribute)) de.setAttribute('data-paused', '1');
-      else if (!S.paused && isFn(de.removeAttribute)) de.removeAttribute('data-paused');
+  // A request: the mounted wrapper leaves with the target's kind and the swap follows (at once when done comes inside the leave
+  // call or there is nothing to leave; else on a microtask after the step that shut the cover). A request while a change is on its
+  // way out only retargets it.
+  function request(t) {
+    if (S.change) { S.change.target = t; return; }
+    // a hosted match left before its end records nothing from here on
+    if (S.run && !S.run.recorded) S.run.dropped = true;
+    const ch = { target: t, inLeave: true, done: false };
+    S.change = ch;
+    const r = S.runnable, st = stateNow();
+    let started = false;
+    if (r && isFn(r.leave) && st) {
+      try { started = r.leave(st, t.kind, () => finish(ch)) === true; } catch (e) { log('leave', e); started = false; }
     }
+    ch.inLeave = false;
+    if (!started || ch.done) swapNow(ch);
   }
-  function pause() {
-    if (!S.booted || S.screen !== 'match' || S.paused || onlineRun()) return;
-    const h = S.handle;
-    if (h && isFn(h.pause)) { try { h.pause(); } catch (e) { log('pause', e); } }
-    setPaused(true);
+  function finish(ch) {
+    if (S.change !== ch || ch.done) return;
+    ch.done = true;
+    if (ch.inLeave) return;                                  // the request swaps as soon as leave returns
+    defer(() => swapNow(ch));
   }
-  function resume() {
-    if (!S.paused) return;
-    const h = S.handle;
-    if (h && isFn(h.resume)) { try { h.resume(); } catch (e) { log('resume', e); } }
-    setPaused(false);
+  function swapNow(ch) {
+    if (S.change !== ch) return;
+    S.change = null;
+    try { swap(ch.target); } catch (e) { log('swap', e); }
   }
-  function quit() {
-    if (!S.booted || S.screen !== 'match') return;
-    if (onlineRun()) { leaveMatch(); return; }
-    const target = quitTarget();
-    TWC.host = null;
-    setPaused(false);
-    show(target, {});
+  // After the step that called done: the window's queueMicrotask, else the global one, else at once.
+  function defer(fn) {
+    const w = S.win;
+    try {
+      if (w && isFn(w.queueMicrotask)) { w.queueMicrotask(fn); return; }
+      if (isFn(g.queueMicrotask)) { g.queueMicrotask(fn); return; }
+    } catch (e) { log('queueMicrotask', e); }
+    fn();
   }
-
-  /* ------------------------------------------------------------------ mounting (from boot onward) */
 
   function teardown() {
     const h = S.handle;
     S.handle = null;
     S.runnable = null;
     if (h && isFn(h.destroy)) { try { h.destroy(); } catch (e) { log('mount destroy', e); } }
-  }
-  function syncStrip(id) {
-    const online = id === 'match' && !!onlineRun();
-    if (S.backBtn) S.backBtn.hidden = id === 'menu' || id === 'match' || backOf(id) == null;
-    if (S.menuBtn) S.menuBtn.hidden = id !== 'match' || online;
-    if (S.leaveBtn) S.leaveBtn.hidden = !online;
   }
   function note(text) {
     if (!S.slot || !S.doc) return;
@@ -985,37 +1146,282 @@
     p.textContent = text;
     S.slot.appendChild(p);
   }
+  // A screen entry's corner: an object, or a function (app) -> object or null, asked now. An entry with no corner field (undefined)
+  // whose back, asked now, is a screen gets the round Back button; corner: null means none.
+  function cornerOf(id, e) {
+    if (e.corner === undefined) return backOf(id) ? { id: 'back', icon: BACK_ICON, onTap: () => back() } : null;
+    let c = e.corner;
+    if (isFn(c)) { try { c = c(app); } catch (x) { log('corner ' + id, x); c = null; } }
+    return isObj(c) ? c : null;
+  }
+  // A screen entry's made runnable, wrapped in TWC.menuBattle when it has a corner or match: true (REGISTERING A SCREEN).
+  function entryRunnable(id, e) {
+    if (!e) return null;
+    const r = e.make(app);
+    if (!r || typeof r !== 'object') return null;
+    const B = battleApi();
+    if (!B) return r;
+    const corner = cornerOf(id, e), asMatch = e.match === true;
+    if (!corner && !asMatch) return r;
+    const o = { top: corner || 'none' };
+    if (asMatch) {
+      let res = e.result;
+      if (isFn(res)) { try { res = res(app); } catch (x) { log('result ' + id, x); res = null; } }
+      if (isObj(res)) {
+        if (Array.isArray(res.buttons) || isFn(res.buttons)) o.buttons = res.buttons;
+        if (isFn(res.onResult)) {
+          const f = res.onResult;
+          o.onResult = (bid) => { try { f(bid, app); } catch (x) { log('result ' + id, x); } };
+        }
+        if (isFn(res.session)) o.session = res.session;
+      }
+    }
+    return B.wrap(r, o);
+  }
+  function fieldOn(on) {
+    const F = TWC.slotsField;
+    if (F && typeof F === 'object') { try { F.on = on; } catch (e) { log('field', e); } }
+  }
+
+  // The swap: always mounts afresh. t { id, params, kind, info, opts (a hosted match's play opts), on (the online match's
+  // flow), internal (the flow's own move to 'online': no new search), first (no entrance) }.
+  function swap(t) {
+    const id = known(t.id) ? t.id : 'menu';
+    // leaving the online screens and the online match by any route resets the net layer; reaching the online screen from
+    // anywhere else starts a new search
+    const toOnline = id === 'online' || (id === 'match' && !!t.on);
+    if (!toOnline && S.on) onlineStop();
+    teardown();
+    TWC.host = null;
+    S.run = null;
+    // THE LOOKS: the kept enemy lasts until the menu (a rematch keeps it, a fresh match from the menu rolls again)
+    if (id === 'menu') S.enemy = null;
+    let made = null;
+    if (id === 'match') {
+      made = t.on ? onlineMatch(t.on) : hostedMatch(isObj(t.opts) ? t.opts : { kind: 'solo' });
+      if (!made) { swap({ id: 'online', params: {}, kind: 'fade', info: null, internal: true, first: t.first }); return; }
+      S.run = made.run;
+    }
+    // THE LOOKS: a match (and a screen with match: true) is dressed before it mounts; every other screen wears nothing
+    if (id === 'match' || dressed(id)) {
+      putUi(S.uiQuery);
+      wearFor(S.run);
+      fieldOn(true);
+    } else { wearNothing(); fieldOn(false); }
+    if (id === 'online' && !t.internal) onlineFind();
+    S.screen = id;
+    S.params = made ? made.params : isObj(t.params) ? Object.assign({}, t.params) : {};
+    const doc = S.doc, e = entry(id);
+    const ttl = id === 'match' ? MATCH_TITLE : e && typeof e.title === 'string' && e.title ? e.title : 'Tower slots';
+    if (doc.documentElement && isFn(doc.documentElement.setAttribute)) doc.documentElement.setAttribute('data-screen', id);
+    doc.title = id === 'menu' ? 'Tower slots' : ttl + ' | Tower slots';
+    const slot = S.slot;
+    if (!slot) return;
+    slot.textContent = '';
+    let inner = null;
+    try { inner = id === 'match' ? matchMount(S.run) : entryRunnable(id, e); } catch (x) { broke(id, 'make', x); return; }
+    if (!inner || !isFn(inner.create) || !isFn(inner.step) || !isFn(inner.draw)) { broke(id, 'make', 'no runnable'); return; }
+    let runnable = inner;
+    const T = transApi();
+    const enter = t.first ? null : { kind: kindOf(t.kind, HOP), info: { title: titleOf(t.info && t.info.title) } };
+    try { if (T) runnable = T.wrap(inner, enter); } catch (x) { broke(id, 'wrap', x); return; }
+    let h = null;
+    try {
+      if (made) TWC.host = made.host;
+      TWC.rival = S.rival;
+      h = TWC.mount(slot, runnable, {
+        look: LOOK, seed: 1, loop: false, controls: false, caption: false, frame: false,
+        label: 'Tower slots: ' + ttl, rival: S.rival,
+      });
+    } catch (x) { broke(id, 'mount', x); return; }
+    S.handle = h || null;
+    S.runnable = runnable;
+    // the match screen (and a screen dressed like it): keep the pointer on the canvas while a thumb is down, so a drag that
+    // leaves it still ends there
+    if ((id === 'match' || dressed(id)) && h && h.root && isFn(h.root.querySelector)) {
+      const cv = h.root.querySelector('canvas');
+      if (cv && isFn(cv.addEventListener)) {
+        cv.addEventListener('pointerdown', (ev) => { try { if (isFn(cv.setPointerCapture)) cv.setPointerCapture(ev.pointerId); } catch (x) { /* ignore */ } });
+      }
+    }
+  }
+  // A screen that did not make or mount: logged; anything but the menu falls back to the menu, the menu leaves the note.
+  function broke(id, what, e) {
+    log(what + ' ' + id, e);
+    TWC.host = null;
+    S.handle = null;
+    S.runnable = null;
+    if (id !== 'menu') { swap({ id: 'menu', params: {}, kind: 'fade', info: null, first: true }); return; }
+    S.run = null;
+    note(NOTE_MENU);
+  }
+
+  /* ------------------------------------------------------------------ pause (solo and Gauntlet; an online match has none) */
+
+  function pause() {
+    const B = battleApi(), st = stateNow();
+    if (!S.booted || S.screen !== 'match' || S.change || onlineRun() || !B || !st) return;
+    try { B.pause(st); } catch (e) { log('pause', e); }
+  }
+  function resume() {
+    const B = battleApi(), st = stateNow();
+    if (!S.booted || S.screen !== 'match' || !B || !st) return;
+    try { B.resume(st); } catch (e) { log('resume', e); }
+  }
+  function pausedNow() {
+    const B = battleApi(), st = stateNow();
+    if (S.screen !== 'match' || !B || !st) return false;
+    try { return B.paused(st) === true; } catch (e) { return false; }
+  }
+  // The paused card's Quit (and app.back() on a match): nothing recorded, to the map for a Gauntlet match, else the menu.
+  function quit() {
+    if (!S.booted || S.screen !== 'match') return;
+    if (onlineRun()) { leaveMatch(); return; }
+    request({ id: quitTarget(), params: {}, kind: HOP, info: null });
+  }
+
+  /* ------------------------------------------------------------------ the phone's back (Android, through Capacitor's App plugin) */
+
+  // The App plugin (window.Capacitor.Plugins.App), or null (a browser, or the plugin missing).
+  function appPlugin() {
+    try {
+      const w = S.win || g;
+      const C = w && w.Capacitor, P = C && C.Plugins, A = P && P.App;
+      return A && (typeof A === 'object' || typeof A === 'function') ? A : null;
+    } catch (e) { log('app plugin', e); return null; }
+  }
+  // A plugin call that may return a promise: a throw or a rejection is logged, never thrown.
+  function pluginCall(A, name, args) {
+    try {
+      const r = A[name].apply(A, args || []);
+      if (r && isFn(r.then)) r.then(null, (e) => log('app plugin ' + name, e));
+    } catch (e) { log('app plugin ' + name, e); }
+  }
+  // The menu's back: send the app to the background (minimizeApp), else close it (exitApp); nothing without the plugin.
+  function leaveApp() {
+    const A = appPlugin();
+    if (!A) return;
+    let fn = null;
+    try { fn = isFn(A.minimizeApp) ? 'minimizeApp' : isFn(A.exitApp) ? 'exitApp' : null; } catch (e) { fn = null; }
+    if (fn) pluginCall(A, fn);
+  }
+  // app.backKey(): what the phone's back does. Nothing during a change or before boot. The menu: leaveApp(). A match: nothing
+  // once it is over (its result card, run.recorded); online the leave card (open it, or close it when it is up); solo and
+  // Gauntlet pause, or resume when paused. Any other screen: back() (so the first-time tutorial, back null, does nothing).
+  function backKey() {
+    if (!S.booted || S.change) return;
+    if (S.screen === 'menu') { leaveApp(); return; }
+    if (S.screen === 'match') {
+      const run = S.run;
+      if (!run || run.recorded) return;
+      if (run.kind === 'online') { if (leavingNow()) leaveKeep(); else leaveAsk(); return; }
+      if (pausedNow()) resume(); else pause();
+      return;
+    }
+    back();
+  }
+  // At boot, once: one 'backButton' listener on the App plugin when it has addListener.
+  function listenBackKey() {
+    const A = appPlugin();
+    if (!A) return;
+    try { if (!isFn(A.addListener)) return; } catch (e) { return; }
+    pluginCall(A, 'addListener', ['backButton', () => backKey()]);
+  }
+
+  /* ------------------------------------------------------------------ the looks */
+
   // THE LOOKS: TWC.slotsPacks when it is there with what this file uses, else null (nothing is worn).
   function packsApi() {
     const P = TWC.slotsPacks;
     return P && typeof P === 'object' && isFn(P.wear) && isFn(P.worn) && isFn(P.clear) && isFn(P.other) ? P : null;
   }
-  // The stored pick (TWC.slotsLook.get()), or undefined when the look file is missing (wear then reads the first pack).
+  // Looks is closed while SOON holds 'looks': everyone wears the first pack, whatever is stored (the store is never written here).
+  function looksClosed() { return SOON.indexOf('looks') >= 0; }
+  // The first pack id of TWC.slotsPacks.list(), or undefined.
+  function firstPack() {
+    const P = TWC.slotsPacks;
+    if (!P || typeof P !== 'object' || !isFn(P.list)) return undefined;
+    try { const l = P.list(); const id = Array.isArray(l) && l[0] ? l[0].id : undefined; return typeof id === 'string' ? id : undefined; } catch (e) { log('look list', e); return undefined; }
+  }
+  // The look I wear: the first pack while Looks is closed; else the stored pick (TWC.slotsLook.get()), or undefined when the look
+  // file is missing (wear then reads the first pack).
   function myLook() {
+    if (looksClosed()) return firstPack();
     const L = TWC.slotsLook;
     if (!L || !isFn(L.get)) return undefined;
     try { const id = L.get(); return typeof id === 'string' ? id : undefined; } catch (e) { log('look get', e); return undefined; }
   }
-  // The match about to be shown wears (mine, theirs): solo and Gauntlet the Rival's pack, the other one; online the opponent's
-  // pick as the room carried it (run.opponentLook), read as the other one when it is not an id of P.list().
+  // The Rival's red copy (P.RIVAL; P.other(mine) where it is missing): every enemy while Looks is closed, and the fallback when
+  // there is no other pack.
+  function rivalLook(P, mine) { return typeof P.RIVAL === 'string' && P.RIVAL ? P.RIVAL : P.other(mine); }
+  // The pack ids of P.list(), in list order (strings only); [] when the list is missing or throws.
+  function listedPacks(P) {
+    if (!isFn(P.list)) return [];
+    try {
+      const l = P.list();
+      return (Array.isArray(l) ? l : []).map((p) => p && p.id).filter((id) => typeof id === 'string');
+    } catch (e) { log('look list', e); return []; }
+  }
+  // The pack ids of P.list() other than mine (mine undefined: the first pack, which wear then reads), in list order; [] when the
+  // list is missing or throws.
+  function otherPacks(P, mine) {
+    const me = typeof mine === 'string' ? mine : firstPack();
+    if (!isFn(P.list)) return [];
+    try {
+      const l = P.list();
+      return (Array.isArray(l) ? l : []).map((p) => p && p.id).filter((id) => typeof id === 'string' && id !== me);
+    } catch (e) { log('look list', e); return []; }
+  }
+  // The pick: others[mix(n) % others.length], n = the store's seedNext as read now (not written) plus the memory counter, which
+  // then goes up by one. Deterministic: the same seedNext and counter give the same pick.
+  function mixOf(n) { return Math.imul(n, PICK_MIX) >>> 0; }
+  function pickFrom(others) {
+    const n = int(store.get('seedNext', 1), 1, 1, 1e9) + S.picks;
+    S.picks++;
+    return others[mixOf(n) % others.length];
+  }
+  // The enemy while Looks is open (plan .plans/ltw-slots-online-mirror.md, "Who wears what"): online, the opponent's pick when it is
+  // any listed pack, also when it equals mine (S.enemy is neither read nor written then); else the others (a pack that is not mine):
+  // no other pack: the Rival's red copy; else the kept enemy S.enemy when it is one of the others; else a new pick from the others,
+  // kept in S.enemy (cleared at every swap to the menu, so a rematch keeps it and a fresh match from the menu rolls again).
+  function enemyFor(P, mine, run) {
+    if (run && run.kind === 'online' && typeof run.opponentLook === 'string' && listedPacks(P).includes(run.opponentLook)) return run.opponentLook;
+    const others = otherPacks(P, mine);
+    if (!others.length) return rivalLook(P, mine);
+    if (typeof S.enemy === 'string' && others.includes(S.enemy)) return S.enemy;
+    S.enemy = pickFrom(others);
+    return S.enemy;
+  }
+  // The match about to be shown (solo, Gauntlet, online, and a screen with match: true) wears (mine, theirs): mine my stored pick,
+  // theirs enemyFor. While Looks is closed: (the first pack, the Rival's red copy), online too. An unknown id never reaches wear.
   function wearFor(run) {
     const P = packsApi();
     if (!P) return null;
     try {
       const mine = myLook();
-      P.wear(mine, run && run.kind === 'online' ? theirLook(P, mine, run.opponentLook) : P.other(mine));
+      const theirs = looksClosed() ? rivalLook(P, mine) : enemyFor(P, mine, run);
+      P.wear(mine, theirs);
       return P.worn();
     } catch (e) { log('look wear', e); return null; }
   }
-  // The opponent's pick when it is a pack id of P.list(); null, missing, not a string or unknown: P.other(mine). An unknown id
-  // never reaches wear.
-  function theirLook(P, mine, id) {
-    if (typeof id === 'string' && isFn(P.list)) {
-      let ids = [];
-      try { const l = P.list(); ids = Array.isArray(l) ? l.map((p) => p && p.id) : []; } catch (e) { log('look list', e); ids = []; }
-      if (ids.includes(id)) return id;
-    }
-    return P.other(mine);
+  // The title screen's two looks (contract E, "The title screen"): my pick near and the far gate from a pick of its own among the
+  // others (not S.enemy; the title screen and the match roll separately), both prepared (not worn: the menu wears nothing).
+  // { look, far } functions for TWC.menuScreen.make, far giving null with no other pack; null while Looks is closed or without
+  // TWC.slotsPacks' get (the menu then gets no looks, as before).
+  function titleLooks() {
+    const P = packsApi();
+    if (!P || !isFn(P.get) || looksClosed()) return null;
+    try {
+      const m = myLook();
+      const mine = typeof m === 'string' ? m : firstPack();
+      const others = otherPacks(P, mine);
+      const farId = others.length ? pickFrom(others) : null;
+      if (isFn(P.prepare)) {
+        for (const id of [mine, farId]) if (typeof id === 'string') { try { P.prepare(id); } catch (e) { log('look prepare', e); } }
+      }
+      const getLook = (id) => { if (typeof id !== 'string') return null; try { return P.get(id); } catch (e) { log('look get', e); return null; } };
+      return { look: () => getLook(mine), far: () => getLook(farId) };
+    } catch (e) { log('title looks', e); return null; }
   }
   function wearNothing() {
     const P = packsApi();
@@ -1026,151 +1432,54 @@
     const P = TWC.slotsPacks;
     return P && typeof P === 'object' && isFn(P.setUi) && isFn(P.uiList) && isFn(P.ui) ? P : null;
   }
-  // The switch "Match my pack" (TWC.slotsLook.match()): false when the look file or the function is missing or throws.
-  function matchOn() {
-    const L = TWC.slotsLook;
-    if (!L || !isFn(L.match)) return false;
-    try { return L.match() === true; } catch (e) { log('look match', e); return false; }
-  }
-  // Puts the UI in force from ?ui= (raw, the query's value, undefined when the page has none): an explicit value wins: an id of
-  // uiList() sets it, 'look' sets none, 'pack' sets 'pack', anything else (an unknown or empty value) the first of uiList(). With
-  // no ?ui= at all: 'pack' when the stored switch is on, else the first of uiList(). Called at boot and again every time a match is
-  // about to be shown (show()); memory only.
+  // Puts the UI in force: with no ?ui= (raw undefined) always 'tower'; an explicit ?ui= wins as before contract D: an id of
+  // uiList() sets it, 'look' sets none, 'pack' sets 'pack', anything else (an unknown or empty value) the first of uiList().
+  // Called at boot and again every time a match is dressed (swap); memory only.
   function putUi(raw) {
     const P = uiApi();
     if (!P) return;
     try {
-      const l = P.uiList();
-      const ids = Array.isArray(l) ? l.map((u) => u && u.id).filter((x) => typeof x === 'string') : [];
-      let id = ids.length ? ids[0] : null;
+      let id = UI_TOWER;
       if (typeof raw === 'string') {
+        const l = P.uiList();
+        const ids = Array.isArray(l) ? l.map((u) => u && u.id).filter((x) => typeof x === 'string') : [];
+        id = ids.length ? ids[0] : null;
         if (raw === 'look') id = null;
         else if (raw === 'pack') id = 'pack';
         else if (ids.includes(raw)) id = raw;
-      } else if (matchOn()) id = 'pack';
+      }
       P.setUi(id);
     } catch (e) { log('ui set', e); }
   }
-  // The theme the strip and the DOM cards are coloured from, in a match: the UI in force (it wins while a look is worn), else the
-  // look you wear while it has a theme, else the toy theme (null).
-  function stripTheme(worn) {
-    if (worn) {
-      const P = uiApi();
-      if (P) {
-        try { const u = P.ui(); if (u && u.th && u.th.c) return u.th; } catch (e) { log('ui read', e); }
-      }
-    }
-    const th = worn && worn.you && worn.you.th;
-    return th && th.c ? th : null;
-  }
 
-  // show(id, params, run?, host?): always mounts afresh. run and host only for 'match' (from play).
-  function show(id, params, run, host) {
-    // leaving the online screens and the online match by any route resets the net layer; reaching the online screen from
-    // anywhere else starts a new search
-    const online = id === 'online' || (id === 'match' && !!run && run.kind === 'online');
-    if (!online && S.on) onlineStop();
-    teardown();
-    setPaused(false);
-    setLeaving(false);
-    TWC.host = null;
-    S.run = id === 'match' ? run || null : null;
-    // THE LOOKS: the match wears the stored pick against the other pack before it mounts; every other screen wears nothing. The
-    // strip's and the cards' colours follow (the worn look's theme in a match, the toy theme elsewhere).
-    const doc = S.doc;
-    if (id === 'match') {
-      // the UI in force is decided here, every time, before the looks are worn and before stripTheme reads it (THE LOOKS)
-      putUi(S.uiQuery);
-      applyTheme(doc, stripTheme(wearFor(S.run)));
-    } else { wearNothing(); applyTheme(doc); }
-    if (id === 'online' && !S.onInternal) onlineFind();
-    S.screen = id;
-    S.params = isObj(params) ? Object.assign({}, params) : {};
-    const e = entry(id);
-    const ttl = id === 'match' ? MATCH_TITLE : e && typeof e.title === 'string' && e.title ? e.title : 'Tower slots';
-    if (doc.documentElement && isFn(doc.documentElement.setAttribute)) doc.documentElement.setAttribute('data-screen', id);
-    syncStrip(id);
-    doc.title = id === 'menu' ? 'Tower slots' : ttl + ' | Tower slots';
-    const slot = S.slot;
-    if (!slot) return;
-    slot.textContent = '';
-    let runnable = null;
-    if (id === 'match') {
-      runnable = matchRunnable();
-      TWC.host = host || null;
-    } else if (e) {
-      try { runnable = e.make(app); } catch (x) { log('make ' + id, x); runnable = null; }
-    }
-    if (!runnable || !isFn(runnable.create) || !isFn(runnable.step) || !isFn(runnable.draw)) {
-      note(id === 'match' ? 'Tower slots did not load. Press Menu and try again.' : 'This screen did not load. Press Back and try again.');
-      return;
-    }
-    let h = null;
-    try {
-      TWC.rival = S.rival;
-      h = TWC.mount(slot, runnable, {
-        look: LOOK, seed: 1, loop: false, controls: false, caption: false, frame: false,
-        label: 'Tower slots: ' + ttl, rival: S.rival,
-      });
-    } catch (x) {
-      log('mount ' + id, x);
-      note('This screen stopped with an error. Press Back to go back.');
-      return;
-    }
-    S.handle = h || null;
-    S.runnable = runnable;
-    // the match screen: keep the pointer on the canvas while a thumb is down, so a drag that leaves it still ends there
-    if (id === 'match' && h && h.root && isFn(h.root.querySelector)) {
-      const cv = h.root.querySelector('canvas');
-      if (cv && isFn(cv.addEventListener)) {
-        cv.addEventListener('pointerdown', (ev) => { try { if (isFn(cv.setPointerCapture)) cv.setPointerCapture(ev.pointerId); } catch (x) { /* ignore */ } });
-      }
-    }
-  }
+  /* ------------------------------------------------------------------ tools */
 
   function seek(seconds) {
     const h = S.handle;
     if (!h || !isFn(h.seek)) return;
     try { h.seek(seconds); } catch (e) { log('seek', e); }
   }
-
   function targets() {
-    const h = S.handle, r = S.runnable;
-    if (!h || !r || !isFn(h.state)) return [];
-    const st = h.state();
-    if (!st) return [];
+    const r = S.runnable, st = stateNow();
+    if (!r || !st) return [];
     try {
-      if (S.screen === 'match') {
+      let list = isFn(r.targets) ? r.targets(st) : [];
+      // without TWC.menuBattle the session draws its own result card: its buttons
+      if (S.screen === 'match' && !battleApi() && !S.change) {
         const p = TWC.slotsView && isFn(TWC.slotsView.picker) ? TWC.slotsView.picker(st) : null;
-        return (p && Array.isArray(p.buttons) ? p.buttons : []).map((b) => ({ id: b.id, label: b.label, rect: copyRect(b.rect) }));
+        list = p && Array.isArray(p.buttons) ? p.buttons : [];
       }
-      if (!isFn(r.targets)) return [];
-      const list = r.targets(st);
-      return (Array.isArray(list) ? list : []).filter((b) => b && b.rect).map((b) => ({ id: b.id, label: b.label, rect: copyRect(b.rect) }));
+      return (Array.isArray(list) ? list : []).filter((b) => b && b.rect).map((b) => {
+        const t = { id: b.id, label: b.label, rect: copyRect(b.rect), dim: b.dim === true };
+        // a slide bar also carries its kind and its value (0..1) for the checks and the capture tool
+        if (b.kind === 'slider') { t.kind = 'slider'; t.value = (typeof b.value === 'number' && isFinite(b.value)) ? b.value : 0; }
+        return t;
+      });
     } catch (e) { log('targets', e); return []; }
   }
 
   /* ------------------------------------------------------------------ boot */
 
-  // The strip's and the cards' colours, as CSS variables on <html>: from th (the UI's theme, else the worn look's, in a match) or,
-  // left out, from the toy theme.
-  function applyTheme(doc, th0) {
-    const th = th0 && th0.c ? th0 : TWC.themes && TWC.themes.toy;
-    const st = doc && doc.documentElement && doc.documentElement.style;
-    if (!th || !th.c || !st || !isFn(st.setProperty)) return;
-    const c = th.c;
-    st.setProperty('--toy-bg', c.bg);
-    st.setProperty('--toy-ink', c.ink);
-    st.setProperty('--toy-panel', c.panel);
-    st.setProperty('--toy-panel-dark', c.panelDark);
-    st.setProperty('--toy-shade', c.shade);
-    st.setProperty('--toy-you', c.you);
-    st.setProperty('--toy-you-dark', c.youDark);
-    st.setProperty('--toy-iron', c.iron);
-    st.setProperty('--toy-iron-dark', c.ironDark);
-    st.setProperty('--toy-foe', c.foe);
-    st.setProperty('--toy-foe-dark', c.foeDark);
-  }
   function unlockMusic(kind) {
     if (S.unlocked[kind]) return;
     S.unlocked[kind] = true;
@@ -1180,13 +1489,21 @@
     const mu = TWC.slotsMusic;
     if (mu && typeof mu === 'object' && isFn(mu.unlock)) { try { mu.unlock(); } catch (e) { log('music unlock', e); } }
   }
-  function wire(el, fn) {
-    if (el && isFn(el.addEventListener)) el.addEventListener('click', (ev) => { if (ev && isFn(ev.preventDefault)) ev.preventDefault(); fn(); });
+
+  // THE ROSTER (plan .plans/ltw-slots-humans-orcs.md, contract E, "Roster at boot"): which packs the game has, decided once, first
+  // thing at boot: TWC.slotsRoster.apply() retires Neon and installs Orcs (slots-roster.js). A roster that is missing or has no
+  // apply function is skipped; one that throws is logged. Either way boot goes on (with no roster the packs stay as slots-packs.js lists them).
+  function applyRoster() {
+    try {
+      const Z = TWC.slotsRoster;
+      if (Z && isFn(Z.apply)) Z.apply();
+    } catch (e) { log('roster', e); }
   }
 
   function boot(doc) {
     if (!doc || S.booted) return;
     S.booted = true;
+    applyRoster();
     S.doc = doc;
     S.win = doc.defaultView || g;
     const query = parseQuery(S.win.location ? S.win.location.search : '');
@@ -1196,50 +1513,45 @@
       TWC.capture = true;
       if (doc.documentElement && doc.documentElement.classList) doc.documentElement.classList.add('capture');
     }
+    // the transitions: off in capture mode and with ?trans=off (a still is never taken half way through a cover); else as found
+    const T = transApi();
+    if (T && (TWC.capture === true || query.trans === 'off')) T.off = true;
     S.rival = rivalOf(query.rival);
-    // the raw ?ui= value (undefined when the page has none) is kept: show() decides the UI again for every match
+    // the raw ?ui= value (undefined when the page has none) is kept: the swap decides the UI again for every match
     S.uiQuery = Object.prototype.hasOwnProperty.call(query, 'ui') ? query.ui : undefined;
     putUi(S.uiQuery);
     if (isFn(TWC.setCurrentLook)) TWC.setCurrentLook(LOOK);
-    applyTheme(doc);
     openStore();
     // the stored music choice reaches the code-made music and the effects before any match can begin (it makes no sound and
-    // creates no audio: the tune is set to its track and switched on under a code-made choice, and switched off under a composer
-    // pack or Off, so a match start cannot play it over them)
+    // creates no audio)
     const mu0 = TWC.slotsMusic;
     if (mu0 && typeof mu0 === 'object' && isFn(mu0.apply)) { try { mu0.apply(); } catch (e) { log('music apply', e); } }
 
-    const q = isFn(doc.querySelector) ? (sel) => doc.querySelector(sel) : () => null;
-    S.slot = q('[data-slot="screen"]');
-    S.backBtn = q('[data-back]');
-    S.menuBtn = q('[data-menu]');
-    S.pauseEl = q('[data-pause]');
-    S.leaveBtn = q('[data-leave]');
-    S.leaveEl = q('[data-leave-card]');
-    wire(S.backBtn, back);
-    wire(S.menuBtn, pause);
-    wire(q('[data-resume]'), resume);
-    wire(q('[data-quit]'), quit);
-    wire(S.leaveBtn, leaveAsk);
-    wire(q('[data-leave-go]'), leaveMatch);
-    wire(q('[data-leave-keep]'), leaveKeep);
+    S.slot = isFn(doc.querySelector) ? doc.querySelector('[data-slot="screen"]') : null;
     if (isFn(doc.addEventListener)) {
-      doc.addEventListener('pointerdown', () => unlockMusic('down'), true);
+      doc.addEventListener('pointerdown', (ev) => {
+        // a mouse let go outside the picture still ends a drag there (the engine listens for pointerup on the canvas only)
+        const t = ev && ev.target;
+        if (t && String(t.tagName || '').toUpperCase() === 'CANVAS' && isFn(t.setPointerCapture)) { try { t.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } }
+        unlockMusic('down');
+      }, true);
       doc.addEventListener('pointerup', () => unlockMusic('up'), true);
     }
 
     const first = Object.prototype.hasOwnProperty.call(query, 'screen') ? idOf(query.screen) : S.screen;
     const pend = S.pending;
     S.pending = null;
-    if (first === 'match') play(pend || { kind: 'solo' });
-    else show(first, S.params);
+    if (first === 'match') swap({ id: 'match', opts: pend || { kind: 'solo' }, first: true });
+    else swap({ id: first, params: S.params, first: true });
     app.ready = true;
+    // the phone's back (Android): one listener, only where Capacitor's App plugin is there
+    listenBackKey();
   }
 
   const app = {
-    boot, go, back, seek, targets, play, pause, resume, quit, store,
+    boot, go, back, backKey, seek, targets, play, pause, resume, quit, store,
     leaveAsk, leaveKeep, leaveMatch, online: onlineStatus,
-    nav: defaultNav, ready: false, storage: null,
+    ready: false, storage: null,
     levels: LEVELS.slice(),
     level,
     rules() {
@@ -1252,8 +1564,10 @@
     },
     get screen() { return S.screen; },
     get params() { return Object.assign({}, S.params); },
-    get paused() { return S.paused; },
-    get leaving() { return S.leaving; },
+    get busy() { return !!S.change; },
+    get soon() { return SOON.slice(); },
+    get paused() { return pausedNow(); },
+    get leaving() { return leavingNow(); },
     get music() { const m = TWC.slotsMusic; return m && typeof m === 'object' ? m : null; },
     get last() {
       const r = S.last;

@@ -1,24 +1,36 @@
 /* Tower slots inside the game: slots-howto.js, the "How to Play" screen (plan .plans/ltw-tower-slots-full-ui.md, step 5).
    Registers the screen id 'howto' in TWC.slotsScreens (see the header of slots-app.js). Loaded after slots-app.js and before
-   slots-music.js.
+   slots-learn.js and slots-music.js.
 
    A classic script on the one global TWC. Nothing here runs at load: no DOM, no drawing, nothing mounted. Deterministic: no system
    random, no wall clock, no network. The one animation clock (s.t) advances in step, never in draw. Nothing acts in capture mode
-   (TWC.capture true). The screen changes only from a pointer handler ('down' on Back, Next, Menu or Done). It writes no store
+   (TWC.capture true). The screen changes only from a pointer handler ('down' on Previous, Next or Done). It writes no store
    key and never reads the Rival's dock.
 
-   THE SCREEN. Five pages, one panel each over the dimmed field: a short heading, a small drawing in a picture box at the top of
-   the panel, then two to four short lines. At the bottom five page dots (the page you are on is the big gold one) and two
-   buttons: Back on the left (page 1: "Menu", leaves to the menu) and Next on the right (page 5: "Done", leaves to the menu).
+   THE SCREEN. Five pages, one panel each, in the menu's look (plan .plans/ltw-slots-menu-into-game.md, step 7; TWC.menuKit, menu-kit.js,
+   read at call time): the menu's scene behind (menuKit.backdrop, on the screen's own clock s.t), a cream panel (menuKit.panel), the
+   heading in the logo's gold lettering (menuKit.title, size 26, shrunk to the panel's inner width 264; its box is 1.28 times its
+   size tall, 33.3, inside the 34 the heading row has, so nothing below it moves), a small drawing in a picture box at the top of the
+   panel, then two to four short lines. At the bottom five page dots (the page you are on is the big gold one) and up to two buttons
+   (menuKit.button with centre: true, rects 126 x 44): Previous on the left (id 'prev', grey; one page back; not drawn and not a
+   target on page 1, so page 1 has Next alone) and Next on the right (id 'next', blue; page 5: "Done", green, leaves). Next keeps
+   its place on the right on every page. There is no Back button: the round arrow top left is the way out (the app's default
+   corner, the entry has no corner field), from any page, to the hub. Without TWC.menuKit the screen draws as before (the dimmed
+   field, the game's panel, title and buttons).
+   With the How to Play hub registered ('learn', slots-learn.js; plan .plans/ltw-slots-guided-match-in-game.md, step 3) the
+   slides are its "The basics": page 5's "Done" goes to 'learn' and the entry's back (app.back(), the round arrow) is 'learn';
+   without it both go to the menu. The hub is looked up at call time.
    The panel has the same height on every page so the buttons never move. The page to open comes from app.params.page (1 to 5,
    anything else means 1), so a capture tool can open a page directly with app.go('howto', { page: n }).
 
    WORDS AND NUMBERS. Every number on a page is read from the rules in force (app.rules(), the Round four rules object), never
    typed here. TWC.slotsHowto.pages(R) returns the five pages built from a rules object R: [{ heading, lines: [string] }].
    Two numbers are implicit in the rules and so appear as words: energy gains one point each time its interval passes (R.energy
-   has start, every and cap), and the Garrison card adds one guard.
+   has start, every and cap), and the Guard card adds one guard.
 
-   TARGETS. targets(s) -> [{ id: 'back' | 'next', label, rect, dim: false }]; both rects are 126 x 44, inside 360 x 640.
+   TARGETS. targets(s) -> [{ id: 'prev' | 'next', label, rect, dim: false }]: page 1 lists [next "Next"], pages 2 to 4 [prev
+   "Previous", next "Next"], page 5 [prev "Previous", next "Done"]; the rects are 126 x 44, inside 360 x 640. The app adds the
+   round arrow's target 'back' after them.
 
    THE DRAWINGS (each stays inside its 264 x 108 box, clipped to it; every one is built from the engine's own helpers):
      1 the goal      two gates (TWC.draw.gate) with a track between them tinted by the rules' zones, the line's knot pushed into
@@ -36,7 +48,8 @@
 
    PAGE 5 follows the rules: with big versions (R.over set) it is "Big cards and the shield"; without them (Round four, the
    game's rules since 2026-11-30, plan .plans/ltw-slots-run-1-sound-no-big-pack-page.md, step 8) it is "The Gate shield", with
-   no big-card lines and the shield drawing above. */
+   no big-card lines and the shield drawing above. Its last line follows R.capBy: 'hp' (time-up counts the gate's own HP only)
+   says the shield does not count; any other value keeps "a shield still standing counts too". */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
@@ -46,6 +59,9 @@
 
   // the panel's measures (logical units, 360 x 640)
   const PAD_TOP = 22, PAD_BOTTOM = 22, HEAD_H = 34, HEAD_SIZE = 20, HEAD_GAP = 6;
+  // the heading in the menu kit's lettering: its box is 1.28 times its size tall (menu-kit.js TITLE: two outlines 0.23, cap 0.71,
+  // descender 0.22, lip 0.12), so size 26 (33.3 tall) fits the 34 the old heading row had and the panel's contents keep their places
+  const KIT_HEAD_SIZE = 26, KIT_TITLE_K = 1.28;
   const BOX_W = 264, BOX_H = 108, BOX_GAP = 12;
   const LINE_SIZE = 15, LINE_H = 20, PARA_GAP = 8;
   const DOTS_GAP = 10, DOTS_H = 10, DOTS_SPACE = 10, BTN_H = 44, BTN_W = 264;
@@ -58,6 +74,11 @@
   function obj(v) { return v && typeof v === 'object' ? v : {}; }
   function UI() { return TWC.slotsUI; }
   function kit() { return TWC.slotsView && TWC.slotsView.kit ? TWC.slotsView.kit : null; }
+  // The menu's kit (menu-kit.js), when it has what the slides draw with, else null (the old drawing is used)
+  function menuKit() {
+    const K = TWC.menuKit;
+    return K && isFn(K.backdrop) && isFn(K.panel) && isFn(K.title) && isFn(K.button) ? K : null;
+  }
   function copyRect(r) { return { x: r.x, y: r.y, w: r.w, h: r.h }; }
 
   // a number as text: at most one decimal; '?' when the rules did not carry it (nothing is typed in as a stand-in)
@@ -130,7 +151,7 @@
       big.push('Cards with a big version: ' + andList(Object.keys(obj(O.cards)).map(cardName)) + '.');
     }
     big.push(cardName('gshield') + ' adds ' + fmt(gs.hp) + ' over your gate. It takes fire first.');
-    big.push('If time runs out, a shield still standing counts too.');
+    big.push(R.capBy === 'hp' ? "If time runs out, only the gate's own HP counts, not the shield." : 'If time runs out, a shield still standing counts too.');
 
     return [
       { heading: 'The goal', lines: goal },
@@ -285,6 +306,14 @@
     return { bodies, tallest, h };
   }
 
+  // The How to Play hub ('learn', slots-learn.js) when it is registered, else null: the slides lead back to it, else to the menu.
+  // Asked at call time (slots-learn.js loads after this file).
+  function hub() {
+    const e = TWC.slotsScreens && TWC.slotsScreens.learn;
+    return e && typeof e === 'object' && isFn(e.make) ? 'learn' : null;
+  }
+  function wayOut() { return hub() || 'menu'; }
+
   function make(app) {
     function layout(s) {
       const U = UI(), M = s.ui.metrics, page = s.ui.page, body = M.bodies[page - 1];
@@ -297,10 +326,9 @@
       const btnY = P.y + P.h - PAD_BOTTOM - BTN_H;
       const col = U.column({ x: U.CX, y: btnY, items: [{ size: 'small', w: BTN_W, h: BTN_H, half: true }, { size: 'small', w: BTN_W, h: BTN_H, half: true }] });
       const first = page === 1, last = page === PAGE_COUNT;
-      const buttons = [
-        { id: 'back', label: first ? 'Menu' : 'Back', colour: 'iron', rect: col.rects[0] },
-        { id: 'next', label: last ? 'Done' : 'Next', colour: last ? 'hp' : 'you', rect: col.rects[1] },
-      ];
+      const buttons = [];
+      if (!first) buttons.push({ id: 'prev', label: 'Previous', colour: 'iron', rect: col.rects[0] });
+      buttons.push({ id: 'next', label: last ? 'Done' : 'Next', colour: last ? 'hp' : 'you', rect: col.rects[1] });
       const dots = [];
       for (let i = 0; i < PAGE_COUNT; i++) dots.push({ x: U.CX + (i - (PAGE_COUNT - 1) / 2) * 18, y: btnY - DOTS_SPACE - DOTS_H / 2, on: i === page - 1 });
       return { panel: P, headY, box, lines, buttons, dots, heading: s.ui.pages[page - 1].heading };
@@ -326,13 +354,21 @@
         UI().stepField(s.field, dt);
       },
       draw(ctx, s, th) {
-        const U = UI(), K = kit();
+        const U = UI(), K = kit(), MK = menuKit();
         th = U.theme(th);
         const L = layout(s);
         ctx.save();
-        U.drawField(ctx, th, s.field);
-        U.panel(ctx, th, L.panel);
-        U.title(ctx, th, L.heading, L.headY, { size: HEAD_SIZE, maxW: BOX_W });
+        if (MK) {
+          // the menu's look: its scene behind (on this screen's own clock), its cream panel, the heading in the logo's gold lettering
+          // shrunk to the panel's inner width; the heading's box is centred on the old heading row
+          MK.backdrop(ctx, th, s.t);
+          MK.panel(ctx, th, L.panel);
+          MK.title(ctx, th, L.heading, U.CX, L.headY - (KIT_HEAD_SIZE * KIT_TITLE_K) / 2, { size: KIT_HEAD_SIZE, maxW: BOX_W, colour: 'gold' });
+        } else {
+          U.drawField(ctx, th, s.field);
+          U.panel(ctx, th, L.panel);
+          U.title(ctx, th, L.heading, L.headY, { size: HEAD_SIZE, maxW: BOX_W });
+        }
         // the picture box: the field's green, the drawing clipped to it
         TWC.shape.rrect(ctx, th, L.box.x, L.box.y, L.box.w, L.box.h, 12, 'bg', { lw: 1 });
         if (K && s.ui.R) {
@@ -350,7 +386,8 @@
         for (const d of L.dots) TWC.shape.circle(ctx, th, d.x, d.y, d.on ? 5 : 3.5, d.on ? 'gold' : 'panelDark', { lw: 1 });
         for (const b of L.buttons) {
           const pr = s.press && s.press.id === b.id ? U.pressK(s.t, s.press.t0, 0.15) : 0;
-          U.button(ctx, th, { rect: b.rect, label: b.label, colour: b.colour, size: 'small', pressed: pr }, s.t);
+          if (MK) MK.button(ctx, th, b.rect, b.label, { colour: b.colour, centre: true, pressed: pr, t: s.t });
+          else U.button(ctx, th, { rect: b.rect, label: b.label, colour: b.colour, size: 'small', pressed: pr }, s.t);
         }
         ctx.restore();
       },
@@ -359,11 +396,10 @@
         const b = UI().hit(layout(s).buttons, num(x, -1), num(y, -1));
         if (!b) return;
         s.press = { id: b.id, t0: s.t };
-        if (b.id === 'back') {
+        if (b.id === 'prev') {
           if (s.ui.page > 1) s.ui.page -= 1;
-          else app.go('menu');
         } else if (s.ui.page < PAGE_COUNT) s.ui.page += 1;
-        else app.go('menu');
+        else app.go(wayOut());
       },
       targets(s) {
         return layout(s).buttons.map((b) => ({ id: b.id, label: b.label, rect: copyRect(b.rect), dim: false }));
@@ -372,6 +408,6 @@
     };
   }
 
-  TWC.slotsScreens.howto = { title: 'How to Play', back: 'menu', make };
+  TWC.slotsScreens.howto = { title: 'How to Play', back: () => wayOut(), make };
   TWC.slotsHowto = { pages };
 })(globalThis);

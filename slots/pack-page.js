@@ -137,8 +137,8 @@
    }
 
    THE PACKS ON THE PAGE (plan .plans/ltw-slots-run-2-packs.md, step 5; the UI sheet added by step 4 of .plans/ltw-slots-ui-pack.md). All of this needs TWC.slotsPacks (slots-packs.js, loaded after this
-   file, so it is touched only at boot and later, never at load); without it the page is as it was: Toybox only, no pack buttons.
-     Pack buttons   one #pack-pick-<id> a pack in TWC.slotsPacks.list() (Toybox first), the chosen one aria-pressed. A choice calls
+   file, so it is touched only at boot and later, never at load); without it the page is as it was: Humans (the first pack, drawn in the Toybox style) only, no pack buttons.
+     Pack buttons   one #pack-pick-<id> a pack in TWC.slotsPacks.list() (Humans first), the chosen one aria-pressed. A choice calls
                     wear(id, other(id)), then redraws the filled sheet, the background (both, with and without guides), the icon and the
                     preview from that pack's look. A code pack's pictures are drawn with TWC.packPage's own drawing in the pack's theme;
                     a pack made from files shows the pictures it was given. The save buttons' names carry the id:
@@ -1724,7 +1724,7 @@
       paint(E.icon, 'icon');
       paint(E.uiFilled, 'ui', { filled: true });
       PAGE.uiShown = { id: 'base', source: 'base' };
-      setText(E.uiNote, 'Toybox has no UI sheet, so the game uses the base UI. This is the base UI as a sheet.');
+      setText(E.uiNote, 'Humans has no UI sheet, so the game uses the base UI. This is the base UI as a sheet.');
     }
     // the switches and the save buttons
     on(E.showBlank, 'click', () => draw({ sheet: 'blank' }));

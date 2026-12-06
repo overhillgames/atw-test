@@ -2,6 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <script>
+    // Tower Slots is the front door since 2026-12-05; the old game opens at index.html?classic=1.
+    // The pack lab's ?lab=1 and automated browsers (the harness) stay on the old game.
+    try {
+      if (!/(?:^|[?&])(?:classic|lab)=1(?:&|$)/.test(location.search) && !navigator.webdriver) {
+        location.replace('slots/index.html');
+      }
+    } catch (e) { /* an error leaves the old game showing */ }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Line Tower Wars</title>
   <script>
