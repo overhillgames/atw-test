@@ -25,7 +25,7 @@
    THE DOCK BUILDER'S SURFACE (read this, the plan and the rules header in rules-slots.js; nothing else needed)
    ============================================================================================================
    TWC.slotsView = { create, update, draw, layout, hitTest, session(cfg), preview, status, send, nope, kit, styles,
-                     picker, FEEL }
+                     picker, FEEL, board(spec), BOARD_NEW, boardLive }   (board, BOARD_NEW and boardLive: THE BOARD below)
    A mode builds its runnable with TWC.slotsView.session(cfg) and registers
        TWC.slotsModes = TWC.slotsModes || {};
        TWC.slotsModes[id] = { id, name, verb, runnable, status: TWC.slotsView.status, targets(state), text }
@@ -71,6 +71,8 @@
      flyTo       { x, y }: where your Overclock badge lands (the dock's own Overclock widget); default flyTo[0]
      autoStart   true: no start screen (and no picker), the match runs from create against s.rival
      dockBase    false: the session does not paint the dock panel
+     board       THE BOARD (below): handed to every create of the session's view (Play again and restarts too); absent is
+                 today's board
 
    The hosted mode (opt in, for a page that runs the match inside its own app; plan .plans/ltw-tower-slots-full-ui.md, step 1).
    A global TWC.host, read where TWC.rival and TWC.capture are read: every time a match is created (create(seed) and every
@@ -735,7 +737,63 @@
                       with opts.rival selected; not touchable here)
      stats [2 lines]  the card's two stat lines (with again)
      seed (create only) the effects seed
-     flyTo (create only) { x, y }: where your Overclock badge lands instead of layout.flyTo[0] */
+     flyTo (create only) { x, y }: where your Overclock badge lands instead of layout.flyTo[0]
+     board (create only) THE BOARD below; view.board is the resolved board of that view
+
+   ============================================================================================================
+   THE BOARD (plan .plans/ltw-build-number-and-board-sheet.md, Contract V; the towers and flags: .plans/ltw-board-sheet-towers-flags.md)
+   ============================================================================================================
+   opts.board on create(match, opts), cfg.board on session(cfg) (handed to every create). Absent, null or {} is today's board:
+   with it (isDefault) every draw call, figure place and hit rect is as before this option existed.
+     laneW   136 to 300 (clamped), default 136. The lane runs x0 = 180 - laneW / 2 to x1 = 180 + laneW / 2.
+     guards  'gutter' (default) | 'edge'. Forced to 'edge' when laneW > 150 (BOARD_EDGE_W).
+     towers  'grow' (default) | 'row'
+     tag     'post' (default) | 'flags'
+     foeFlag 'down' (default) | 'up': which way their flag points from the line. 'down' whenever tag is not 'flags'.
+     count   'faint' (default) | 'pop'
+     alerts  true (default) | false
+   isDefault reads laneW, guards, towers, tag, count and alerts only (foeFlag is always 'down' off a 'flags' board).
+   TWC.slotsView.board(spec) -> the frozen resolved board: { laneW, guards, towers, tag, foeFlag, count, alerts, x0, x1, isDefault,
+             pinBolts [2], barX [2], barRing { x, r }, popX, fan, wings, postX [4], postFeet [2], postRects [side][2] { x, y, w, h },
+             spots [3] (the towers' x: middle, right, left), gap, flagX [2] (your flag's centre x, theirs) }
+   TWC.slotsView.BOARD_NEW -> frozen { guards: 'edge', towers: 'row', tag: 'flags', foeFlag: 'up', count: 'pop', alerts: false }
+   TWC.slotsView.boardLive -> { foeFlag: null }, a plain object a page may write: while its foeFlag is 'up' or 'down', drawFlags
+             draws their flag that way in place of the board's foeFlag (read at draw time, on a 'flags' board only; null: the board's).
+   view.board   the resolved board of that view.
+   How it works: the lane numbers (LANE_X0, LANE_X1, LANE_W, PIN_BOLT, BAR_X, BAR_RING, CALM_POP_X, POST_X, POST_FEET, POST_RECTS)
+   are module variables put in force from view.board by useBoard on entry to create, update, draw and hitTest and put back in a
+   finally, so outside those calls (layout, every exported number, a page reading them) everything keeps today's values.
+   What follows the lane: its ground (on a lane other than 136 the engine field in the look's theme, not the pack's ground picture),
+   the zone tints and edges, the line stripe, pin bolts, streaks and chargers' edge columns; the Barricade (wall ends BOARD_BAR.in in
+   from each edge; its ring BOARD_BAR.ring outside the right edge while BOARD_BAR.grass px of field is left, else ringIn inside);
+   every clamp and hit rect naming a lane edge; the calm pops' column (BOARD_POP); the scenery (TWC.slotsField.half gets o.lane =
+   { x0, x1 } when the board is not today's). Rows at the line are spread (packSpread: each slot widened by one factor up to
+   BOARD_SPREAD to fill its room); walkers fan out by laneW / 136 (fan). Gate pictures keep their size (160 wide); when the lane is
+   wider than that (wings) a wall wing joins each end of each gate to the lane's edge (drawWings: the Orcs' timber when that side
+   wears 'orcs', else the engine gate's stone wall in that side's theme), sorted just before the gate's back part.
+   guards 'edge': posts at postX (x0 + 44, x1 - 44, x0 + 16, x1 - 16: inner left, inner right, outer left, outer right), feet y 416
+     (yours) and 136 (theirs). A guard out takes no row place: he stands in the front row at his own end of the line, the first out
+     on a side 15 in from that edge, the next 28 further in; the rows pack between them.
+   towers 'row': spots x 180, then right, then left, gap apart (54, less on a narrow lane). A side shows 1 + level towers (3 at
+     most), each at level-0 size with the first stage's picture, no pips; an empty spot shows a faint marker (drawTowerMarker: a
+     dashed plate at CALM_POST_ALPHA) at the tower's foot, rolling with it. Your towers stand rowBack px further from the line
+     (BOARD_TOWER.back, the level-0 tower's height, so both sides stand as far from the line; never closer to it than their own
+     place, their feet never lower than BOARD_TOWER.clear px above your guards' feet); theirs stand at their place. towerBase and spotBase
+     carry it, so the muzzles, darts, balls, the upgrade pop, the Barricade's wall, the hit rect and the highlight follow. An upgrade
+     pops the new tower in on its spot with the ring there (past three towers the middle one pops). Dart k leaves from tower k's
+     muzzle (rowDart); a ball at a gate is shown from every tower standing, only the first lands with sound and effects (the others
+     carry echo: true). Depth: the standing towers are one item keyed at their foot + 0.5 (in every style: calmTowerY is not used
+     on a row), the empty spots' markers another keyed at their foot - 0.5 (drawTowerMarkers), so they lie on the ground under every
+     figure. The Barricade, the hit rect and the 'tower' highlight take the whole row (rowSpan).
+   tag 'flags': no post; the line is the calm stripe in any style from flagX[0] to flagX[1]; two flags fly from its ends
+     (drawFlags: "YOU" / "THEM", the side's push, "push"). Yours hangs down; theirs hangs down with foeFlag 'down' and stands up
+     from the line with 'up' (boardLive.foeFlag overrides), its text upright in the same order. The harder pusher waves and stands
+     bigger, the other is dimmed; the push tag's jump (v.bigT) is made by that side's flag; a running Rally's bar and "x2" sit past
+     the free end of its flag (under a down flag, over an up one).
+   count 'pop': drawCountPop, over the field and under the result card, at the banner height farther from the line (the other one
+     while a banner is up); the faint numeral (drawCountdown) is not drawn.
+   alerts false: drawZoneLabels draws nothing.
+   All the numbers are the BOARD_* block beside FEEL. */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
@@ -806,7 +864,10 @@
   const ZONES = RULES0 && Array.isArray(RULES0.zones) ? RULES0.zones.slice() : [43, 57];
   const DOCK = { x: 0, y: 500, w: 360, h: 140 };
   const DOCK_IN = { x: 6, y: 506, w: 348, h: 128 };
-  const LANE_X0 = 112, LANE_X1 = 248, LANE_W = LANE_X1 - LANE_X0, CX = 180;
+  // THE BOARD (the header): the lane's edges and width are module variables that useBoard sets from a view's board on entry to
+  // create, update, draw and hitTest and puts back to these values (today's lane) on the way out; everything else sees these.
+  let LANE_X0 = 112, LANE_X1 = 248, LANE_W = LANE_X1 - LANE_X0;
+  const CX = 180;
   const Y0 = 440, Y100 = 102, PXL = (Y0 - Y100) / 100;
   function yOf(u) { return Y0 - num(u, 50) * PXL; }
   function laneOf(y) { return (Y0 - num(y, yOf(50))) / PXL; }
@@ -855,7 +916,10 @@
   // figure's hit flash at CALM_HIT of its strength; a pop text that starts in the lane within CALM_POP.near px of the line is drawn
   // at x CALM_POP.x (the left gutter, where the push tag stands without calm) at its own height
   const CALM_PAD = { grow: 4, ry: 0.45, edge: 2, a: 0.8, rimA: 0.55 }, CALM_HIT = 0.35, CALM_POP = { near: 60, x: TAG_X };
-  const PIN_BOLT = [LANE_X0 + 1, LANE_X1 - 1], PIN_R = 9;
+  // THE BOARD: the calm pops' column (CALM_POP.x on today's board) and the pin's bolts follow the lane (useBoard)
+  let CALM_POP_X = CALM_POP.x;
+  const PIN_R = 9;
+  let PIN_BOLT = [LANE_X0 + 1, LANE_X1 - 1];
   const BUBBLE = { x: 64, w: 232, slots: [140, 235, 330] };
   const BUBBLE_CLEAR = 95;                         // the bubble moves when the line comes closer than this (px)
   const BANNER_Y = [225, 315];
@@ -885,9 +949,11 @@
   // Sheet 7, the guard posts: four a side, in the order they fill (inner left, inner right, outer left, outer right), out in the
   // gutters beside each gate so the units and the chargers walking out of the gate never cross them; feet y per side. A guard on
   // a post stands about 30 px tall above his feet and 26 px wide.
-  const POST_X = [84, 276, 58, 302];
-  const POST_FEET = [420, 132];
-  const POST_RECTS = [0, 1].map((s) => [{ x: 46, y: POST_FEET[s] - 30, w: 52, h: 38 }, { x: 262, y: POST_FEET[s] - 30, w: 52, h: 38 }]);
+  // THE BOARD: with guards 'edge' the posts, their feet and their rects come from the board (useBoard); these are today's.
+  let POST_X = [84, 276, 58, 302];
+  let POST_FEET = [420, 132];
+  let POST_RECTS = [0, 1].map((s) => [{ x: 46, y: POST_FEET[s] - 30, w: 52, h: 38 }, { x: 262, y: POST_FEET[s] - 30, w: 52, h: 38 }]);
+  const POST_X0 = POST_X, POST_FEET0 = POST_FEET, POST_RECTS0 = POST_RECTS;
   const POSTS_MAX = 4;
   // Sheet 7, the Gate shield: a second bar on top of the gate's HP bar (the engine's HP bar is x 136 to 224, y gate - 6 to gate + 10),
   // on the HP bar's scale (shield / gate HP), its number in the middle. SHIELD_KEY is its palette colour.
@@ -898,7 +964,9 @@
   // (from the tower's shown base toward its owner's gate), so it follows the tower; kept BAR_GATE_GAP px clear of its owner's gate
   // rect (GATE_RECT's field-facing edge; the wall is drawn from y - BAR_TOP to y + BAR_FOOT). BAR_DY is only where a blocked
   // charger bounces: BAR_DY px on the wall owner's side of the line. Its timer ring in the right gutter at the wall's height.
-  const BAR_X = [126, 234], BAR_DY = 9, BAR_RING = { x: 258, r: 9 };
+  // THE BOARD: the wall's ends and its ring's x follow the lane (useBoard); these are today's.
+  let BAR_X = [126, 234], BAR_RING = { x: 258, r: 9 };
+  const BAR_DY = 9;
   const BAR_BACK = 12, BAR_TOP = 7, BAR_FOOT = 6.5, BAR_GATE_GAP = 2;
   // Round three, the guards' strike (guardHit, both sides; see THE GUARDS' STRIKE in the header): every guard out at the line jabs
   // GS_JAB px toward the target and back over GS_JAB_DUR s (a half sine); GS_LAND s after the event the target flashes white for
@@ -951,6 +1019,108 @@
   };
   // run 2: the ring's half width under each figure at scale 1 (about half the engine's ground shadow under it), times the figure's scale
   const RING_HW = { grunt: 12, brute: 18, giant: 18, charger: 9, guard: 14 };
+
+  // THE BOARD (the header): every number of the board option. Sizes in px, times in seconds, alphas 0 to 1. Drawing and placement
+  // only: no number shown on screen comes from these, and with today's board none of them is read.
+  const BOARD_W = { min: 136, max: 300, def: 136 };   // the lane's width: clamped to min..max; def is today's
+  const BOARD_EDGE_W = 150;                            // guards stand 'edge' whatever was asked once the lane is wider than this
+  const BOARD_SPREAD = 1.6;                            // a row at the line: each slot widened by one factor up to this to fill its room
+  const BOARD_ROW_PAD = 8;                             // a row fills its room less this (as today's packRow: LANE_W - 8)
+  const BOARD_BAR = { in: 14, ring: 10, ringIn: 12, grass: 60 };   // the Barricade: its wall ends this far in from each lane edge;
+                                                       // its ring this far outside the right edge while at least `grass` px of field is left
+                                                       // right of the lane, else ringIn inside it
+  const BOARD_POP = { max: 44, min: 16, back: 24 };    // the calm pops' column: min(max, max(min, x0 - back))
+  const BOARD_GATE_W = 160;                            // the gate picture's width (GATE_RECT): wider lanes get a wall wing each side
+  // the wall wings (in px from the gate's centre y): the engine gate's stone wall (engine.js draw.gate: wall y -12 to 20, merlons
+  // 11 wide 8 apart from y -20, the side band y 13 to 20, the corner towers centred 63 out); the Orcs' palisade (slots-orcs-works.js
+  // PAL: logs 36 wide, 140 tall with 40 tall points, on the feet line 20 below the centre, at 2.85 sheet px a game px; end towers
+  // centred 226 sheet px = 79 out). A wing runs from the lane's edge to under that gate's end tower (`join` px from its centre).
+  const BOARD_WING = {
+    stone: { top: -12, foot: 20, mTop: -20, mW: 11, mH: 12, mGap: 8, band: 7, join: 63 },
+    timber: { foot: 20, w: 12.6, h: 49, tip: 14, join: 79, lw: 2.2 },
+  };
+  // the Orcs' palette for their timber wing when TWC.orcsPack.C is not loaded (slots-orcs.js THE PALETTE)
+  const BOARD_TIMBER = { wood: '#734f40', woodLight: '#a07558', woodDark: '#4c3229', ink: '#2c1c30', iron: '#a79c9b' };
+  // guards 'edge': the four posts in from the lane's corners (inner left, inner right, outer left, outer right: x0 + in, x1 - in,
+  // x0 + out, x1 - out) with their feet at feet[side]; a post's touch rect reaches `rect` px past its pair; a guard out stands in
+  // the front row first px in from his own lane edge, the next one `next` px further in
+  const BOARD_POSTS = { in: 44, out: 16, feet: [416, 136], rect: 12, first: 15, next: 28 };
+  // towers 'row': three spots (the middle, then the right, then the left) gap px apart, less when the lane leaves under half px
+  // either side of the outer ones; an empty spot's marker (a dashed plate rx x ry at the foot) at the alpha of an empty post in the
+  // calm battle (CALM_POST_ALPHA); a ball at a gate from tower k aims spread px x its offset. Your towers stand back px further from
+  // the line (the level-0 tower's height, 52 x TS, rounded; 0 puts them at their place), but their feet no lower than clear px above
+  // your guards' feet (POST_FEET[0]) and never closer to the line than their place (rowBack)
+  const BOARD_TOWER = { gap: 54, half: 24, max: 3, rx: 15, ry: 5.5, spread: 0.5, back: 42, clear: 26 };
+  // tag 'flags': your flag at x max(min, x0 - out), theirs at min(max, x1 + out), each w x h with a swallow tail tail px deep. A
+  // flag hanging down has its top dy px under the line's middle; one standing up (their flag with foeFlag 'up') has its foot dy px
+  // over it and its tail at the top. Three lines of white text with an ink outline at these sizes, at these heights from the
+  // cloth's top edge (word, num, push hanging down; `up` standing up), upright and in the same order either way; the side pushing
+  // harder waves (its free end swings wave px at rate radians a second) and stands big times bigger, the other at dim alpha; the
+  // jump (a Brute, a Giant or guards join, a Rally starts) grows it by jump, with a ring round the cloth; a running Rally's bar
+  // (barW x 8) barDy px past the flag's free end, and "x2" past the bar
+  const BOARD_FLAG = {
+    out: 26, min: 22, max: 338, w: 40, h: 46, dy: 2, tail: 7, big: 1.1, dim: 0.8, wave: 2.2, rate: 5, jump: 0.32,
+    word: { size: 8, y: 9 }, num: { size: 17, y: 24 }, push: { size: 8, y: 38 }, up: { word: 14, num: 28, push: 40 }, barW: 24, barDy: 9,
+  };
+  // count 'pop': each second's numeral pops in over pop s (from `from` of its size, with the ease's small overshoot), holds, fades
+  // from fade s and is gone at gone s into the second
+  const BOARD_COUNT = { pop: 0.12, from: 0.5, fade: 0.45, gone: 0.7 };
+  // the new looks, as one set (the page's three wide phones wear them with a laneW)
+  const BOARD_NEW = Object.freeze({ guards: 'edge', towers: 'row', tag: 'flags', foeFlag: 'up', count: 'pop', alerts: false });
+  // the page's live switches (TWC.slotsView.boardLive): foeFlag 'up' or 'down' draws their flag that way on every 'flags' board in
+  // place of the board's foeFlag; anything else leaves the board's. A plain object: a page writes it, drawFlags reads it.
+  const boardLive = { foeFlag: null };
+  // TWC.slotsView.board(spec) -> the frozen resolved board: the seven values, x0, x1, isDefault and the derived numbers (see THE BOARD
+  // in the header). Absent, null, {} or anything not an object is today's board.
+  function resolveBoard(spec) {
+    const o = spec && typeof spec === 'object' ? spec : {};
+    const laneW = clamp(num(o.laneW, BOARD_W.def), BOARD_W.min, BOARD_W.max);
+    const guards = o.guards === 'edge' || laneW > BOARD_EDGE_W ? 'edge' : 'gutter';
+    const towers = o.towers === 'row' ? 'row' : 'grow';
+    const tag = o.tag === 'flags' ? 'flags' : 'post';
+    const foeFlag = tag === 'flags' && o.foeFlag === 'up' ? 'up' : 'down';
+    const count = o.count === 'pop' ? 'pop' : 'faint';
+    const alerts = o.alerts !== false;
+    const x0 = CX - laneW / 2, x1 = CX + laneW / 2;
+    const isDefault = laneW === BOARD_W.def && guards === 'gutter' && towers === 'grow' && tag === 'post' && count === 'faint' && alerts;
+    const B = BOARD_BAR, PS = BOARD_POSTS, TW = BOARD_TOWER, FG = BOARD_FLAG;
+    let postX = POST_X0, postFeet = POST_FEET0, postRects = POST_RECTS0;
+    if (guards === 'edge') {
+      postX = Object.freeze([x0 + PS.in, x1 - PS.in, x0 + PS.out, x1 - PS.out]);
+      postFeet = Object.freeze(PS.feet.slice());
+      const span = PS.in - PS.out + 2 * PS.rect;
+      postRects = Object.freeze([0, 1].map((s) => Object.freeze([
+        Object.freeze({ x: x0 + PS.out - PS.rect, y: postFeet[s] - 30, w: span, h: 38 }),
+        Object.freeze({ x: x1 - PS.in - PS.rect, y: postFeet[s] - 30, w: span, h: 38 }),
+      ])));
+    }
+    const gap = Math.max(0, Math.min(TW.gap, laneW / 2 - TW.half));
+    return Object.freeze({
+      laneW, guards, towers, tag, foeFlag, count, alerts, x0, x1, isDefault,
+      pinBolts: Object.freeze([x0 + 1, x1 - 1]),
+      barX: Object.freeze([x0 + B.in, x1 - B.in]),
+      barRing: Object.freeze({ x: W - x1 >= B.grass ? x1 + B.ring : x1 - B.ringIn, r: 9 }),
+      popX: Math.min(BOARD_POP.max, Math.max(BOARD_POP.min, x0 - BOARD_POP.back)),
+      fan: laneW / BOARD_W.def,
+      wings: laneW > BOARD_GATE_W,
+      postX, postFeet, postRects,
+      spots: Object.freeze([CX, CX + gap, CX - gap]), gap,
+      flagX: Object.freeze([Math.max(FG.min, x0 - FG.out), Math.min(FG.max, x1 + FG.out)]),
+    });
+  }
+  const BOARD0 = resolveBoard(null);
+  let BD = BOARD0;                                     // the board in force (useBoard); today's outside every view call
+  // useBoard(b): puts board b in force (today's for anything that is not a resolved board) and returns the one it replaced, which
+  // the caller hands back to useBoard when it is done (create, update, draw and hitTest do, in a finally).
+  function useBoard(b) {
+    const prev = BD, nb = b && typeof b === 'object' && typeof b.isDefault === 'boolean' ? b : BOARD0;
+    if (nb === BD) return prev;
+    BD = nb;
+    LANE_X0 = nb.x0; LANE_X1 = nb.x1; LANE_W = nb.laneW;
+    PIN_BOLT = nb.pinBolts; BAR_X = nb.barX; BAR_RING = nb.barRing; CALM_POP_X = nb.popX;
+    POST_X = nb.postX; POST_FEET = nb.postFeet; POST_RECTS = nb.postRects;
+    return prev;
+  }
   // Run 1, sound (see SOUND in the header): the Rival's sounds play at this gain; the deal's cards sound this far apart (the dock's
   // flip gap, slots-dock.js FLIP_GAP, above the deal sound's 0.04 s minGap); the tick sounds over the last TICK_FROM seconds.
   const RIVAL_GAIN = 0.6, DEAL_GAP = 0.08, TICK_FROM = 10;
@@ -1072,7 +1242,10 @@
     const o = opts && typeof opts === 'object' ? opts : {};
     // sound: false until a play session sets it on its own view (see SOUND in the header); reset never touches it
     const v = { opts: o, seed: Math.round(num(o.seed, 1)), time: 0, sound: false };
-    reset(v, match);
+    // THE BOARD: the view's resolved board (opts.board; absent, null or {} is today's), in force for this view's calls only
+    v.board = resolveBoard(o.board);
+    const prev = useBoard(v.board);
+    try { reset(v, match); } finally { useBoard(prev); }
     return v;
   }
   // sfx(v, id, opts): one sound effect when this view's sound flag is on and TWC.slotsSfx is loaded; a side effect only (its answer
@@ -1175,7 +1348,8 @@
   // The key a unit record is sized by: its kind, or round two's big version of it (bigbrute, biggiant, bigcharger).
   function sizeKey(r) { return r.big && (r.kind === 'brute' || r.kind === 'giant' || r.kind === 'charger') ? 'big' + r.kind : r.kind; }
   function interpK(v, m) { return c01(v.since / tickDt(m)); }
-  function towerBase(v, s) { return { x: CX, y: yOf(v.tw[s].x) }; }
+  // THE BOARD: on a 'row' board side 0's base is rowBack px further from the line (0 on today's board and for side 1)
+  function towerBase(v, s) { return { x: CX, y: yOf(v.tw[s].x) + rowBack(v, s) }; }
   // The War Tower's look by Tower upgrade level: a size bigger and a stage up (Timber, Iron, Crystal) per level.
   function towerScale(level) { return TS * (1 + TS_STEP * clamp(num(level, 0), 0, 4)); }
   function towerOpts(v, s) {
@@ -1185,6 +1359,33 @@
   function towerMuzzle(v, s) {
     const b = towerBase(v, s);
     return TWC.towerMuzzle('cannon', b.x, b.y, towerOpts(v, s));
+  }
+  // THE BOARD, towers 'row' (the board in force says so: rowOn): a side shows 1 + level War Towers (BOARD_TOWER.max at most), all
+  // at level-0 size with the first stage's picture, on the spots BD.spots (the middle, then the right, then the left). Each spot
+  // aims and kicks on its own (T.row, made the first time a row view asks: aim, aimT, rec and popT per spot; today's board never
+  // makes it).
+  function rowOn() { return BD.towers === 'row'; }
+  function rowCount(v, s) { return Math.min(BOARD_TOWER.max, 1 + clamp(Math.round(num(v.tw[s].shown, 0)), 0, 4)); }
+  function rowT(v, s) {
+    const T = v.tw[s];
+    if (!T.row) { const a = s === 0 ? -PI / 2 : PI / 2; T.row = { aim: [a, a, a], aimT: [a, a, a], rec: [0, 0, 0], popT: [-9, -9, -9] }; }
+    return T.row;
+  }
+  // How far side s's row stands back from its shown place, in px toward its own gate: 0 unless a 'row' board and side 0; there
+  // BOARD_TOWER.back, less where that would bring the feet within BOARD_TOWER.clear px of your guards' feet (POST_FEET[0]), and
+  // never below 0 (a row near your gate stays where it is; it never moves toward the line).
+  function rowBack(v, s) {
+    if (s !== 0 || !rowOn()) return 0;
+    const TW = BOARD_TOWER, y0 = yOf(v.tw[0].x), limit = POST_FEET[0] - TW.clear;
+    return Math.max(0, Math.min(TW.back, limit - y0));
+  }
+  function spotBase(v, s, k) { return { x: BD.spots[k], y: yOf(v.tw[s].x) + rowBack(v, s) }; }
+  function spotOpts(v, s, k) { return { side: sideKey(s), stage: 1, aim: rowT(v, s).aim[k], wheels: true, scale: towerScale(0) }; }
+  function spotMuzzle(v, s, k) { const b = spotBase(v, s, k); return TWC.towerMuzzle('cannon', b.x, b.y, spotOpts(v, s, k)); }
+  // the x range the shown row covers (its outer towers' bodies), for the hit rect and the highlight
+  function rowSpan(v, s) {
+    const n = rowCount(v, s), xs = BD.spots.slice(0, n), hw = BOARD_TOWER.half;
+    return { x0: Math.min(...xs) - hw, x1: Math.max(...xs) + hw };
   }
   function later(v, d, fn) { v.todo.push({ at: v.time + Math.max(0, d), fn }); }
   function pendingFor(v, id) {
@@ -1200,6 +1401,10 @@
   /* ------------------------------------------------------------------ update */
   function update(v, m, dt) {
     if (!v) return;
+    const prev = useBoard(v.board);   // THE BOARD: this view's board while it updates
+    try { updateIn(v, m, dt); } finally { useBoard(prev); }
+  }
+  function updateIn(v, m, dt) {
     dt = clamp(num(dt, 0), 0, 0.25);
     if (m !== v.match || (m && Array.isArray(m.events) && m.events.length < v.cursor)) reset(v, m);
     v.time += dt;
@@ -1314,7 +1519,7 @@
   // versions (the unit's big) pop bigger still (the unit's push: "+6 push", "+14 push") with a wider ring.
   function bigJoins(v, m, r, u) {
     const F = TWC.fx, s = r.side, ky = yOf(num(m.line, v.lineShown)), key = sideKey(s), giant = r.kind === 'giant', big = !!r.big;
-    const x = clamp(CX + r.base, LANE_X0 + 34, LANE_X1 - 34);
+    const x = clamp(CX + r.base * BD.fan, LANE_X0 + 34, LANE_X1 - 34);
     F.text(v.fx, x, ky + (s === 0 ? 14 : -14), '+' + fmtN(num(u.push, 3)) + ' push', key, { size: (giant ? 20 : 16) + (big ? 5 : 0), life: giant || big ? 1.6 : 1.3 });
     F.ring(v.fx, x, ky + FRONT_FEET[s] - 14, (giant ? 46 : 30) * (big ? 1.35 : 1), key);
     F.burst(v.fx, x, ky + FRONT_FEET[s] - 6, 'smoke', giant || big ? 8 : 4);
@@ -1422,9 +1627,25 @@
         }
         break;
       case 'gateShot': {
-        const gi = e.gate === 0 ? 0 : 1, T = v.tw[s], mz = towerMuzzle(v, s);
+        const gi = e.gate === 0 ? 0 : 1, T = v.tw[s];
         const h = TWC.hash(v.cursor * 1.37 + s * 7.1);
         const tx = CX + (h - 0.5) * 70, ty = GATE[gi].y + (gi === 1 ? 4 : -2);
+        if (rowOn()) {
+          // THE BOARD, towers 'row': the ball is shown once from every tower standing; the first (the middle's) is the real one and
+          // carries the landing (gateHit finds it); the others are echoes that land with no sound and no effects
+          const R = rowT(v, s), n = rowCount(v, s);
+          for (let k = 0; k < n; k++) {
+            const q = spotMuzzle(v, s, k), ex = clamp(tx + (BD.spots[k] - CX) * BOARD_TOWER.spread, LANE_X0 + 8, LANE_X1 - 8);
+            R.aimT[k] = TWC.aimAt(q.x, q.y, ex, ty); R.rec[k] = 1;
+            const p = { kind: 'ball', side: s, gate: gi, t0: t, dur: 0.42, x0: q.x, y0: q.y, tx: ex, ty, h: 40, amount: null, hp: null, depth: 0, late: !!m.late, big: 1 };
+            if (k > 0) p.echo = true;
+            v.proj.push(p);
+            F.burst(v.fx, q.x, q.y, 'smoke', 2);
+          }
+          T.rec = 1;
+          break;
+        }
+        const mz = towerMuzzle(v, s);
         T.aimT = TWC.aimAt(mz.x, mz.y, tx, ty); T.rec = 1;
         v.proj.push({ kind: 'ball', side: s, gate: gi, t0: t, dur: 0.42, x0: mz.x, y0: mz.y, tx, ty, h: 40, amount: null, hp: null, depth: 0, late: !!m.late, big: 1 + 0.15 * T.shown });
         F.burst(v.fx, mz.x, mz.y, 'smoke', 2);
@@ -1432,7 +1653,7 @@
       }
       case 'gateHit': {
         let p = null;
-        for (let i = v.proj.length - 1; i >= 0; i--) if (v.proj[i].kind === 'ball' && v.proj[i].side === s && v.proj[i].amount == null) { p = v.proj[i]; break; }
+        for (let i = v.proj.length - 1; i >= 0; i--) if (v.proj[i].kind === 'ball' && v.proj[i].side === s && v.proj[i].amount == null && !v.proj[i].echo) { p = v.proj[i]; break; }
         // sheet 7: soaked is what the Gate shield layer took, shield what is left of it (the ball carries both to its landing)
         const soak = Number.isFinite(e.soaked) ? { soaked: e.soaked, shield: num(e.shield, 0) } : { soaked: null, shield: null };
         if (p) { p.amount = num(e.amount, 1); p.depth = num(e.depth, 0); p.hp = num(e.hp, null); p.h = 40 + p.depth * 0.8; p.soaked = soak.soaked; p.shield = soak.shield; }
@@ -1474,6 +1695,19 @@
         const T = v.tw[s], lv = clamp(Math.round(num(e.level, T.level)), 0, 4);
         T.shown = lv; T.level = Math.max(T.level, lv); T.popT = t;
         if (Number.isFinite(e.shots)) T.shots = e.shots;
+        if (rowOn()) {
+          // THE BOARD, towers 'row': the new tower pops in on its spot (level lv adds spot lv; past the last spot the middle one pops),
+          // "Tower up!" beside it on the lane's side away from the row's middle, the ring and the stars there
+          const R = rowT(v, s), k = lv < BOARD_TOWER.max ? lv : 0, b = spotBase(v, s, k), top = b.y - 52 * towerScale(0);
+          R.popT[k] = t;
+          const dx = BD.spots[k] > CX ? 1 : BD.spots[k] < CX ? -1 : s === 0 ? 1 : -1;
+          F.text(v.fx, clamp(b.x + dx * 44, LANE_X0 + 30, LANE_X1 - 30), top + 6, upgradeWords(m, e, lv), 'gold', { size: 22, life: 1.8 });
+          F.ring(v.fx, b.x, b.y - 20 * towerScale(0), 30, 'gold');
+          F.burst(v.fx, b.x, top, 'star', 8);
+          F.shake(v.fx, 1.5);
+          sfx(v, 'upgrade', by(s));
+          break;
+        }
         const b = towerBase(v, s), top = b.y - 52 * towerScale(lv);
         F.text(v.fx, CX + (s === 0 ? 52 : -52), top + 6, upgradeWords(m, e, lv), 'gold', { size: 22, life: 1.8 });
         F.ring(v.fx, b.x, b.y - 20 * towerScale(lv), 46, 'gold');
@@ -1556,8 +1790,9 @@
   function onDart(v, m, e, s) {
     const T = v.tw[s], tr = v.units.get(e.target);
     const tp = tr ? recBody(tr) : { x: CX, y: yOf(num(e.x, 50)) - 10 };
-    const mz = towerMuzzle(v, s);
     const k = Math.max(0, Math.round(num(e.extra, 0)));
+    if (rowOn()) { rowDart(v, m, e, s, tp, k); return; }
+    const mz = towerMuzzle(v, s);
     if (!k) {
       T.aimT = TWC.aimAt(mz.x, mz.y, tp.x, tp.y); T.rec = 1;
       v.proj.push({ kind: 'dart', side: s, t0: v.time, dur: 0.18, x0: mz.x, y0: mz.y, tx: tp.x, ty: tp.y, target: e.target, big: clamp(num(e.dmg, baseDart(m)) / baseDart(m), 1, 2) });
@@ -1573,10 +1808,34 @@
     // at launch: leave from where the muzzle is then (the tower rolls), with a kick of the barrel
     later(v, wait, () => { const q = towerMuzzle(v, s); p.x0 = q.x + ox; p.y0 = q.y + oy; T.rec = 1; });
   }
+  // THE BOARD, towers 'row': dart k (the volley's first is 0, an extra one its `extra` k) leaves from tower k's muzzle, turning and
+  // kicking that tower; an extra dart keeps its smaller size (EXTRA_SCALE) and its wait (EXTRA_GAP x k). A dart past the towers
+  // standing leaves from tower k mod their count, EXTRA_SIDE px to one side as today.
+  function rowDart(v, m, e, s, tp, k) {
+    const R = rowT(v, s), n = rowCount(v, s), j = k % n, wrap = k >= n;
+    const mz = spotMuzzle(v, s, j);
+    if (!k) {
+      R.aimT[0] = TWC.aimAt(mz.x, mz.y, tp.x, tp.y); R.rec[0] = 1;
+      v.proj.push({ kind: 'dart', side: s, t0: v.time, dur: 0.18, x0: mz.x, y0: mz.y, tx: tp.x, ty: tp.y, target: e.target, big: clamp(num(e.dmg, baseDart(m)) / baseDart(m), 1, 2) });
+      sfx(v, 'dart', by(s));
+      return;
+    }
+    sfx(v, 'dart', by(s, { delay: EXTRA_GAP * k }));
+    const dx = tp.x - mz.x, dy = tp.y - mz.y, len = Math.hypot(dx, dy) || 1, sd = !wrap ? 0 : k % 2 ? EXTRA_SIDE : -EXTRA_SIDE;
+    const ox = (-dy / len) * sd, oy = (dx / len) * sd, wait = EXTRA_GAP * k;
+    const p = { kind: 'dart', side: s, t0: v.time + wait, dur: 0.18, x0: mz.x + ox, y0: mz.y + oy, tx: tp.x, ty: tp.y, target: e.target, big: EXTRA_SCALE, extra: k };
+    v.proj.push(p);
+    later(v, wait, () => {
+      const q = spotMuzzle(v, s, j);
+      R.aimT[j] = TWC.aimAt(q.x, q.y, p.tx, p.ty);
+      p.x0 = q.x + ox; p.y0 = q.y + oy; R.rec[j] = 1;
+    });
+  }
   // Spark: one bolt from the caster's War Tower to each unit hit (up to the rules' chain), the rules' damage on each,
   // a struck Brute or Giant still standing cracks.
   function onSpark(v, m, e, s) {
-    const F = TWC.fx, b = towerBase(v, s), top = { x: b.x, y: b.y - 55 * towerScale(v.tw[s].shown) };
+    // THE BOARD, towers 'row': from the middle tower's top at level-0 size
+    const F = TWC.fx, b = towerBase(v, s), top = { x: b.x, y: b.y - 55 * towerScale(rowOn() ? 0 : v.tw[s].shown) };
     const hits = Array.isArray(e.hits) ? e.hits : [];
     // round two's big Spark carries its own damage (e.dmg) and is drawn with thicker bolts
     const big = !!e.big, ids = [], pts = [], dmg = Number.isFinite(e.dmg) ? e.dmg : sparkDmg(m);
@@ -1656,7 +1915,7 @@
       if (p.ids) p.ids.forEach((id, n) => { const r = v.units.get(id); if (r && n < p.pts.length) { const q = recBody(r); p.pts[n].x = q.x; p.pts[n].y = q.y; } });
       if (v.time - p.t0 >= p.dur) {
         if (p.kind === 'dart') { const r = v.units.get(p.target); if (r) r.hitAt = v.time; TWC.fx.burst(v.fx, p.tx, p.ty, 'spark', 3); }
-        else if (p.kind === 'ball') landBall(v, p);
+        else if (p.kind === 'ball' && !p.echo) landBall(v, p);   // THE BOARD: an echo ball lands silently
         continue;
       }
       keep.push(p);
@@ -1666,7 +1925,7 @@
   function stepGates(v, m, dt) {
     for (const gi of [0, 1]) {
       const G = v.gates[gi];
-      const flying = v.proj.some((p) => p.kind === 'ball' && p.gate === gi);
+      const flying = v.proj.some((p) => p.kind === 'ball' && p.gate === gi && !p.echo);
       if (!flying) {
         G.hp = Math.max(0, num(m.sides[gi].hp, 0));
         const ps = pubSide(v, gi);
@@ -1803,11 +2062,24 @@
       T.x = clamp(lerp(T.px, T.cx, k), 0, 100);
       T.rec = Math.max(0, T.rec - dt * 4);
       // between darts (and when not firing on the gate) the barrel drifts back to face the enemy
-      if (tw.state !== 'fire' && !v.proj.some((p) => p.side === s && p.kind !== 'spark' && v.time - p.t0 < 0.8)) T.aimT = s === 0 ? -PI / 2 : PI / 2;
+      const idle = tw.state !== 'fire' && !v.proj.some((p) => p.side === s && p.kind !== 'spark' && v.time - p.t0 < 0.8);
+      if (idle) T.aimT = s === 0 ? -PI / 2 : PI / 2;
       let da = T.aimT - T.aim;
       while (da > PI) da -= TAU;
       while (da < -PI) da += TAU;
       T.aim += da * Math.min(1, dt * 14);
+      if (rowOn()) {
+        // THE BOARD, towers 'row': each spot's barrel the same way
+        const R = rowT(v, s), rest = s === 0 ? -PI / 2 : PI / 2;
+        for (let j = 0; j < 3; j++) {
+          R.rec[j] = Math.max(0, R.rec[j] - dt * 4);
+          if (idle) R.aimT[j] = rest;
+          let dj = R.aimT[j] - R.aim[j];
+          while (dj > PI) dj -= TAU;
+          while (dj < -PI) dj += TAU;
+          R.aim[j] += dj * Math.min(1, dt * 14);
+        }
+      }
     }
   }
 
@@ -1830,6 +2102,26 @@
     }
     return xs.map((x, i) => { const h = halfW(items[i]); return clamp(x, LANE_X0 + h, LANE_X1 - h); });
   }
+  // THE BOARD: a row on any board but today's, in the room lo to hi (the lane, or between the guards out). When it fits, every slot is
+  // widened by one factor (at most BOARD_SPREAD) so the row fills the room less BOARD_ROW_PAD, centred in it; else as packRow, edge
+  // to edge. Every centre stays far enough in that the figure is inside the room (in its middle when the room is narrower than it).
+  function packSpread(items, shift, lo, hi) {
+    const n = items.length, xs = [];
+    if (!n) return xs;
+    const mid = (lo + hi) / 2, fit = hi - lo - BOARD_ROW_PAD;
+    let total = 0;
+    for (const it of items) total += slotW(it);
+    if (total <= fit) {
+      const f = Math.max(1, Math.min(BOARD_SPREAD, fit / total));
+      let x = mid - (total * f) / 2 + shift;
+      for (const it of items) { const w = slotW(it) * f; xs.push(x + w / 2); x += w; }
+    } else if (n === 1) xs.push(mid);
+    else {
+      const a = lo + halfW(items[0]), b = hi - halfW(items[n - 1]);
+      for (let i = 0; i < n; i++) xs.push(lerp(a, b, i / (n - 1)));
+    }
+    return xs.map((x, i) => { const h = halfW(items[i]); return lo + h > hi - h ? mid : clamp(x, lo + h, hi - h); });
+  }
   // Where every figure goes this frame, and moving it there (snap: put it there at once).
   function place(v, m, dt, snap) {
     const k = interpK(v, m), ky = yOf(v.lineShown);
@@ -1845,13 +2137,29 @@
       for (const it of atLine) it.kind = sizeKey(it.ref);   // a big unit takes a wider place
       const rows = [atLine.slice(0, 6)];
       const out = (v.posts[s] || []).filter((f) => f.out);
-      const rest = out.map((f) => ({ kind: 'guard', ref: f })).concat(atLine.slice(6));
+      // THE BOARD, guards 'edge': a guard out takes no place in the rows; he stands in the front row at his own end of the line
+      // (posts 0 and 2 the left, 1 and 3 the right), the first out on an end BOARD_POSTS.first in from that edge, the next .next
+      // further in, and the rows pack in the room between them
+      const edge = BD.guards === 'edge';
+      const rest = (edge ? [] : out.map((f) => ({ kind: 'guard', ref: f }))).concat(atLine.slice(6));
       for (let i = 0; i < rest.length; i += 5) rows.push(rest.slice(i, i + 5));
       const base = ky + FRONT_FEET[s];
       const room = s === 0 ? FEET_LIMIT[0] - base : base - FEET_LIMIT[1];
       const sp = rows.length > 1 ? clamp(room / (rows.length - 1), ROW_MIN, ROW_MAX) : ROW_MAX;
+      let lo = LANE_X0, hi = LANE_X1;
+      if (edge) {
+        const PS = BOARD_POSTS, n = [0, 0];
+        for (const f of out) {
+          const end = f.key % 2 === 0 ? 0 : 1, k = n[end]++;
+          f.tx = end === 0 ? LANE_X0 + PS.first + PS.next * k : LANE_X1 - PS.first - PS.next * k;
+          f.tf = base; f.inRow = 0;
+        }
+        if (n[0]) lo = LANE_X0 + PS.first + PS.next * (n[0] - 1) + HALF.guard;
+        if (n[1]) hi = LANE_X1 - PS.first - PS.next * (n[1] - 1) - HALF.guard;
+      }
       rows.forEach((row, ri) => {
-        const xs = packRow(row, ri % 2 ? 7 : 0), feet = base + dir * ri * sp;
+        // THE BOARD: today's board packs as it always has; any other spreads each row to fill its room (packSpread)
+        const xs = BD.isDefault ? packRow(row, ri % 2 ? 7 : 0) : packSpread(row, ri % 2 ? 7 : 0, lo, hi), feet = base + dir * ri * sp;
         row.forEach((it, j) => { it.ref.tx = xs[j]; it.ref.tf = feet; it.ref.inRow = ri; });
       });
       // guards not out stand on (or walk back to) their own posts; out, they rush to the line faster than they walk home
@@ -1871,9 +2179,10 @@
       const s = r.side, lx = lerp(r.px, r.cx, k);
       let tx, tf, rateX = 7, rateF = 18;
       const maxV = 600;
+      // THE BOARD: walkers fan out in proportion to the lane's width (BD.fan; exactly 1 on today's board)
       if (r.kind === 'charger') { tx = edgeX(r.edge, r.big); tf = yOf(lx) + FEET_OFF[s]; rateX = 12; rateF = 30; }
-      else if (r.atLine && FIGHTER[r.kind]) { tx = num(r.tx, CX + r.base); tf = num(r.tf, ky + FRONT_FEET[s]); }
-      else { tx = CX + r.base; tf = yOf(lx) + FEET_OFF[s]; }
+      else if (r.atLine && FIGHTER[r.kind]) { tx = num(r.tx, CX + r.base * BD.fan); tf = num(r.tf, ky + FRONT_FEET[s]); }
+      else { tx = CX + r.base * BD.fan; tf = yOf(lx) + FEET_OFF[s]; }
       const ox = r.sx, of = r.sf;
       if (snap || r.fresh) { r.sx = tx; r.sf = tf; r.fresh = false; }
       else { r.sx = approach(r.sx, tx, dt, rateX, maxV); r.sf = approach(r.sf, tf, dt, rateF, maxV); }
@@ -1902,6 +2211,10 @@
   /* ------------------------------------------------------------------ draw */
   function draw(ctx, v, m, th, opts) {
     if (!ctx || !v) return;
+    const prev = useBoard(v.board);   // THE BOARD: this view's board while it draws
+    try { drawIn(ctx, v, m, th, opts); } finally { useBoard(prev); }
+  }
+  function drawIn(ctx, v, m, th, opts) {
     th = th && th.c ? th : TWC.themes.toy;
     const O = Object.assign({}, v.opts, opts && typeof opts === 'object' ? opts : {});
     const D = TWC.draw, t = v.time, bottom = O.dock !== false ? DOCK.y : H, hud = O.hud !== false;
@@ -1942,6 +2255,8 @@
       const G = v.gates[gi];
       // the gate's back part, then (pack sheet v2, FEEL.gate) its damage stage over it: the same pop and shake, under the units in
       // front and under the HP bar
+      // THE BOARD: on a lane wider than the gate a wall wing joins each end of the gate to the lane's edge, under the gate's picture
+      if (BD.wings) items.push({ y: TWC.gateDepth(GATE[gi].y), draw: () => drawWings(ctx, th, gi, LK) });
       items.push({ y: TWC.gateDepth(GATE[gi].y), draw: () => popGate(ctx, v, gi, () => {
         const gx = GATE[gi].x + gateShakeX(v, gi);
         // run 2: with looks worn, the gate's picture for its stage from that side's look (else today's two calls in its theme)
@@ -1951,11 +2266,12 @@
         drawGateStage(ctx, gth, v, gi, gx);
       }) });
     }
-    const calm = calmOf(th);
+    const calm = calmOf(th), row = rowOn();
     for (const s of [0, 1]) {
       const b = towerBase(v, s);
-      // THE CALM BATTLE: each War Tower sorted past its own crowd at the line, so it is drawn whole over it (calmTowerY)
-      const ty = calm ? calmTowerY(v, s) : b.y + 0.5;
+      // THE CALM BATTLE: each War Tower sorted past its own crowd at the line, so it is drawn whole over it (calmTowerY); THE
+      // BOARD, towers 'row': never, the row is sorted at its foot like every figure
+      const ty = calm && !row ? calmTowerY(v, s) : b.y + 0.5;
       // a Barricade's wall behind its owner's tower, sorted at its foot with everything else; on side 0 never before its tower
       // (pushed after it, key at least the tower's), on side 1 never after it (pushed before it, key at most the tower's); the
       // sort is stable, so an equal key keeps that order, also in the calm battle (ty is calmTowerY there)
@@ -1963,6 +2279,8 @@
       if (wall && s === 1) items.push({ y: Math.min(wall.y + BAR_FOOT, ty), draw: () => drawWall(ctx, th, v, s, wall) });
       items.push({ y: ty, draw: () => drawTowerItem(ctx, th, v, s, LK) });
       if (wall && s === 0) items.push({ y: Math.max(wall.y + BAR_FOOT, ty), draw: () => drawWall(ctx, th, v, s, wall) });
+      // THE BOARD, towers 'row': the empty spots' markers, ground under the figures (as drawPost's plates)
+      if (row && rowCount(v, s) < BOARD_TOWER.max) items.push({ y: b.y - 0.5, draw: () => drawTowerMarkers(ctx, th, v, s) });
     }
     for (const r of v.units.values()) items.push({ y: r.sf, draw: () => drawRec(ctx, th, v, r, m, LK) });
     // sheet 7: the guard posts (plates and outlines) under their guards, the guards, chargers bouncing off a Barricade
@@ -2003,6 +2321,7 @@
     if (hud) { drawEnd(ctx, th, v, bottom); drawLateFlash(ctx, th, v, bottom); }   // run 1 (FEEL.end, FEEL.late)
     const fl = c01(1 - (t - v.flashT) / 0.35);
     if (fl > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.round(fl * 50) / 100 + ')'; ctx.fillRect(0, 0, W, bottom); }
+    if (hud && BD.count === 'pop') drawCountPop(ctx, th, v, m, ky);   // THE BOARD, count 'pop': over the field, under the card
     if (O.again && m.over && v.overAt != null) {
       const offer = offerOf(O.styles);
       drawCard(ctx, th, m, (t - v.overAt - CARD_DELAY) / CARD_IN, { stats: O.stats, rival: typeof O.rival === 'string' ? O.rival : null, name: typeof O.rivalName === 'string' ? O.rivalName : null, offer, lay: chipLayout(offer, CARD_Y.pick) }, t);
@@ -2024,7 +2343,7 @@
   function calmPlace(q, ky) {
     if (!q || typeof q !== 'object') return null;
     if (!CALM_PLACED.has(q)) CALM_PLACED.set(q, num(q.x, -1) >= LANE_X0 && num(q.x, -1) <= LANE_X1 && Math.abs(num(q.y, 0) - ky) <= CALM_POP.near);
-    return CALM_PLACED.get(q) ? { x: CALM_POP.x, y: q.y } : null;
+    return CALM_PLACED.get(q) ? { x: CALM_POP_X, y: q.y } : null;   // THE BOARD: the column follows the lane (useBoard)
   }
   // THE CALM BATTLE: the figures a side's pad lies under: { x, y (feet), hw } for each of its fighters at the line that is not
   // fading (unit records at the line) and each guard out, as drawn now (hw: the ring's half width x the figure's scale + grow).
@@ -2117,7 +2436,9 @@
       if (!(h.y1 - h.y0 > 0)) continue;
       const clip = { x: -FIELD_PAD, y: h.y0, w: W + 2 * FIELD_PAD, h: h.y1 - h.y0 }, lth = lookTh(h.L, th);
       const clipTo = () => { ctx.beginPath(); ctx.rect(clip.x, clip.y, clip.w, clip.h); ctx.clip(); };
-      if (fn) fn(ctx, h.L, { x: 0, y: 0, w: W, h: H }, { clip, top, bottom: bot });
+      // THE BOARD: on a lane wider than today's the look's ground picture (drawn with today's lane in it) gives way to the engine's
+      // field in the look's theme with this board's lane (what a code pack's picture is, at its width)
+      if (fn && BD.laneW === BOARD_W.def) fn(ctx, h.L, { x: 0, y: 0, w: W, h: H }, { clip, top, bottom: bot });
       else {
         ctx.save(); clipTo();
         TWC.draw.field(ctx, lth, { lanes: [{ x: CX, w: LANE_W }], top, bottom: bot });
@@ -2128,7 +2449,11 @@
       if (wash) { ctx.fillStyle = TWC.rgba(TWC.col(thA, h.key), tint); ctx.fillRect(clip.x, clip.y, clip.w, clip.h); }
       // THE FIELD HOOK (the header): the page's scenery for this half, inside its clip, over the ground, zones and wash
       const SF = TWC.slotsField;
-      if (SF && typeof SF === 'object' && SF.on !== false && typeof SF.half === 'function') SF.half(ctx, h.L, { clip: copy(clip), top: h.key === 'foe', t: v.time });
+      if (SF && typeof SF === 'object' && SF.on !== false && typeof SF.half === 'function') {
+        const so = { clip: copy(clip), top: h.key === 'foe', t: v.time };
+        if (!BD.isDefault) so.lane = { x0: LANE_X0, x1: LANE_X1 };   // THE BOARD: the scenery keeps clear of a board's lane
+        SF.half(ctx, h.L, so);
+      }
       ctx.restore();
     }
     if (sy > top && sy < bot && !calmOf(th)) {   // THE CALM BATTLE: no seam (the grounds' own change and the line's stripe mark it)
@@ -2172,6 +2497,45 @@
     if (!fn) return false;
     const stage = G.broken ? 4 : FEEL.gate.on ? Math.min(3, G.stage) : 0;
     return fn(ctx, LK.side[gi], gx, GATE[gi].y, stage, { top: gi === 1 }) === true;
+  }
+  // THE BOARD: gate gi's two wall wings (BOARD_WING), from each lane edge in to under that end of the gate, in that side's look:
+  // the Orcs' timber (sharpened logs in TWC.orcsPack.C, else BOARD_TIMBER) when it wears 'orcs', else the engine gate's stone wall
+  // (merlons, the body, the side band) in that side's theme. Drawn in the sorted pass just before the gate's back part, so the gate's
+  // end towers cover the joins. A broken gate keeps its wings.
+  function drawWings(ctx, th, gi, LK) {
+    const L = LK ? LK.side[gi] : null, gx = GATE[gi].x, gy = GATE[gi].y, P = TWC.path;
+    if (L && L.id === 'orcs') {
+      const T = BOARD_WING.timber, op = TWC.orcsPack, C = op && op.C && typeof op.C === 'object' ? op.C : BOARD_TIMBER;
+      const foot = gy + T.foot, top = foot - T.h, hw = T.w / 2;
+      for (const [a, b] of [[LANE_X0, gx - T.join], [gx + T.join, LANE_X1]]) {
+        if (!(b - a > 1)) continue;
+        const n = Math.max(1, Math.ceil((b - a) / T.w)), step = (b - a) / n;
+        for (let i = 0; i < n; i++) {
+          const x = a + step * (i + 0.5), h = i % 2 ? 0 : 4, t = top + h;
+          P.begin(ctx); P.poly(ctx, [x - hw, foot, x - hw, t + T.tip, x, t, x + hw, t + T.tip, x + hw, foot]);
+          ctx.fillStyle = C.wood || BOARD_TIMBER.wood; ctx.fill();
+          P.begin(ctx); P.poly(ctx, [x - hw, t + T.tip, x, t, x + hw, t + T.tip, x, t + T.tip + 4]);
+          ctx.fillStyle = C.woodLight || BOARD_TIMBER.woodLight; ctx.fill();
+          P.begin(ctx); P.seg(ctx, x + hw * 0.35, t + T.tip + 8, x + hw * 0.35, foot - 6);
+          ctx.strokeStyle = C.woodDark || BOARD_TIMBER.woodDark; ctx.lineWidth = 1.2; ctx.stroke();
+          P.begin(ctx); P.poly(ctx, [x - hw, foot, x - hw, t + T.tip, x, t, x + hw, t + T.tip, x + hw, foot]);
+          ctx.strokeStyle = C.ink || BOARD_TIMBER.ink; ctx.lineWidth = T.lw; ctx.lineJoin = 'round'; ctx.stroke();
+        }
+      }
+      return;
+    }
+    const S = BOARD_WING.stone, gth = L ? lookTh(L, th) : th, key = sideKey(gi);
+    for (const [a, b] of [[LANE_X0, gx - S.join], [gx + S.join, LANE_X1]]) {
+      if (!(b - a > 1)) continue;
+      const w = b - a;
+      if (!gth.flat) { P.begin(ctx); P.rrect(ctx, a + 4, gy + S.foot - 5, w, 10, 5); ctx.fillStyle = gth.c.shade; ctx.fill(); }
+      const n = Math.max(1, Math.floor((w + S.mGap) / (S.mW + S.mGap))), used = n * S.mW + (n - 1) * S.mGap, m0 = a + (w - used) / 2;
+      P.begin(ctx);
+      for (let i = 0; i < n; i++) P.rrect(ctx, m0 + i * (S.mW + S.mGap), gy + S.mTop, S.mW, S.mH, 2.5);
+      TWC.paint(ctx, gth, 'stone');
+      P.begin(ctx); P.rrect(ctx, a, gy + S.top, w, S.foot - S.top, 3); TWC.paint(ctx, gth, 'stone');
+      P.begin(ctx); P.rrect(ctx, a, gy + S.foot - S.band, w, S.band, 2); TWC.paint(ctx, gth, key, { lw: 0.8 });
+    }
   }
   // The ring under a unit, charger or guard of side s (FEEL.ring), in A's theme: 'you' for side 0, 'foe' for side 1.
   function drawLookRing(ctx, th, LK, x, feetY, halfW, s, alpha) {
@@ -2381,7 +2745,7 @@
   // line, popping in with a small overshoot as each second starts and fading a little through it; red from FEEL.count.warn down.
   function drawCountdown(ctx, th, v, m, ky) {
     const F = FEEL.count;
-    if (!F.on || m.over) return;
+    if (!F.on || m.over || BD.count === 'pop') return;   // THE BOARD, count 'pop': drawCountPop instead
     const left = capOf(m) - shownT(v, m);
     if (!(left > 1e-6) || left > num(F.from, 10)) return;
     const n = Math.ceil(left - 1e-6), into = c01(n - left);
@@ -2390,6 +2754,28 @@
     ctx.save();
     ctx.translate(CX, y); ctx.scale(sc, sc);
     TWC.draw.text(ctx, th, String(n), 0, 0, { size: F.size, weight: 900, colourKey: n <= F.warn ? 'hpLow' : 'white', outline: true, alpha: F.alpha * (1 - 0.45 * into), glow: false, role: 'head' });
+    ctx.restore();
+  }
+  // THE BOARD, count 'pop': each of the last FEEL.count.from whole seconds is one numeral on top of the field (drawn after the fx,
+  // the edge glow and the banner, before the result card), at FEEL.fight.size, white with an ink outline, red from FEEL.count.warn
+  // down. It pops in over BOARD_COUNT.pop s from BOARD_COUNT.from of its size with the ease's small overshoot, holds, fades from
+  // BOARD_COUNT.fade s and is gone at BOARD_COUNT.gone s into its second. It stands at the banner height (BANNER_Y) farther from the
+  // line; while a banner is up, at the other one.
+  function drawCountPop(ctx, th, v, m, ky) {
+    const F = FEEL.count, C = BOARD_COUNT;
+    if (!F.on || m.over) return;
+    const left = capOf(m) - shownT(v, m);
+    if (!(left > 1e-6) || left > num(F.from, 10)) return;
+    const n = Math.ceil(left - 1e-6), into = c01(n - left);
+    if (into >= C.gone) return;
+    const sc = C.from + (1 - C.from) * TWC.ease.outBack(c01(into / C.pop));
+    const a = into <= C.fade ? 1 : c01((C.gone - into) / (C.gone - C.fade));
+    const b = v.banners.length ? v.banners[v.banners.length - 1] : null;
+    const far = Math.abs(ky - BANNER_Y[0]) >= Math.abs(ky - BANNER_Y[1]) ? BANNER_Y[0] : BANNER_Y[1];
+    const y = b && v.time - b.t0 < b.life ? (b.y === BANNER_Y[0] ? BANNER_Y[1] : BANNER_Y[0]) : far;
+    ctx.save();
+    ctx.translate(CX, y); ctx.scale(sc, sc);
+    TWC.draw.text(ctx, th, String(n), 0, 0, { size: FEEL.fight.size, weight: 900, colourKey: n <= F.warn ? 'hpLow' : 'white', outline: true, alpha: a, glow: false, role: 'head' });
     ctx.restore();
   }
   // streak: while the line moves fast, short white streaks on both lane edges trail behind it (the way it came), flowing away from it.
@@ -2558,6 +2944,7 @@
     ctx.restore();
   }
   function drawZoneLabels(ctx, th, v, m) {
+    if (!BD.alerts) return;   // THE BOARD, alerts false: no zone label and no alert
     const D = TWC.draw, pulse = 0.5 + 0.5 * Math.sin(v.time * 5), calm = calmOf(th);   // calm: the two alerts only
     if (m.zone === 1) tag2(ctx, th, GUTTER_R + TAG2_DX, LABEL_Y.them, ['Your tower', 'is firing!'], 'gold', pulse);
     else if (!calm) D.pill(ctx, th, GUTTER_R, LABEL_Y.them, 'Their zone', { size: 11, colourKey: 'foe' });
@@ -2580,7 +2967,9 @@
   // The line: a band across the lane in the colour of whoever is pushing harder (under the armies). While a pin
   // holds, the band takes the pinner's colour and a row of teeth on its back side shows it cannot come back.
   function drawLineBand(ctx, th, v, m, ky, pins) {
-    const key = pins.length === 1 ? sideKey(pins[0].side) : moverKey(m), c = TWC.col(th, key), P = TWC.path, calm = calmOf(th);
+    // THE BOARD, tag 'flags': the solid calm stripe in any style, reaching from flag to flag (BD.flagX)
+    const flags = BD.tag === 'flags';
+    const key = pins.length === 1 ? sideKey(pins[0].side) : moverKey(m), c = TWC.col(th, key), P = TWC.path, calm = calmOf(th) || flags;
     ctx.save();
     if (!calm) {
       ctx.fillStyle = TWC.rgba(c, pins.length ? 0.45 : 0.3);
@@ -2601,7 +2990,8 @@
       // THE CALM BATTLE: one solid stripe in neither side's colour ('panel'), outlined in ink, CALM_LINE.over px past each lane edge
       // so its ends show beside the armies standing on it; no tinted band, no dashed edges (the flag still shows who pushes)
       const h = CALM_LINE.h;
-      P.begin(ctx); P.rrect(ctx, LANE_X0 - CALM_LINE.over, ky - h / 2, LANE_W + 2 * CALM_LINE.over, h, h / 2);
+      if (flags) { P.begin(ctx); P.rrect(ctx, BD.flagX[0], ky - h / 2, BD.flagX[1] - BD.flagX[0], h, h / 2); }
+      else { P.begin(ctx); P.rrect(ctx, LANE_X0 - CALM_LINE.over, ky - h / 2, LANE_W + 2 * CALM_LINE.over, h, h / 2); }
       ctx.fillStyle = TWC.col(th, 'panel'); ctx.fill();
       ctx.strokeStyle = th.c.ink; ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
@@ -2644,6 +3034,7 @@
   // The tag jumps (with a ring in that side's colour) when a Brute or Giant joins the line or a Rally starts. Under it,
   // while a side's Rally runs, a bar in that side's colour empties with "x2" beside it (yours first, then the Rival's).
   function drawLineFlag(ctx, th, v, m, ky) {
+    if (BD.tag === 'flags') { drawFlags(ctx, th, v, m, ky); return; }   // THE BOARD, tag 'flags'
     // the post stands 16 px out from the lane so the pin's left bolt (x 104 to 122; a long pin's 102 to 124, outline
     // to 100.6) never touches its outline (x 92 to 100)
     const P = TWC.path, key = moverKey(m), wave = Math.sin(v.time * 5) * 2, px = LANE_X0 - 16;
@@ -2675,6 +3066,66 @@
       TWC.draw.bar(ctx, th, x - 30, by - 4, 46, 8, left / len, sideKey(s));
       TWC.draw.text(ctx, th, 'x' + fmtN(rallyX(m)), x + 27, by, { size: 11, weight: 900, colourKey: 'gold', outline: true });
       row++;
+    }
+  }
+  // THE BOARD, tag 'flags': two flags fly from the line's ends, yours at BD.flagX[0] in 'you', theirs at BD.flagX[1] in 'foe'
+  // (BOARD_FLAG: w x h with a swallow tail). Yours hangs down, its top dy px under the line's middle. Theirs hangs down the same way
+  // with foeFlag 'down' and stands up with 'up' (boardLive.foeFlag, when 'up' or 'down', in place of BD.foeFlag): the down flag
+  // mirrored about the line, its foot dy px over the line's middle, its swallow tail at the top. Each reads "YOU" / "THEM", that
+  // side's push (match.push) and "push", upright, top to bottom, white with an ink outline (BOARD_FLAG.word, num, push from the top
+  // of a down flag; BOARD_FLAG.up from the top of an up one). The side pushing harder waves (the flag's free end swings, and the line
+  // of text nearest it most) and stands BOARD_FLAG.big times bigger, the other is drawn at BOARD_FLAG.dim alpha; equal pushes: both
+  // plain. The push tag's jump (v.bigT: a Brute, a Giant or guards join, a Rally starts) is made by v.bigSide's flag, with a ring
+  // in its colour round the cloth. A running Rally shows its bar and "x2" past its flag's free end: under a down flag, over an up one.
+  function drawFlags(ctx, th, v, m, ky) {
+    const P = TWC.path, FG = BOARD_FLAG, p = Array.isArray(m.push) ? m.push : [0, 0];
+    const push = [num(p[0], 0), num(p[1], 0)], lead = push[0] > push[1] ? 0 : push[1] > push[0] ? 1 : -1;
+    const bk = TWC.ease.pulse(seg(v.time, v.bigT, v.bigT + 0.55)), now = shownT(v, m), top = ky + FG.dy;
+    const live = boardLive.foeFlag, foeUp = (live === 'up' || live === 'down' ? live : BD.foeFlag) === 'up';
+    for (const s of [0, 1]) {
+      const x = BD.flagX[s], key = sideKey(s), hw = FG.w / 2, up = s === 1 && foeUp;
+      const sc = (lead === s ? FG.big : 1) * (v.bigSide === s ? 1 + FG.jump * bk : 1);
+      const wave = lead === s ? Math.sin(v.time * FG.rate + s * 1.3) * FG.wave : 0;
+      // the flag's root on the line: its top (down) or its foot (up)
+      const root = up ? ky - FG.dy : top;
+      if (v.bigSide === s && bk > 0.01) {
+        ctx.save();
+        P.begin(ctx); P.circle(ctx, x, up ? root - FG.h / 2 : top + FG.h / 2, FG.h / 2 + 4 + 12 * (1 - bk));
+        ctx.strokeStyle = TWC.rgba(TWC.col(th, key), bk); ctx.lineWidth = 4; ctx.stroke();
+        ctx.restore();
+      }
+      ctx.save();
+      if (lead >= 0 && lead !== s) ctx.globalAlpha *= FG.dim;
+      ctx.translate(x, root); ctx.scale(sc, sc);
+      ctx.lineJoin = 'round';
+      const tx = { weight: 900, colourKey: 'white', outline: true, glow: false, maxW: FG.w - 4 };
+      if (up) {
+        // the cloth standing up: straight along the line, its top swinging by `wave` px, a swallow tail cut into its top; the text
+        // upright, from the cloth's top edge (y -h) down, the word (nearest the free end) swaying most
+        const yt = -FG.h, U = FG.up;
+        P.begin(ctx);
+        P.poly(ctx, [-hw, 0, hw, 0, hw + wave, yt, wave, yt + FG.tail, -hw + wave, yt]);
+        TWC.paint(ctx, th, key, { lw: 1 });
+        TWC.draw.text(ctx, th, 'THEM', wave * 0.8, yt + U.word, Object.assign({ size: FG.word.size }, tx));
+        TWC.draw.text(ctx, th, fmtN(push[s]), wave * 0.5, yt + U.num, Object.assign({ size: FG.num.size }, tx));
+        TWC.draw.text(ctx, th, 'push', wave * 0.2, yt + U.push, Object.assign({ size: FG.push.size }, tx, { weight: 800 }));
+      } else {
+        // the cloth: straight along the line, its foot swinging by `wave` px, a swallow tail cut into its foot
+        P.begin(ctx);
+        P.poly(ctx, [-hw, 0, hw, 0, hw + wave, FG.h, wave, FG.h - FG.tail, -hw + wave, FG.h]);
+        TWC.paint(ctx, th, key, { lw: 1 });
+        TWC.draw.text(ctx, th, s === 0 ? 'YOU' : 'THEM', wave * 0.2, FG.word.y, { size: FG.word.size, weight: 900, colourKey: 'white', outline: true, glow: false, maxW: FG.w - 4 });
+        TWC.draw.text(ctx, th, fmtN(push[s]), wave * 0.5, FG.num.y, { size: FG.num.size, weight: 900, colourKey: 'white', outline: true, glow: false, maxW: FG.w - 4 });
+        TWC.draw.text(ctx, th, 'push', wave * 0.8, FG.push.y, { size: FG.push.size, weight: 800, colourKey: 'white', outline: true, glow: false, maxW: FG.w - 4 });
+      }
+      ctx.restore();
+      // a running Rally: its bar barDy px past the flag's free end and "x2" past the bar
+      const left = m.over ? 0 : buffLeft(m, s, 'rally', now);
+      if (left > 1e-6) {
+        const by = up ? root - FG.h * sc - FG.barDy : top + FG.h * sc + FG.barDy, len = Math.max(left, num(v.buffLen[s].rally, 8));
+        TWC.draw.bar(ctx, th, x - FG.barW / 2, by - 4, FG.barW, 8, left / len, key);
+        TWC.draw.text(ctx, th, 'x' + fmtN(rallyX(m)), x, up ? by - 12 : by + 12, { size: 11, weight: 900, colourKey: 'gold', outline: true });
+      }
     }
   }
   // Your gate glows gold while your thumb is on a control (the "sending" echo).
@@ -3102,6 +3553,7 @@
   // Run 2 (THE LOOKS in the header): with looks worn (LK) the tower from its side's look through TWC.slotsPacks.draw.tower, else
   // today's engine call in that look's theme; the pips are the same either way.
   function drawTowerItem(ctx, th, v, s, LK) {
+    if (rowOn()) { drawTowerRow(ctx, th, v, s, LK); return; }
     const T = v.tw[s], b = towerBase(v, s), o = towerOpts(v, s);
     const pop = T.popT > -9 ? c01((v.time - T.popT) / 0.6) : 1;
     const L = LK ? LK.side[s === 1 ? 1 : 0] : null, fn = L ? packDraw(LK, 'tower') : null;
@@ -3116,6 +3568,44 @@
         TWC.paint(ctx, th, 'gold', { lw: 1 });
       }
     }
+  }
+  // THE BOARD, towers 'row': the standing towers left to right, each drawn as drawTowerItem does at level 0 (the first stage, its
+  // own aim, kick and pop, no pips). The empty spots are not drawn here: their markers are an item of their own (drawTowerMarkers).
+  function drawTowerRow(ctx, th, v, s, LK) {
+    const R = rowT(v, s), n = rowCount(v, s);
+    const L = LK ? LK.side[s === 1 ? 1 : 0] : null, fn = L ? packDraw(LK, 'tower') : null;
+    const order = [0, 1, 2].sort((a, b) => BD.spots[a] - BD.spots[b]);
+    for (const k of order) {
+      if (k >= n) continue;
+      const b = spotBase(v, s, k);
+      const o = spotOpts(v, s, k), pop = R.popT[k] > -9 ? c01((v.time - R.popT[k]) / 0.6) : 1;
+      const drew = !!fn && fn(ctx, L, b.x, b.y, { top: s === 1, scale: o.scale, recoil: R.rec[k], pop: pop < 1 ? pop : 0, stage: o.stage, th: uiTh(LK, th) }) === true;
+      if (!drew) TWC.draw.tower(ctx, L ? lookTh(L, th) : th, 'cannon', b.x, b.y, Object.assign(o, { recoil: R.rec[k], phase: v.time + s * 0.7 + k * 0.3, pop: pop < 1 ? pop : 0 }));
+    }
+  }
+  // THE BOARD, towers 'row': side s's empty spots left to right, each its marker at the spot's foot (spotBase, so it rolls with the
+  // row). One item of the depth sort, keyed at the row's foot - 0.5, so the markers lie on the ground under every figure.
+  function drawTowerMarkers(ctx, th, v, s) {
+    const n = rowCount(v, s), order = [0, 1, 2].sort((a, b) => BD.spots[a] - BD.spots[b]);
+    for (const k of order) {
+      if (k < n) continue;
+      const b = spotBase(v, s, k);
+      drawTowerMarker(ctx, th, s, b.x, b.y);
+    }
+  }
+  // An empty spot: a dashed plate at the tower's foot (where it rolls), in the side's dark colour at the calm battle's empty-post
+  // alpha (CALM_POST_ALPHA), as drawPost draws an empty post's plate.
+  function drawTowerMarker(ctx, th, s, x, y) {
+    const P = TWC.path, key = sideKey(s), TW = BOARD_TOWER;
+    ctx.save();
+    ctx.globalAlpha *= CALM_POST_ALPHA;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    P.begin(ctx); P.ellipse(ctx, x, y + 1, TW.rx, TW.ry, 0);
+    ctx.fillStyle = TWC.rgba(TWC.col(th, key + 'Light'), 0.3); ctx.fill();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = TWC.col(th, key + 'Dark'); ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
   }
   // Run 2 (THE LOOKS in the header): with looks worn (LK) a dart comes from its side's look through TWC.slotsPacks.draw.dart (tip
   // leading, at the dart's size), else today's engine shot in that look's theme; balls and sparks stay as they were.
@@ -3439,7 +3929,12 @@
         const z = sd == null ? 1 : sd;
         return { rect: z === 1 ? { x: LANE_X0, y: Y100, w: LANE_W, h: EDGE_THEM - Y100 } : { x: LANE_X0, y: EDGE_YOU, w: LANE_W, h: Y0 - EDGE_YOU } };
       }
-      case 'tower': { const b = towerBase(v, sd == null ? 0 : sd); return { x: b.x, y: b.y - 20, r: 30 }; }
+      case 'tower': {
+        const s = sd == null ? 0 : sd, b = towerBase(v, s);
+        // THE BOARD, towers 'row': a rect round the whole row standing
+        if (rowOn()) { const sp = rowSpan(v, s); return { rect: { x: sp.x0 - 2, y: b.y - 48, w: sp.x1 - sp.x0 + 4, h: 56 } }; }
+        return { x: b.x, y: b.y - 20, r: 30 };
+      }
       case 'army': case 'crew': { const s = sd == null ? 0 : sd, f = frontOf(v, s); return { x: f.x, y: f.y + (s === 0 ? 4 : -16), r: 40 }; }
       case 'guards': { const s = sd == null ? 0 : sd, f = frontOf(v, s); return { x: f.x, y: f.y + (s === 0 ? 14 : -26), r: 44 }; }
       // sheet 7: a side's four guard posts, both pairs ringed (side 0 by default)
@@ -3481,6 +3976,11 @@
 
   /* ------------------------------------------------------------------ hit test */
   function hitTest(v, m, x, y) {
+    if (!v) return null;
+    const prev = useBoard(v.board);   // THE BOARD: this view's board while it hit-tests
+    try { return hitTestIn(v, m, x, y); } finally { useBoard(prev); }
+  }
+  function hitTestIn(v, m, x, y) {
     x = num(x, NaN); y = num(y, NaN);
     if (!Number.isFinite(x) || !Number.isFinite(y) || !v) return null;
     const O = v.opts || {};
@@ -3493,6 +3993,12 @@
     if (x >= LANE_X0 - 20 && x <= LANE_X1 && Math.abs(y - ky) <= 12) return { part: 'line' };
     for (const s of [0, 1]) {
       const b = towerBase(v, s);
+      if (rowOn()) {
+        // THE BOARD, towers 'row': the whole row standing, at level-0 size
+        const sp = rowSpan(v, s);
+        if (x >= sp.x0 && x <= sp.x1 && y >= b.y - 46 && y <= b.y + 6) return { part: 'tower', side: s };
+        continue;
+      }
       const k = towerScale(v.tw[s].shown) / TS;
       if (Math.abs(x - CX) <= 24 * k && y >= b.y - 46 * k && y <= b.y + 6) return { part: 'tower', side: s };
     }
@@ -3720,9 +4226,12 @@
       } else m = host && host.mods ? P.create({ system, seed, mods: host.mods }) : P.create({ system, seed });
       const capture = TWC.capture === true;
       const rv = host ? host.rival : typeof rival === 'string' && STYLE_BY[rival] ? rival : firstRival(capture);
+      // THE BOARD: cfg.board is handed to every create (Play again and a restart too); with none, the opts are today's
+      const vo = { seed, flyTo: cfg.flyTo };
+      if (cfg.board !== undefined) vo.board = cfg.board;
       const s = {
         t: 0, mt: 0, seed, system, variant: system, m, rival: rv, styles: OFFER.map((st) => Object.assign({}, st)), pick: PICK,
-        view: create(m, { seed, flyTo: cfg.flyTo }), cpu: driven ? null : P.makeBot(m, rv, 1), auto: capture ? P.makeBot(m, 'human', 0) : null, capture,
+        view: create(m, vo), cpu: driven ? null : P.makeBot(m, rv, 1), auto: capture ? P.makeBot(m, 'human', 0) : null, capture,
         started: capture || host != null || cfg.autoStart === true || started === true, played: rv,
         fx: TWC.fx.create(seed + 41), ui: {}, ptr: { down: false, x: 0, y: 0, id: null, t0: -9 },
         evCur: 0, fresh: [], log: [], swallow: false, overT: null, stats: null, nopeI: null, pickT: -9, pub: null,
@@ -4538,5 +5047,5 @@
     GATE_STAGES, gateStage, gateDamage, button: pieceButton, bar: pieceBar, pill: piecePill };
   const styles = STYLES.map((st) => Object.assign({}, st));
 
-  TWC.slotsView = { create, update, draw, layout, hitTest, session, preview, status, send, nope, kit, styles, picker, FEEL };
+  TWC.slotsView = { create, update, draw, layout, hitTest, session, preview, status, send, nope, kit, styles, picker, FEEL, board: resolveBoard, BOARD_NEW, boardLive };
 })(globalThis);

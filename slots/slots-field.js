@@ -27,7 +27,10 @@
    half(ctx, look, o)   draws, with TWC.menuArt.prop(ctx, th, kind, x, y, size, t), every piece of SETS[look.id] whose base y lies in
                o.clip's y range (the clip's y up to, not including, y + h; so two halves that meet never both draw a piece and never
                both skip it). o { clip: { x, y, w, h }, top: true for the Rival's half (not read here: the scenery is the same on
-               both halves), t: seconds }. th is look.th when that is a theme object, else TWC.themes.toy. Returns how many pieces it
+               both halves), t: seconds, lane: optional { x0, x1 } }. With o.lane (the board plan,
+               .plans/ltw-build-number-and-board-sheet.md, Contract F: sheet 7's view passes it only on a board that is not today's),
+               a piece whose x lies from lane.x0 - 12 to lane.x1 + 12 is not drawn; without it, half() draws what it always drew.
+               th is look.th when that is a theme object, else TWC.themes.toy. Returns how many pieces it
                drew; a look with no set, a missing clip or no TWC.menuArt.prop draws nothing and returns 0. The caller clips. */
 (function (g) {
   'use strict';
@@ -97,6 +100,7 @@
 
   /* ------------------------------------------------------------------ drawing */
   function isTheme(th) { return !!th && typeof th === 'object' && !!th.c; }
+  const LANE_PAD = 12;   // o.lane: a piece whose x lies from x0 - LANE_PAD to x1 + LANE_PAD is not drawn
 
   function half(ctx, look, o) {
     const A = TWC.menuArt;
@@ -109,9 +113,13 @@
     const y1 = y0 + h, t = num(o.t, 0);
     const th = isTheme(look.th) ? look.th : (TWC.themes && TWC.themes.toy) || null;
     const set = SETS[id];
+    // the board plan: a wider lane keeps its pieces off it (LANE_PAD px either side)
+    const L = o.lane && typeof o.lane === 'object' ? o.lane : null;
+    const lx0 = L ? num(L.x0, NaN) - LANE_PAD : NaN, lx1 = L ? num(L.x1, NaN) + LANE_PAD : NaN;
     let drawn = 0;
     for (let i = 0; i < set.length; i++) {
       const q = set[i];
+      if (q.x >= lx0 && q.x <= lx1) continue;
       if (q.y >= y0 && q.y < y1 && A.prop(ctx, th, q.kind, q.x, q.y, q.size, t) === true) drawn++;
     }
     return drawn;

@@ -17,9 +17,10 @@
    its place on the right on every page. There is no Back button: the round arrow top left is the way out (the app's default
    corner, the entry has no corner field), from any page, to the hub. Without TWC.menuKit the screen draws as before (the dimmed
    field, the game's panel, title and buttons).
-   With the How to Play hub registered ('learn', slots-learn.js; plan .plans/ltw-slots-guided-match-in-game.md, step 3) the
-   slides are its "The basics": page 5's "Done" goes to 'learn' and the entry's back (app.back(), the round arrow) is 'learn';
-   without it both go to the menu. The hub is looked up at call time.
+   With the Learn hub registered ('learn', slots-learn.js; plan .plans/ltw-slots-guided-match-in-game.md, step 3; named "Learn"
+   and opened from the title screen's Learn since plan .plans/ltw-slots-title-learn-cards.md) the slides are its "The basics":
+   page 5's "Done" goes to 'learn' and the entry's back (app.back(), the round arrow) is 'learn'; without it (the title screen's
+   Learn then opens the slides directly) both go to the menu. The hub is looked up at call time.
    The panel has the same height on every page so the buttons never move. The page to open comes from app.params.page (1 to 5,
    anything else means 1), so a capture tool can open a page directly with app.go('howto', { page: n }).
 
@@ -306,7 +307,7 @@
     return { bodies, tallest, h };
   }
 
-  // The How to Play hub ('learn', slots-learn.js) when it is registered, else null: the slides lead back to it, else to the menu.
+  // The Learn hub ('learn', slots-learn.js) when it is registered, else null: the slides lead back to it, else to the menu.
   // Asked at call time (slots-learn.js loads after this file).
   function hub() {
     const e = TWC.slotsScreens && TWC.slotsScreens.learn;

@@ -2,7 +2,8 @@
    step 2, "The app core"; online play, plan .plans/ltw-tower-slots-pvp.md, step 5; the sheet 8 menu, the doors and the wrapped
    match, plan .plans/ltw-slots-menu-into-game.md, step 5, "The contract", part D; the short doors on every hop, the default
    corner, the closed menu buttons, Looks closed and the phone's back, plan .plans/ltw-slots-monday-fixes.md, step 3, "The
-   contract", D). A screen router with one change of screen at a
+   contract", D; the title screen with Learn and Cards, Play always a solo match and the version text, plan
+   .plans/ltw-slots-title-learn-cards.md, step 3, contract B). A screen router with one change of screen at a
    time behind a cover (TWC.menuTrans), the store, the hosted match flow round TWC.menuBattle (the pause button, the paused card,
    the online leave card and the result card, all drawn on the canvas), the online flow (THE ONLINE FLOW below) and two screens:
    menu (sheet 8's TWC.menuScreen) and online (a TWC.menuList screen). The match screen is built in. Every other screen comes from
@@ -39,7 +40,8 @@
    slots-learn.js, slots-music.js, slots-look.js, then TWC.slotsApp.boot(document). A screen file that is missing simply leaves
    its screens unregistered (the menu's button for it does nothing); a missing slots-net.js makes Play Online show the "not
    available" screen; a missing slots-packs.js wears nothing; a missing slots-roster.js leaves Neon listed and Orcs out; missing
-   Orcs scripts (or a page that cannot make a canvas) leave Humans alone; missing learn scripts leave Play and Gauntlet ungated; a missing
+   Orcs scripts (or a page that cannot make a canvas) leave Humans alone; missing learn scripts leave the menu's Learn falling through
+   to the slides ('howto') and its Cards doing nothing (SCREENS OF THIS FILE, menu); a missing
    menu-trans.js changes screens at once with no cover; a missing menu-battle.js gives the match the session's own result card
    (the host then carries buttons and onButton, as before contract D) and no pause button.
 
@@ -139,7 +141,8 @@
      targets()       the mounted wrapper's targets(state) on every screen, the match included: [{ id, label, rect, dim }] in
                      logical units, and a slide bar (the Sound screen's music and effects) also { kind: 'slider', value } with
                      value 0..1 (a finite number, else 0), no other entry has kind or value; [] before boot, when nothing is mounted and during a transition. The menu's ids: play,
-                     gauntlet, online, settings, howto, looks (gauntlet and looks with dim: true while they are in soon); a
+                     gauntlet, online, learn, cards, settings, looks (a control with dim: true while it is in soon; the version
+                     bar is not a target); a
                      running solo or Gauntlet match's: pause; paused: resume, quit; an online match's: leave, and with its card
                      up keep, go; a settled result card's: its buttons (solo again, menu; Gauntlet the stage file's; online
                      again, menu); a screen with a corner: its own targets, then the corner's (the default corner: back); the
@@ -166,6 +169,15 @@
                      (the pill the match shows now, '' for none) }; the session fields are null before 'found' and after an
                      'opponent-left' search. It stays readable on the end screens until the flow is left
      ready           false until the first screen has been shown
+     version()       the build's version text { short, full }, read from the page's window.ATW_BUILD (the booted page's window,
+                     else the global) on every call, with no clock object (the date is read from the string). full:
+                     ATW_BUILD.label when it is a non-empty string, else "Dev build". short: "<stage> <dot> <Mon D>" when
+                     ATW_BUILD.stage is a non-empty string and ATW_BUILD.date starts YYYY-MM-DD with a month 01 to 12 and a day
+                     01 to 31 (the months Jan to Dec, the day without a leading zero, <dot> a middle dot U+00B7 with a space each
+                     side); else the label when there is one; else "Dev build". The test site's { stage 'Alpha', date
+                     '2026-12-05', label } gives short "Alpha <dot> Dec 5" and the label as full; the local { channel 'dev' }
+                     gives "Dev build" for both. The title screen's version bar shows short (SCREENS OF THIS FILE, menu) and
+                     Settings' last row shows full (slots-screens.js). Plan .plans/ltw-slots-title-learn-cards.md, contract B
    Gone with contract D: nav, skip, "Back to the game", the 'play' screen, the strip, the DOM cards and the data-paused and
    data-leaving attributes.
    Query (location.search): ?screen=<a registered id or match> picks the first screen (unknown: menu); ?screen=match plays a
@@ -259,7 +271,8 @@
        music       { pack, music: 0..100, effects: 0..100 } (older builds wrote { pack, volume, sfx }, which the music file still
                    reads); no default here. Owner: the music file
        look        a pack id of TWC.slotsPacks.list(): the look you wear in a match; no default here. Owner: the look file
-       learn       { done: true } once the tutorial match was finished or skipped. Owner: slots-learn.js
+       learn       { done: true } once the tutorial match was finished or skipped. Owner: slots-learn.js. This file no longer
+                   reads it: the menu never starts the tutorial (plan .plans/ltw-slots-title-learn-cards.md, contract B)
 
    ============================================================================================================
    MUSIC
@@ -273,16 +286,18 @@
      slide bar following the mouse (touch already behaves this way). Plan .plans/ltw-slots-sound-screen.md, step 2.
 
    SCREENS OF THIS FILE
-     menu     sheet 8's main menu, TWC.menuScreen.make({ onTap, soon: SOON, look, far }) (no stage): Play, Gauntlet, Play Online
-              and the three round icon buttons (Settings, How to Play, Looks). back null, so no corner. SOON (frozen
-              ['gauntlet'], app.soon; Looks reopened by plan .plans/ltw-slots-humans-orcs.md) is closed for now: drawn dim
-              (Gauntlet with "Coming soon" as its second line), listed with dim: true, and a whole touch on it shows sheet 8's
-              "Coming soon" pill and does nothing else (onTap is not called; menuTap also returns at once for a soon id, so
-              Gauntlet does not start the tutorial). Its screen stays registered: ?screen=gauntlet and app.go() still open it for
-              tools. play: the tutorial (TWC.slotsLearn.start(app)) when TWC.slotsLearn.due(app) is true, else a solo match;
-              online: 'online' (never gated); settings: 'settings'; howto: 'learn' when registered, else 'howto'; looks: 'look';
-              gauntlet: nothing while soon (else the tutorial when due, else 'gauntlet'). A button whose screen is not registered
-              does nothing. A touch counts on down and up on the same button. The title screen's looks (THE LOOKS): every make
+     menu     sheet 8's title screen, TWC.menuScreen.make({ onTap, soon: SOON, version, look, far }) (no stage): Play, then
+              Gauntlet and Play Online, then Learn and Cards, the two round icon buttons (Settings, Looks) and the version bar
+              (plan .plans/ltw-slots-title-learn-cards.md, contract B). version is () => app.version().short, which the menu
+              calls on every draw. back null, so no corner. SOON (frozen ['gauntlet'], app.soon; Looks reopened by plan
+              .plans/ltw-slots-humans-orcs.md) is closed for now: drawn dim (Gauntlet with "Coming soon" as its second line),
+              listed with dim: true, and a whole touch on it shows sheet 8's "Coming soon" pill and does nothing else (onTap is
+              not called; menuTap also returns at once for a soon id). Its screen stays registered: ?screen=gauntlet and app.go()
+              still open it for tools. The taps: play: play({ kind: 'solo' }), always (the tutorial is never started from the
+              menu; TWC.slotsLearn.due and start are not called); gauntlet: nothing while soon, else 'gauntlet' (never the
+              tutorial either); online: 'online'; settings: 'settings'; learn: 'learn' when registered, else 'guided', else
+              'howto'; cards: 'cards' (whose back is the menu); looks: 'look'. A button whose screen is not registered does
+              nothing. A touch counts on down and up on the same button. The title screen's looks (THE LOOKS): every make
               reads my pick, makes its own pick for the far gate among the other packs (not the kept enemy), prepares both looks
               (TWC.slotsPacks.prepare, guarded; preparing is not wearing: the menu still wears nothing) and hands the menu look:
               () => TWC.slotsPacks.get(mine) and far: () => (the far pick ? TWC.slotsPacks.get(it) : null), so with no other pack
@@ -526,6 +541,36 @@
     const p = b && typeof b.storagePrefix === 'string' ? b.storagePrefix : '';
     return p + STORE_NAME;
   }
+
+  /* ------------------------------------------------------------------ the version text (THE APP, version) */
+
+  // The build's version text, read from ATW_BUILD on every call (../build-info.js; the test site's copy and the Android stamp carry
+  // stage, build and label, the local one only the channel). With a stage and a build number (a positive whole number) both texts are
+  // "<stage> <build>", for example "Alpha 14" (plan .plans/ltw-build-number-and-board-sheet.md, contract A). Without them the older
+  // rules stand: the date is read from its YYYY-MM-DD text, no clock object is made.
+  const DEV_BUILD = 'Dev build';
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const DOT = ' \u00B7 ';
+  function filled(v) { return typeof v === 'string' && v.length > 0; }
+  function version() {
+    let b = null;
+    try { const w = S.win || g; b = w && w.ATW_BUILD; } catch (e) { b = null; }
+    if (!b || typeof b !== 'object') b = {};
+    if (filled(b.stage) && typeof b.build === 'number' && Number.isInteger(b.build) && b.build > 0) {
+      const numbered = b.stage + ' ' + b.build;
+      return { short: numbered, full: numbered };
+    }
+    const label = filled(b.label) ? b.label : '';
+    const full = label || DEV_BUILD;
+    let short = full;
+    const m = filled(b.stage) && typeof b.date === 'string' ? /^(\d{4})-(\d{2})-(\d{2})/.exec(b.date) : null;
+    if (m) {
+      const month = Number(m[2]), day = Number(m[3]);
+      if (month >= 1 && month <= 12 && day >= 1 && day <= 31) short = b.stage + DOT + MONTHS[month - 1] + ' ' + day;
+    }
+    return { short, full };
+  }
+
   function usable(st) { return !!st && (typeof st === 'object' || typeof st === 'function') && isFn(st.getItem) && isFn(st.setItem); }
   // Called by boot: find the storage, load the stored object and keep any key set before boot.
   function openStore() {
@@ -704,27 +749,20 @@
 
   /* ------------------------------------------------------------------ the screens of this file */
 
-  // The tutorial match is due (slots-learn.js: never finished or skipped, and it can run); false when the file is missing,
-  // lacks due, or due throws, so a missing file never blocks Play.
-  function learnDue() {
-    const L = TWC.slotsLearn;
-    if (!L || typeof L !== 'object' || !isFn(L.due) || !isFn(L.start)) return false;
-    try { return L.due(app) === true; } catch (e) { log('learn due', e); return false; }
-  }
-  // Starts the tutorial when it is due; true when it did.
-  function startLearn() {
-    if (!learnDue()) return false;
-    try { TWC.slotsLearn.start(app); return true; } catch (e) { log('learn start', e); return false; }
-  }
-  // The menu's six buttons (TWC.menuScreen IDS). A button whose screen is not registered does nothing.
+  // The menu's seven controls (TWC.menuScreen IDS). Play is always a solo match: the menu never starts the tutorial (plan
+  // .plans/ltw-slots-title-learn-cards.md, contract B). A button whose screen is not registered does nothing.
   function menuTap(id) {
     // a closed control does nothing (TWC.menuScreen never calls onTap for one; this holds even if it did)
     if (SOON.indexOf(id) >= 0) return;
-    if (id === 'play') { if (!startLearn()) play({ kind: 'solo' }); }
-    else if (id === 'gauntlet') { if (known('gauntlet') && !startLearn()) go('gauntlet'); }
+    if (id === 'play') play({ kind: 'solo' });
+    else if (id === 'gauntlet') { if (known('gauntlet')) go('gauntlet'); }
     else if (id === 'online') go('online');
     else if (id === 'settings') { if (known('settings')) go('settings'); }
-    else if (id === 'howto') { if (known('learn')) go('learn'); else if (known('howto')) go('howto'); }
+    else if (id === 'learn') {
+      if (known('learn')) go('learn');
+      else if (known('guided')) go('guided');
+      else if (known('howto')) go('howto');
+    } else if (id === 'cards') { if (known('cards')) go('cards'); }
     else if (id === 'looks') { if (known('look')) go('look'); }
   }
 
@@ -734,7 +772,7 @@
     make() {
       const M = TWC.menuScreen;
       if (!M || !isFn(M.make)) return null;
-      const o = { onTap: (id) => menuTap(id), soon: SOON.slice() };
+      const o = { onTap: (id) => menuTap(id), soon: SOON.slice(), version: () => app.version().short };
       const t = titleLooks();
       if (t) { o.look = t.look; o.far = t.far; }
       return M.make(o);
@@ -1550,7 +1588,7 @@
 
   const app = {
     boot, go, back, backKey, seek, targets, play, pause, resume, quit, store,
-    leaveAsk, leaveKeep, leaveMatch, online: onlineStatus,
+    leaveAsk, leaveKeep, leaveMatch, online: onlineStatus, version,
     ready: false, storage: null,
     levels: LEVELS.slice(),
     level,

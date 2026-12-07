@@ -1,6 +1,7 @@
-/* Tower slots inside the game: slots-learn.js, the tutorial match, the Cards and the How to Play hub (plan
+/* Tower slots inside the game: slots-learn.js, the tutorial match, the Cards and the Learn hub (plan
    .plans/ltw-slots-guided-match-in-game.md, step 3, "The contract"; the menu's look, the corner and the wrapper's result card, plan
-   .plans/ltw-slots-menu-into-game.md, step 7). Registers the screen ids 'learn', 'cards' and 'guided' in TWC.slotsScreens (see the
+   .plans/ltw-slots-menu-into-game.md, step 7; the hub "Learn" with two buttons and the Cards opened from the title screen, plan
+   .plans/ltw-slots-title-learn-cards.md, step 3, contract C). Registers the screen ids 'learn', 'cards' and 'guided' in TWC.slotsScreens (see the
    header of slots-app.js) and sets TWC.slotsLearn. Loaded after slots-howto.js and before slots-music.js; it hosts four scripts
    copied unchanged from concept sheet 9 (learn-core.js TWC.learn, learn-story.js, learn-press.js TWC.learnModes.press,
    learn-cards.js TWC.learnModes.cards), which load after slots-packs.js and are never edited here (tools/sync-slots.mjs writes
@@ -13,10 +14,12 @@
    never sets TWC.host (the director sets and puts it back around its own create), never writes TWC.capture or TWC.rival, and
    writes one store key, 'learn'.
 
-   DEGRADING. When TWC.learn (with director and tapPoint) or TWC.learnModes.press.config is missing, 'guided' is not registered;
-   when TWC.learnModes.cards (with runnable and parts) is missing, 'cards' is not registered; when neither is, 'learn' is not
-   registered either, so the menu's How to Play opens the slides ('howto'), whose Done and round arrow then leave to the menu. TWC.slotsLearn is
-   always set, and due(app) is false whenever the tutorial screen cannot run, so Play and Gauntlet behave as before this plan.
+   DEGRADING. When TWC.learn (with director and tapPoint) or TWC.learnModes.press.config is missing, 'guided' is not registered,
+   and then 'learn' is not registered either (the hub is registered only when the tutorial screen can run), so the title screen's
+   Learn falls through to the slides ('howto'; slots-app.js, menu), whose Done and round arrow then leave to the menu; when
+   TWC.learnModes.cards (with runnable and parts) is missing, 'cards' is not registered and the title screen's Cards does nothing.
+   TWC.slotsLearn is always set, and due(app) is false whenever the tutorial screen cannot run. The menu calls neither due nor
+   start any more (plan .plans/ltw-slots-title-learn-cards.md, contract C): Play always starts a solo match.
 
    ===== TWC.slotsLearn = { KEY: 'learn', done(app), due(app), start(app), finish(app), skip(app) } =====
      KEY         'learn': the store key this file owns. { done: true } once the tutorial match was finished or skipped; missing or
@@ -24,19 +27,21 @@
      done(app)   true when the store says done.
      due(app)    not done, and the tutorial screen can run (TWC.learn.director, TWC.learnModes.press.config and the screen 'guided'
                  exist). A throw anywhere reads as false.
-     start(app)  app.go('guided', { first: true }) (the menu's Play and Gauntlet buttons call it while due).
+     start(app)  app.go('guided', { first: true }): the first-time tutorial. Nothing in the menu calls it any more (it was the
+                 menu's Play and Gauntlet while due); it stays for tools and for the learning sheet to decide.
      finish(app) writes { done: true }.
      skip(app)   finish(app), then app.play({ kind: 'solo' }): a plain solo match with no tips (the first-time tutorial's corner
                  Skip).
 
    ===== THE SCREENS =====
-     learn   "How to Play", back 'menu'. A list screen in the menu's look (TWC.menuList.listScreen: the menu's scene, a cream panel,
-             the gold title, centred labels). Buttons, in order: basics "The basics" (blue, icon book, to 'howto', the five slides),
-             cards "Cards" (purple, icon cards, to 'cards'), guided "Tutorial match" (gold, icon play, to 'guided' with no params:
-             the replay). No Back row: the app's default round arrow (no corner field, back 'menu') is the way out, listed last in
+     learn   "Learn", back 'menu', registered only when 'guided' is (the title screen's Learn opens it). A list screen in the
+             menu's look (TWC.menuList.listScreen: the menu's scene, a cream panel, the gold title, centred labels). Two buttons,
+             in order, size big: guided "Tutorial match" (gold, icon play, to 'guided' with no params: the replay) and basics
+             "The basics" (blue, icon book, to 'howto', the five slides). The Cards are not on the hub: the title screen opens
+             them. No Back row: the app's default round arrow (no corner field, back 'menu') is the way out, listed last in
              targets(). A button whose screen is not registered draws dimmed and does nothing. Targets: the list screen's { id,
              label, rect, dim } and then the corner's.
-     cards   "Cards", back 'learn', match: true (dressed like a solo match), corner { id: 'back', icon: 'back', onTap: app.back }
+     cards   "Cards", back 'menu' (opened from the title screen), match: true (dressed like a solo match), corner { id: 'back', icon: 'back', onTap: app.back }
              (the round Back button top left, drawn and touched by TWC.menuBattle). TWC.learnModes.cards.runnable, wrapped: make
              sets TWC.learn.trials = false (no trial names: no "try:" or "now:" line), TWC.learn.open = { card } when
              app.params.card is one of TWC.learn.BOOK, else null, and TWC.learn.backdrop (the sheet's hook for the list's
@@ -132,16 +137,15 @@
     // a hub button that opens screen `to`: dimmed (and doing nothing) while that screen is not registered
     const btn = (id, label, to, colour, icon) => {
       const on = !!screen(to);
-      return { id, label, colour, icon, size: 'mid', dim: !on, onTap: on ? () => app.go(to) : null };
+      return { id, label, colour, icon, size: 'big', dim: !on, onTap: on ? () => app.go(to) : null };
     };
     return TWC.menuList.listScreen({
-      id: 'slots-learn', title: 'How to Play',
+      id: 'slots-learn', title: 'Learn',
       build() {
         return {
           buttons: [
-            btn('basics', 'The basics', 'howto', 'blue', 'book'),
-            btn('cards', 'Cards', 'cards', 'purple', 'cards'),
             btn('guided', 'Tutorial match', 'guided', 'gold', 'play'),
+            btn('basics', 'The basics', 'howto', 'blue', 'book'),
           ],
         };
       },
@@ -270,7 +274,7 @@
   const canGuided = !!guidedParts(), canCards = !!cardsParts();
   if (canCards) {
     TWC.slotsScreens.cards = {
-      title: 'Cards', back: 'learn', match: true,
+      title: 'Cards', back: 'menu', match: true,
       corner: (app) => ({ id: 'back', icon: 'back', onTap: () => app.back() }),
       make: makeCards,
     };
@@ -286,5 +290,6 @@
       make: makeGuided,
     };
   }
-  if (canCards || canGuided) TWC.slotsScreens.learn = { title: 'How to Play', back: 'menu', make: makeHub };
+  // the hub only when the tutorial screen can run; without it the title screen's Learn falls through (slots-app.js, menu)
+  if (canGuided) TWC.slotsScreens.learn = { title: 'Learn', back: 'menu', make: makeHub };
 })(globalThis);

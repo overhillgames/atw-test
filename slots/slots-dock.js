@@ -67,9 +67,11 @@
    rules at load (a different Gate shield amount included). The first "What the bots found" line of a tab whose rules in force differ
    from the rules its figures were measured with (FACTS was) says the figures are from the older rules and names each difference.
 
-   TWC.slotsModes[id] = { id, name, verb, runnable, status, targets(state) -> { card(id), option(i), lock(i), reroll, again, play,
-                          style(id) }, text: { rule, thumb, win, found, weak }, parts(state) } for round4, round4b, round3, round3b,
-                          round2 and base.
+   TWC.slotsModes[id] = { id, name, verb, runnable, make(opts) -> runnable, status, targets(state) -> { card(id), option(i), lock(i),
+                          reroll, again, play, style(id) }, text: { rule, thumb, win, found, weak }, parts(state) } for round4,
+                          round4b, round3, round3b, round2 and base.
+   make(opts) (THE BOARD, slots-view.js): a new session runnable identical to runnable except board: opts.board and seed: opts.seed
+   (default 1); runnable itself is untouched.
    targets: card(id) is the play point of the card button that card sits on now (null when it is not one of your dock's options);
    option(i) the same point for slot i (an empty slot is still a frame); lock(i) the centre of slot i's padlock touch area (null
    while the slot is empty: an empty slot has no tab); reroll the Re-roll button; again null until the match is over; play the
@@ -1158,14 +1160,24 @@
   for (const id of SYSTEM_IDS) {
     const R = RULES_OF[id];
     const F = FACTS[id];
-    const runnable = V.session({
-      system: id, seed: 1, id: 'slots-' + id, title: TAB[id], startSub: START_SUB[id],
-      styles: stylesOf(F), rival: 'mix',
-      flyTo: FLY_TO,                                 // your Overclock badge lands on the energy row
-      init, step, drawDock, onPointer, hints, stats,
-    });
+    const cfgOf = (board, seed) => {
+      const cfg = {
+        system: id, seed, id: 'slots-' + id, title: TAB[id], startSub: START_SUB[id],
+        styles: stylesOf(F), rival: 'mix',
+        flyTo: FLY_TO,                               // your Overclock badge lands on the energy row
+        init, step, drawDock, onPointer, hints, stats,
+      };
+      if (board !== undefined) cfg.board = board;    // THE BOARD (slots-view.js): handed to every create
+      return cfg;
+    };
+    const runnable = V.session(cfgOf(undefined, 1));
+    // make(opts): a new runnable of this mode on opts.board, its seed opts.seed (default 1); the runnable above is untouched
+    const make = (opts) => {
+      const o = opts && typeof opts === 'object' ? opts : {};
+      return V.session(cfgOf(o.board, typeof o.seed === 'number' && isFinite(o.seed) ? o.seed : 1));
+    };
     TWC.slotsModes[id] = {
-      id, name: TAB[id], verb: VERB[id], runnable, status: V.status, targets, parts,
+      id, name: TAB[id], verb: VERB[id], runnable, make, status: V.status, targets, parts,
       text: { rule: ruleOf(R, REF_ID ? RULES_OF[REF_ID] : null, REF_ID ? TAB[REF_ID] : ''), thumb: thumbOf(R), win: winOf(R), found: foundOf(F, FACTS.lab, R), weak: weakOf(F) },
     };
   }

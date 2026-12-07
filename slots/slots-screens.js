@@ -14,8 +14,10 @@
                "Difficulty: <the stored level's name>" (blue, icon gauge, opens 'difficulty'; the name follows the store key
                difficulty, read on every draw and touch), "Sound" (purple, icon music, opens 'music', the Sound screen of
                slots-music.js; the row and the route keep the id music, the label was "Music" until .plans/ltw-slots-sound-screen.md,
-               step 2) and "Records" (gold, icon medal, opens 'records'). A row whose screen is not registered (its file did not load) is dim and does nothing. The
-               screen owns no store key.
+               step 2) and "Records" (gold, icon medal, opens 'records'). A row whose screen is not registered (its file did not load) is dim and does nothing. Under
+               Records one text row (TWC.menuList's { kind: 'label', text, size 12 }): the build's full version text,
+               app.version().full, read in build() so it follows the page ("Dev build" locally); it is not a target (plan
+               .plans/ltw-slots-title-learn-cards.md, contract B). The screen owns no store key.
    difficulty  Title "Difficulty", back 'settings'. Five buttons, easiest to hardest, one per app.levels entry (armyOnly, buffsOnly,
                planner, mix, adaptive); no Back row (the round corner leaves: Settings). The chosen one is drawn selected (a gold
                ring). A tap writes the store key difficulty (an index 0 to 4; this screen owns that key). Under the five buttons:
@@ -52,6 +54,8 @@
   const DEFAULT_LEVEL = 2;
   const STAGES = 8;
   const RESET_NOTE = 'This also clears Gauntlet progress and settings.';
+  // Settings' last row, the full version text (app.version().full; plan .plans/ltw-slots-title-learn-cards.md, contract B)
+  const VERSION_SIZE = 12;
   const UI = () => TWC.slotsUI;
 
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
@@ -96,6 +100,8 @@
               row('difficulty', 'Difficulty: ' + NAMES[levelOf(app)], 'blue', 'gauge'),
               row('music', 'Sound', 'purple', 'music'),
               row('records', 'Records', 'gold', 'medal'),
+              // the build's full version text, read on every build so it follows the page (a text row: never a target)
+              { kind: 'label', text: app.version().full, size: VERSION_SIZE },
             ],
           };
         },

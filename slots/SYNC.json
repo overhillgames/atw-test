@@ -18,12 +18,12 @@
       "bytes": 69665
     },
     "slots-view.js": {
-      "sha256": "1a2242bfafbffad42e37ae0186d7f75cf4178fdea688b54e6096648ed709798f",
-      "bytes": 317387
+      "sha256": "234935e63676cd6f215903130af6a6a78825719a0b257cb76876feb4bde4252c",
+      "bytes": 356114
     },
     "slots-dock.js": {
-      "sha256": "c45aebeb4b76e866c3be285356cb31aff98802d30f406d13a487ce2eaf7c24f0",
-      "bytes": 95012
+      "sha256": "69f69069a9ec9664f3032d526cfbd2998e66b5394d1b15e05af1e5a7058be758",
+      "bytes": 95757
     },
     "pack-page.js": {
       "sha256": "2775c96e2aabc99b9e2774611fd4bdfea77ea8635e1cbefeaf1fc0268c112e48",
@@ -84,8 +84,8 @@
       "source": "concepts/sheet-8"
     },
     "menu-screen.js": {
-      "sha256": "0617e738e01c213283f4eed7685653aa32a59e4a94161e9faf3b326f2dda7ea9",
-      "bytes": 13813,
+      "sha256": "e8015aedfbe60333db69e135b976f1f53efe42f61b2bda55e8761d9f08070e3f",
+      "bytes": 17805,
       "source": "concepts/sheet-8"
     },
     "menu-list.js": {
@@ -99,8 +99,8 @@
       "source": "concepts/sheet-8"
     },
     "slots-field.js": {
-      "sha256": "1e720e2907e4fa0786591fb2bdfb2ce8147939ca70da4208680d37bec0413d92",
-      "bytes": 9803,
+      "sha256": "24ea34d5d4a60fefec74a2047743cd6b8fceb9a47354a7737a595adad92258b1",
+      "bytes": 10540,
       "source": "concepts/sheet-8"
     },
     "menu-battle.js": {
