@@ -15,9 +15,9 @@
      title and the cards. When it is not a function the fill is drawn exactly as before; when it throws, the fill is drawn instead
      (the hook may have painted part of the screen, the fill then covers it). The opened card's panel does not use it and is the
      same either way.
-   The screen: the title "Cards", the line "Tap a card to see what it does.", and the eleven cards in the three groups of
+   The screen: the title "Cards", the line "Tap a card to see what it does.", and the twelve cards in the three groups of
      TWC.learn.cards (Army, Boosts, Defence), each drawn with the game's card art (sheet 7's kit: cardIcon, rim, a gold cost badge)
-     with its name per TWC.learn.names (read every frame) and its cost. All eleven stay on screen above the panel's box, so any card
+     with its name per TWC.learn.names (read every frame) and its cost. All twelve stay on screen above the panel's box, so any card
      can be tapped while one is open. Nothing scrolls; every card is at least 44 px in both directions.
    The panel (open card only): a box over the lower part of the same screen. The name per TWC.learn.names and, for a card with a trial
      name, the other name small under it (TWC.learn.nameOf: "try: ..." or "now: ..."), a "Cost n" pill and the rarity word,
@@ -213,7 +213,7 @@
 
   /* ------------------------------------------------------------------ the side text (drafts) */
   const text = {
-    what: 'All eleven cards on one screen. Tap a card to read what it does and when to use it. Nothing plays and nothing moves.',
+    what: 'All twelve cards on one screen. Tap a card to read what it does and when to use it. Nothing plays and nothing moves.',
     tryThis: [
       'Tap a card. A panel comes up under the list with what it does and when to use it.',
       'Tap another card to switch the panel. Tap Close, or an empty spot, to put it away.',

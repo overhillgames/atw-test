@@ -19,7 +19,8 @@
    selected, at y 404 (to the bottom edge less 6) while stage 5, 6, 7 or 8 is, so the selected marker and the marker next to the
    card (5 or 4) stay in view. Inside, top to bottom: a gold pill "Stage n", the name, a status pill on the right ("Cleared",
    "Open" or "Locked"); the theme line; four wrapped rows "Twist: ..." (or "No twist"), "They like to: ..." (the Rival style's how
-   line, app.styles()), "You win: Break their gate, or have more HP at the m:ss time cap." (the time from app.rules().timeCap),
+   line, app.styles()), "You win: Break their gate, or have more HP at the m:ss time cap." (the time from app.rules().timeCap) on a capped system, and
+   "You win: Break their gate." on an open one (app.rules().open === true: no time limit; Round four and Lighter wall),
    "Reward: Opens stage n + 1" (stage 8: "Reward: The Gauntlet is cleared"); then, centred at the bottom, the gold "Fight" button
    (160 x 48, menuKit.button) or, on a locked stage, a plate "Locked: clear stage n - 1 first" (no button). The rows shrink from 12.5 px down to
    11 px until they fit; every line is measured with the kit's estimate (TWC.slotsUI.wrap with no ctx), so layout, drawing,
@@ -60,7 +61,7 @@
      4 The Keeper    Best bot     no twist
      5 The long war  Planner      both gates start at 110 HP                mods.R { gateHp: 110 }
      6 Slow coin     Reactor      a point of energy takes 1.5 times as long mods.R { energy: { every: 2.25 } } (round4: 1.5)
-     7 Sudden death  Mix          damage doubles from 0:30                  mods.R { late: { at: 30 } }
+     7 Sudden death  Mix          damage doubles from 0:30                  mods.R { late: { at: 30, mult: 2, every: 60, add: 1 } }
      8 Thin walls    Coin flip    at most two guards a side                 mods.R { post: { max: 2 } } (the boss)
    Each stage's twist line on the card says the normal value too, read from app.rules() (the round4 rules). */
 (function (g) {
@@ -84,7 +85,7 @@
     { n: 6, name: 'Slow coin', theme: 'Energy trickles in. Make every card count.', rival: 'reactor',
       twist: 'One energy every 2.25 s', normal: (R) => R.energy.every + ' s', mods: { R: { energy: { every: 2.25 } } } },
     { n: 7, name: 'Sudden death', theme: 'The towers bite hard, and early.', rival: 'mix',
-      twist: 'Damage doubles from 0:30', normal: (R) => clock(R.late.at), mods: { R: { late: { at: 30 } } } },
+      twist: 'Damage doubles from 0:30', normal: () => 'no double damage', mods: { R: { late: { at: 30, mult: 2, every: 60, add: 1 } } } },
     { n: 8, name: 'Thin walls (boss)', theme: 'Few guards at home, so raids sting.', rival: 'coinFlip',
       twist: 'At most two guards a side', normal: (R) => String(R.post.max), mods: { R: { post: { max: 2 } } } },
   ];
@@ -143,12 +144,14 @@
     const st = (app.styles() || []).find((x) => x.id === id);
     return st && st.how ? st.how : 'Plays its own way.';
   }
+  // an open system (R.open === true: Round four and Lighter wall) has no time limit, so its win line has no time cap
+  function isOpen(R) { return !!R && R.open === true; }
   function rows(app, st, R) {
     const cap = R && num(R.timeCap, 0) > 0 ? R.timeCap : 120;
     return [
       twistLine(st, R),
       'They like to: ' + howOf(app, st.rival),
-      'You win: Break their gate, or have more HP at the ' + clock(cap) + ' time cap.',
+      isOpen(R) ? 'You win: Break their gate.' : 'You win: Break their gate, or have more HP at the ' + clock(cap) + ' time cap.',
       st.n < LAST ? 'Reward: Opens stage ' + (st.n + 1) : 'Reward: The Gauntlet is cleared',
     ];
   }
@@ -178,7 +181,7 @@
     const first = stageNo(app.params.stage) || prog.unlocked;
     const kitStages = STAGES.map((st) => ({
       n: st.n, name: st.name, theme: st.theme, twist: st.twist ? st.twist.toLowerCase() : 'no twist',
-      theyLike: howOf(app, st.rival), youWin: 'break their gate, or have more HP at the time cap',
+      theyLike: howOf(app, st.rival), youWin: isOpen(R) ? 'break their gate' : 'break their gate, or have more HP at the time cap',
       reward: st.n < LAST ? 'opens stage ' + (st.n + 1) : 'the Gauntlet is cleared',
     }));
     const kit = K.make({

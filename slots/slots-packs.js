@@ -7,12 +7,12 @@
    is a pack made ready to draw. Each player wears one look.
 
    TWC.slotsPacks = {
-     PACKS            frozen, in picker order: { id 'toy', name 'Humans', theme 'toy', made 'code' }, { id 'neon', name 'Neon', theme
+     PACKS            frozen, in picker order: { id 'toy', name 'Blobbins', theme 'toy', made 'code' }, { id 'neon', name 'Neon', theme
                       'glow', made 'code', ui 'neon' }. The first is the default. ui is the UI style a code pack's UI sheet is drawn in
-                      (Humans has none). The id 'toy' and the theme 'toy' stay; only the shown name is Humans (plan
-                      .plans/ltw-slots-humans-orcs.md, step 2).
-     RIVAL            'rival': the id of the red Humans, the pack the Rival wears (plan .plans/ltw-slots-sheet-8-base-ui.md, step 3).
-                      A hidden code pack { id 'rival', name 'Humans', made 'code' }: not in PACKS, list() or other() (so the pickers
+                      (Blobbins has none). The id 'toy' and the theme 'toy' stay; only the shown name is Blobbins (it was Humans until .plans/ltw-board-round-2.md, step 4; plan
+                      .plans/ltw-slots-humans-orcs.md, step 2, made that the shown name).
+     RIVAL            'rival': the id of the red Blobbins, the pack the Rival wears (plan .plans/ltw-slots-sheet-8-base-ui.md, step 3).
+                      A hidden code pack { id 'rival', name 'Blobbins', made 'code' }: not in PACKS, list() or other() (so the pickers
                       and "the next pack" do not change), and add() refuses its id; prepare, get and wear know it. Its look's th is a
                       copy of the toy theme made once, id and name 'toy-rival', in which every colour key starting with 'you' takes
                       the value of its 'foe' twin (you, youLight, youDark take foe, foeLight, foeDark); every other field and colour
@@ -110,8 +110,8 @@
                       With no canvas, no pack page script or no engine themes, ready stays false with a plain reason; nothing throws.
      th.pieces        frozen { has(name), draw(ctx, name, x, y, w, h, o) }, bound to one UI look. has: the name is a piece of the sheet
                       (not a colour square), the UI look is ready and the piece is not missing. draw: x, y, w, h (game units) is where
-                      the piece's box goes; the source is the whole cell, so the bleed round the box comes along and the target grows
-                      by it on each side. 'nine': nine drawImage calls (a slice with no size is skipped); corners keep their size
+                      the piece's box goes; the source is the whole cell less SEAM_IN image pixel(s) on each outer edge (nothing from the next
+                      cell), so the bleed round the box comes along and the target grows by it on each side, less the same. 'nine': nine drawImage calls (a slice with no size is skipped); corners keep their size
                       (bleed plus inset, over the sheet's pixels a game unit: 4 times its scale), the edges and the middle stretch;
                       when the target is narrower than its two side insets or shorter than its top and bottom ones, every corner
                       (bleed included) shrinks by one factor so they just fit. 'three': three drawImage calls; the whole piece scales
@@ -203,13 +203,13 @@
   const ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/i;
 
   const PACKS = Object.freeze([
-    Object.freeze({ id: 'toy', name: 'Humans', theme: 'toy', made: 'code' }),
+    Object.freeze({ id: 'toy', name: 'Blobbins', theme: 'toy', made: 'code' }),
     Object.freeze({ id: 'neon', name: 'Neon', theme: 'glow', made: 'code', ui: 'neon' }),
   ]);
   // The red Toybox (plan .plans/ltw-slots-sheet-8-base-ui.md, step 3): the pack the Rival wears, hidden. Not in PACKS, so list(),
   // other() and the pickers do not change; packOf knows it, so prepare, get and wear do. Its look's theme is rivalTheme(), not toy.
   const RIVAL = 'rival';
-  const RIVAL_PACK = Object.freeze({ id: RIVAL, name: 'Humans', theme: 'toy', made: 'code' });
+  const RIVAL_PACK = Object.freeze({ id: RIVAL, name: 'Blobbins', theme: 'toy', made: 'code' });
 
   /* ------------------------------------------------------------------ small helpers */
   function num(v, d) { return typeof v === 'number' && Number.isFinite(v) ? v : d; }
@@ -615,6 +615,13 @@
   const UI_SHEET_IDS = ['clean', 'deck', 'neon'];
   const UI_SHEETS = {};      // id -> the code-made UI look of that style, made on first use and kept
   const UI_IN = 4;           // sheet pixels (times the sheet's scale) inside a box's edge where a missing piece is sampled
+  // Image pixels (whatever size the sheet was loaded at) that every copy of PART of a sheet keeps clear of the cell's outer edge:
+  // the source starts this far inside the cell and the target moves and shrinks by the same amount, so the picture stays where it
+  // was at the size it was. Why: when a picture lands between screen pixels the browser blends in the neighbouring cell, and a
+  // source that runs to the cell's edge picks up a sliver of it. Measured 2026-12-10: the three tower cells sit right above solid
+  // colour squares, so a tower showed a one-pixel line in that square's colour under it. A source 0.5, 1 or 2 pixels in gave no
+  // stray pixel; a clip did not help. Draws of a whole image (a background, an icon) and the 1 x 1 colour reads are not changed.
+  const SEAM_IN = 1;
 
   function newCanvas(w, h) {
     let cv = null;
@@ -762,7 +769,7 @@
     const sy = [c.y, c.y + e.t + n.t, c.y + c.h - e.b - n.b, c.y + c.h];
     const dx = [x - e.l * u, x + n.l * u, x + w - n.r * u, x + w + e.r * u];
     const dy = [y - e.t * u, y + n.t * u, y + h - n.b * u, y + h + e.b * u];
-    return slices(sx, sy, dx, dy);
+    return slices(seamIn(sx, dx, u), seamIn(sy, dy, u), dx, dy);
   }
   // Three slices, the whole cell's height each: everything at the target's height over the box's; the ends squeezed sideways only
   // when the target is narrower than the two of them.
@@ -772,7 +779,17 @@
     const ux = n.l + n.r > 0 ? Math.min(u, w / (n.l + n.r)) : u;
     const sx = [c.x, c.x + e.l + n.l, c.x + c.w - e.r - n.r, c.x + c.w];
     const dx = [x - e.l * ux, x + n.l * ux, x + w - n.r * ux, x + w + e.r * ux];
-    return slices(sx, [c.y, c.y + c.h], dx, [y - e.t * u, y + h + e.b * u]);
+    const sy = [c.y, c.y + c.h], dy = [y - e.t * u, y + h + e.b * u];
+    return slices(seamIn(sx, dx, ux), seamIn(sy, dy, u), dx, dy);
+  }
+  // Takes the two outer edges of a run of cuts SEAM_IN sheet pixels inside the cell: the first source edge moves in and the first
+  // target edge moves in with it, the last likewise, each by SEAM_IN times u (the target units a sheet pixel has at that end). The
+  // cuts between stay. Edits dx in place and returns the new sx.
+  function seamIn(s, d, u) {
+    const n = s.length - 1, out = s.slice();
+    out[0] += SEAM_IN; d[0] += SEAM_IN * u;
+    out[n] -= SEAM_IN; d[n] -= SEAM_IN * u;
+    return out;
   }
   // Every slice with a size as [sx, sy, sw, sh, dx, dy, dw, dh], row by row.
   function slices(sx, sy, dx, dy) {
@@ -793,9 +810,10 @@
     const t = turnBase()[fig] || 'none';
     return t === 'none' && look && look.topDown ? 'flip' : t;
   }
-  // Copy one cell with the sheet point (ax, ay) on the current origin, one sheet pixel to one unit.
+  // Copy one cell with the sheet point (ax, ay) on the current origin, one sheet pixel to one unit (less SEAM_IN on each side).
   function blit(ctx, img, c, ax, ay) {
-    try { ctx.drawImage(img, c.x, c.y, c.w, c.h, c.x - ax, c.y - ay, c.w, c.h); } catch (e) { /* not drawable */ }
+    const s = SEAM_IN;       // the source and the target both lose s on every side (see SEAM_IN), so the picture stays where it was
+    try { ctx.drawImage(img, c.x + s, c.y + s, c.w - 2 * s, c.h - 2 * s, c.x + s - ax, c.y + s - ay, c.w - 2 * s, c.h - 2 * s); } catch (e) { /* not drawable */ }
   }
   function flipAbout(ctx, x, y) { ctx.translate(x, y); ctx.scale(1, -1); ctx.translate(-x, -y); }
   function shadow(ctx, th, x, y, sc, off, w) {

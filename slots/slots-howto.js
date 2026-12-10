@@ -50,7 +50,15 @@
    PAGE 5 follows the rules: with big versions (R.over set) it is "Big cards and the shield"; without them (Round four, the
    game's rules since 2026-11-30, plan .plans/ltw-slots-run-1-sound-no-big-pack-page.md, step 8) it is "The Gate shield", with
    no big-card lines and the shield drawing above. Its last line follows R.capBy: 'hp' (time-up counts the gate's own HP only)
-   says the shield does not count; any other value keeps "a shield still standing counts too". */
+   says the shield does not count; any other value keeps "a shield still standing counts too".
+
+   BOMBARD AND NO CLIMBING DAMAGE (2026-12-09, plan .plans/ltw-bombard-no-climbing-damage.md, step 6). R.late is null on Round four and
+   Lighter wall: page 1's open win sentence then says there is no time limit and a match at the cap is decided on gate HP, with no word of
+   damage doubling, and nothing reads a field of R.late (the rules' late rule, when a rules object has it, is described as before: "gate
+   damage doubles at 1:00 and goes up again every minute", or the capped system's "Damage doubles late, from 1:00." line). Page 4
+   ("Guards and raids", the Barricade's page) gains a last line when the rules have the card: "Bombard makes your towers hit their gate
+   twice as hard for 6 s. Save it for a raid." (the card's name from the kit, "twice" or "n times" from R.cards.bombard.mult, the
+   seconds from R.cards.bombard.time); rules without the card (Round three) have no such line. */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
@@ -105,19 +113,36 @@
 
   /* ------------------------------------------------------------------ the words */
 
+  // The win sentence on page 1. A capped system (no R.open) keeps its one sentence about the clock. An open system (R.open === true:
+  // Round four and Lighter wall, since 2026-12-08) has no time limit in the game; its timeCap is a far safety stop, so the words say so,
+  // say when damage steps up (R.late.at, R.late.mult, R.late.every, R.late.add) and name the stop (R.timeCap). All numbers are the rules'.
+  // R.late can be null (Round four and Lighter wall since 2026-12-09: no climbing damage): then `late` here is null, nothing reads a
+  // field of it and no sentence mentions damage doubling; a rules object that does have it (the Gauntlet's stage 7) is described as before.
+  function winLine(R, late) {
+    const gate = 'Break their gate (' + fmt(R.gateHp) + ' HP) to win';
+    if (R.open !== true) return gate + ', or have more HP when the clock runs out at ' + clock(R.timeCap) + '.';
+    if (!late) return gate + '. There is no time limit. A match that reaches ' + clock(R.timeCap) + ' is decided on gate HP.';
+    const first = num(late.mult, 2) === 2 ? 'doubles' : 'becomes x' + fmt(late.mult);
+    const climbs = num(late.every, 0) > 0 && num(late.add, 0) > 0;
+    const every = num(late.every, 0) === 60 ? 'every minute' : 'every ' + secs(late.every);
+    return gate + '. There is no time limit: gate damage ' + first + ' at ' + clock(late.at) +
+      (climbs ? ' and goes up again ' + every : '') + '. A match that reaches ' + clock(R.timeCap) + ' is decided on gate HP.';
+  }
+
   // The five pages from a rules object R (the Round four rules): [{ heading, lines: [string] }].
   function pages(R) {
     R = obj(R);
-    const C = obj(R.cards), E = obj(R.energy), P = obj(R.post), S = obj(R.slots), late = obj(R.late);
+    const C = obj(R.cards), E = obj(R.energy), P = obj(R.post), S = obj(R.slots), late = R.late && typeof R.late === 'object' ? R.late : null;
     const O = R.over && typeof R.over === 'object' ? R.over : null;
-    const bar = obj(C.barricade), gs = obj(C.gshield);
+    const bar = obj(C.barricade), gs = obj(C.gshield), bomb = obj(C.bombard);
 
     const goal = [
       'Two gates, one lane, and a line that both armies push.',
       'Push the line into their zone and your tower fires on their gate.',
-      'Break their gate (' + fmt(R.gateHp) + ' HP) to win, or have more HP when the clock runs out at ' + clock(R.timeCap) + '.',
-      (num(late.mult, 2) === 2 ? 'Damage doubles' : 'Damage is x' + fmt(late.mult)) + ' late, from ' + clock(late.at) + '.',
+      winLine(R, late),
     ];
+    // an open system's win sentence already says when damage steps up, so the separate line is for capped rules that have the rule
+    if (R.open !== true && late) goal.push((num(late.mult, 2) === 2 ? 'Damage doubles' : 'Damage is x' + fmt(late.mult)) + ' late, from ' + clock(late.at) + '.');
 
     const cards = [
       'You hold ' + fmt(S.n) + ' cards, and each one has a cost in energy.',
@@ -139,11 +164,18 @@
     const guards = [
       'Guards stand at your gate. You start with ' + fmt(P.start) + ' and can have up to ' + fmt(P.max) + '; ' + cardName('garrison') + ' adds one.',
       'When the line crosses your raid line, they all rush out. Each one pushes ' + fmt(P.push) +
-        (num(P.dps, 0) > 0 ? ' and hits for ' + fmt(P.dps) + ' a second.' : '.'),
-      bar.raid
+        (num(P.dps, 0) > 0 ? ' and hits for ' + fmt(P.dps) + ' a second.' : '.') + (P.half ? ' They stop at the middle.' : ''),
+      bar.shove
+        ? cardName('barricade') + ' puts a wall at the edge of your zone for ' + secs(bar.time) + '. It shoves a raid back out, and the line cannot pass it.'
+        : bar.raid
         ? cardName('barricade') + ' only works while you are being raided. It holds the line for ' + secs(bar.time) + ', so lock it for the next raid.'
         : cardName('barricade') + ' holds the line for ' + secs(bar.time) + '.',
     ];
+    // Bombard (since 2026-12-09, plan .plans/ltw-bombard-no-climbing-damage.md): only when the rules have the card
+    if (C.bombard && typeof C.bombard === 'object') {
+      guards.push(cardName('bombard') + ' makes your towers hit their gate ' + (num(bomb.mult, 2) === 2 ? 'twice' : fmt(bomb.mult) + ' times') +
+        ' as hard for ' + fmt(bomb.time) + ' s. Save it for a raid.');
+    }
 
     // with no big versions (Round four) the page is about the Gate shield alone
     const big = [];

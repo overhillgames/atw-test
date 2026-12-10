@@ -53,8 +53,10 @@
        and fromGate(si, x) = si === 0 ? x : R.lane - x (the distance from a side's own gate), so exchanging the sides maps x to
        R.lane - x;
      - the zones are symmetric about the middle: zoneOf(m) is 0 while line < zones[0] (43) and 1 while line > zones[1] (57), and
-       zones[0] + zones[1] = R.lane; the line starts at line.start 50 = R.lane / 2 and stays in [line.min 2, line.max 98], with
-       min + max = R.lane; a War Tower follows line - dir(si) x tower.follow, clamped to [1, R.lane - 1]; units walk by
+       zones[0] + zones[1] = R.lane; the line starts at line.start 50 = R.lane / 2 and stays in [line.min, line.max] (22 and 78 on round4,
+       2 and 98 on older systems), with min + max = R.lane; a War Tower follows line - dir(si) x tower.follow, clamped to
+       [tower.stop, R.lane - tower.stop] (tower.stop 10 on round4, absent = 1 on older systems; the gate stop, 2026-12-09, symmetric
+       like the limits, so no code here changes); units walk by
        dir(si) x speed and join at line - dir(si) x contact; depthOf(m, si) is line - zones[1] for side 0 and zones[0] - line for
        side 1. Every one of these maps onto itself under x -> R.lane - x with the sides exchanged.
      update checks the symmetry it relies on (zones[0] + zones[1], line.min + line.max and 2 x line.start all equal to R.lane) and

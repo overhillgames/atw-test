@@ -137,17 +137,17 @@
     horizon: 207,
     lane: { x: 180, top: 222, topW: 96, bottom: 640, bottomW: 184 },
     farGate: { x: 180, y: 204, scale: 0.88 },            // the Rival's; wall base at y + 20 x scale
-    nearGate: { x: 180, y: 386, scale: 1.45 },           // yours
+    nearGate: { x: 180, y: 366, scale: 1.45 },           // yours
     // feet y; ph offsets the bob so they do not move as one. One row across the near gate, 51 apart: bodies (TWC.unitSize x scale)
     // never touch, and every foot, shadow included, stays above the reach of Play's pulse ring (menu-screen.js, ring reach)
     fighters: [
-      { kind: 'grunt', x: 78, feet: 436, scale: 1.45, ph: 0.71 },
-      { kind: 'grunt', x: 129, feet: 431, scale: 1.3, ph: 0.0 },
-      { kind: 'brute', x: 180, feet: 436, scale: 1.2, ph: 0.2 },
-      { kind: 'grunt', x: 231, feet: 431, scale: 1.3, ph: 0.37 },
-      { kind: 'grunt', x: 282, feet: 436, scale: 1.45, ph: 0.53 },
+      { kind: 'grunt', x: 78, feet: 416, scale: 1.45, ph: 0.71 },
+      { kind: 'grunt', x: 129, feet: 411, scale: 1.3, ph: 0.0 },
+      { kind: 'brute', x: 180, feet: 416, scale: 1.2, ph: 0.2 },
+      { kind: 'grunt', x: 231, feet: 411, scale: 1.3, ph: 0.37 },
+      { kind: 'grunt', x: 282, feet: 416, scale: 1.45, ph: 0.53 },
     ],
-    walker: { every: 6, from: 372, to: 224, scaleFrom: 1.15, scaleTo: 0.5, fadeIn: 0.06, fadeOut: 0.1, step: 1.1 },
+    walker: { every: 6, from: 352, to: 224, scaleFrom: 1.15, scaleTo: 0.5, fadeIn: 0.06, fadeOut: 0.1, step: 1.1 },
     logo: { x: 180, y: 12, w: 228, h: 152 },
     // pine trees: [x, base y, height]
     trees: [[16, 228, 100], [62, 223, 64], [302, 221, 60], [344, 230, 100], [20, 308, 78], [342, 334, 78], [24, 438, 80], [338, 508, 74]],

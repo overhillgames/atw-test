@@ -6,6 +6,10 @@
    (cards.rally.guards, cards.rally.time); FACTS.round4 and FACTS.round4b were refilled from the lab's reports on those rules, and
    Rally's card face ("Push x2 + guards, 6 s"), "The cards" and the rule text read the change from the rules in force, so the
    other four tabs still say "Push x2 for 8 s")
+   (GUARDS STOP AT THE MIDDLE, 2026-12-08, step 2 of .plans/ltw-guards-halfway.md, V4 and V6: on rules with post.half, round4 and
+   round4b, the rule text's guards change gains "and they work on your own half only and stop at the middle" (HALF_WORDS; the
+   post-guard sentence says it too, for any post-guard tab with post.half); the Rival readout's shield "+N" rounds up as a gate's
+   number does, kit.gateNum)
    (round three's plan .plans/ltw-sheet-7-round-3.md, step 5, "The dock and the modes (slots-dock.js)"; round two's plan was
    .plans/ltw-sheet-7-round-2.md and round one's .plans/ltw-concept-sheet-7.md). Adapted from sheet 6's deal-dock.js, keeping only its
    slots dock. A classic script: nothing runs at load except reading the rules and building the four mode objects; it needs
@@ -21,6 +25,27 @@
    (R.post.dps > 0; the guards' strike on the field is the view's, and nothing here reacts to guardHit), a fractional guard push on
    Softer wall (R.post.push 1.5), the smaller Giant, and the Barricade that works only when you are raided
    (R.cards.barricade.raid): outside a raid its option carries needs: 'raid' and playable: false, and whyNot says 'raid'.
+   Round four's two tabs (2026-12-08, .plans\ltw-board-flags-barricade.md Contract W; R.cards.barricade.shove): the Barricade is a
+   wall at the edge of your zone, cost 2, playable any time. No option carries needs, so nothing dims it and no "When raided" tag or
+   "Only when raided" refusal exists there (all three key on needs). Its card face reads "Wall holds 4 s" (the seconds from the rules;
+   "Line holds N s" elsewhere), and "The cards" and the rule text say the wall's rule (wallText).
+
+   BOMBARD (2026-12-09, step 2 of .plans/ltw-bombard-no-climbing-damage.md, V1, V4 and V6; step 1 made the rules): round four's two tabs
+   deal a twelfth card, Bombard (cost 3; R.cards.bombard: tower fire on the enemy gate x2 for 6 s, uncommon, a replay restarts it, playable
+   any time, so nothing dims it). Its card face reads "Tower fire x2 for 6 s" (the multiplier and seconds from the rules, at 9.65 px on the
+   band), its picture is the view's cannonball (kit.cardIcon), its tag "On N s" while it runs, and "The cards" and the rule text say it.
+   Those tabs also have no climbing gate damage (R.late is null): the "You win by" line says there is no time limit and that gate damage
+   does not climb, no text reads R.late unless the rules have it, and wasOf says the older figures were read with the 2:00 cap, damage x2
+   from 1:00 and no Bombard. FACTS for the two tabs: the first-timer against Mix, how long two Best bots play, the share at the 10:00 stop,
+   the winner's margin and the Bombard rows were measured again on 2026-12-09 (the lab header's BOMBARD block); the rest is from the
+   older rules, and the first line says so.
+
+   SHIELD 15, GUARD 2, QUICK MARCH 2 (2026-12-10, step 3 of .plans/ltw-shield-15-costs-panel-line.md, V1 and V2; step 2 made the rules):
+   round4 only: a Gate shield adds 15 (was 20), the Guard card (garrison) costs 2 (was 3) and Quick march costs 2 (was 3); round4b keeps
+   its shield of 10 and takes the two costs. Every number said about them is read from the rules (cost(), C.gshield.hp, the Rival
+   readout); nothing here types them. FACTS.round4 takes the as-built figures of the lab header's block "SHIELD 15, GUARD 2, QUICK MARCH 2
+   (2026-12-10)" (raw file tools\out-screen-shield15-round4.txt) for every figure it measured; what it did not measure again is marked
+   through `was` (round4 shield 20 and Quick march 3, round4b Quick march 3), and wasOf names Quick march's cost as it names the shield's.
 
    The match, the Rival, the start screen with the Rival picker, the hint bubble, the refusal ring, the result card and capture
    auto-play belong to the shared session (TWC.slotsView.session). This file supplies, once for all four tabs:
@@ -50,7 +75,8 @@
      hints        OFF BY DEFAULT since 2026-12-04: hints(s) returns null unless DOCK_HINTS.on is true (TWC.slotsDock.HINTS; the one switch
                   is that line in this file, no menu or URL parameter sets it). When on: at most three per tab, each at most twice: "Tap a card to play it"; the rule hint (rules whose Barricade works
                   only when raided, round three: "Lock it for the next raid" on the padlock of a dimmed, unlocked Barricade, shown
-                  only while one is held; else rules without big versions, Base: "Lock a card to keep it" on a padlock; else rules
+                  only while one is held; else rules without big versions, Base and round four's two tabs (whose wall is never
+                  dimmed): "Lock a card to keep it" on a padlock; else rules
                   with them, round two: "Wait and it turns big" on a held card that has a big version and is not big yet); "Get the
                   line into the red zone".
      stats        on the result card: the cards you played by kind (rares and big plays marked), and the Rival's.
@@ -62,8 +88,8 @@
    random. Every number on a card or in the page text is read from the rules in force (s.m.R, the dock, or the tab's rules at
    load), never typed in; numbers may be fractions (a guard pushes 1.5) and go through fmt (kit.fmtN), never rounded. Only FACTS
    holds measured numbers. Nothing in the drawing or the text is keyed on a tab id: what differs between the tabs comes from their
-   rules (R.over, R.line.guardMode, R.pool, R.post.push / dps, R.cards.barricade.reset / raid / half). The rule text of a tab whose
-   Barricade works only when raided says what differs from the post-guard tab without that rule (Round two), read from both tabs'
+   rules (R.over, R.line.guardMode, R.pool, R.post.push / dps, R.cards.barricade.reset / raid / half / shove). The rule text of a tab whose
+   Barricade works only when raided, or is the wall (shove), says what differs from the post-guard tab with neither (Round two), read from both tabs'
    rules at load (a different Gate shield amount included). The first "What the bots found" line of a tab whose rules in force differ
    from the rules its figures were measured with (FACTS was) says the figures are from the older rules and names each difference.
 
@@ -71,7 +97,9 @@
                           reroll, again, play, style(id) }, text: { rule, thumb, win, found, weak }, parts(state) } for round4,
                           round4b, round3, round3b, round2 and base.
    make(opts) (THE BOARD, slots-view.js): a new session runnable identical to runnable except board: opts.board and seed: opts.seed
-   (default 1); runnable itself is untouched.
+   (default 1); runnable itself is untouched. THE GATE STOP (2026-12-09, .plans\ltw-gate-stop-board-cleanups.md V4): the card faces
+   read the session's board (s.view.board): on a board with towers 'row' (BOARD_NEW) the Tower upgrade's face reads "Add a tower",
+   elsewhere "+1 tower shot" as before; parts(state) gives the face as drawn. "The cards" text is the same on every board.
    targets: card(id) is the play point of the card button that card sits on now (null when it is not one of your dock's options);
    option(i) the same point for slot i (an empty slot is still a frame); lock(i) the centre of slot i's padlock touch area (null
    while the slot is empty: an empty slot has no tab); reroll the Re-roll button; again null until the match is over; play the
@@ -150,12 +178,18 @@
      raised them to 2 and +20 and measured nothing (round3b's shield too). The round three page was played by hand on 2026-11-26 with
      its first numbers (which tab was not said); nobody has played the new numbers by hand.
        byHand      true where the tab has been played by hand (Base in round one, Round two after round two); not a measurement
-       was         the rules the figures were measured with, where they may differ from the rules in force: { dps, shield, garrison, capBy } =
-                   R.post.dps, R.cards.gshield.hp, R.cards.garrison.cost and R.capBy ('total' or 'hp', what decides a match that reaches
-                   the time cap) at the time (any key may be left out). foundOf compares them with the tab's rules at load and, where any
+       was         the rules the figures were measured with, where they may differ from the rules in force: { dps, shield, garrison, march, capBy } =
+                   R.post.dps, R.cards.gshield.hp, R.cards.garrison.cost, R.cards.march.cost (2026-12-10) and R.capBy ('total' or 'hp', what decides a match that reaches
+                   the time cap) at the time, and barricade { cost, raid, shove } (the Barricade's cost, raid-only, wall; 2026-12-08)
+                   and time { cap, at, mult, every, open? } (R.timeCap, R.late.at, .mult, .every and R.open; NO TIME LIMIT, 2026-12-08)
+                   and bombard (false: the figures were read with no Bombard in the pool; 2026-12-09)
+                   (any key may be left out). foundOf compares them with the tab's rules at load and, where any
                    differs, its first line says the figures are from the older rules and names each change (only the ones that
                    differ, numbers through fmt); with no was, or no difference, the line is as before. Update was (or drop it)
                    when the tab is measured again.
+       again       one more sentence for that first line (before wasNote): which figures were measured again after the change (round four's
+                   two tabs, 2026-12-09); said only while a was differs
+       stop        the share of the Best bot mirrors that reach the lab's 10:00 stop (the third line says it beside the length)
        wasNote     one more sentence for that first line, said only while a was differs (round3: the lab's earlier stall
                    warning for guards hitting for 2 on this wall)
        met / of    the lab's targets met on this tab (T1 to T7 as they apply; round three's tabs T1 to T11)
@@ -189,27 +223,60 @@
     // NOT MEASURED: every figure here was read with the card at 2; `was` makes the first "What the bots found" line say so.
     // TIME UP (2026-12-04): on these two tabs a match that reaches the time cap is decided by gate HP alone (capBy 'hp'); every figure here was
     // read with gate HP plus Gate shield deciding it. NOT MEASURED; `was` makes the first "What the bots found" line say so.
+    // BARRICADE (2026-12-08, .plans\ltw-board-flags-barricade.md): on these two tabs the Barricade is a wall at the edge of your zone,
+    // cost 2, playable any time (cards.barricade.shove). NOT MEASURED when built: every figure here, the two lines naming a Barricade
+    // script included, was read with the raid-only Barricade at cost 1; `was.barricade` makes the first "What the bots found" line say
+    // so, and the weak line naming the Barricade script says it was read with the old Barricade.
+    // NO TIME LIMIT (2026-12-08, .plans\ltw-no-limit-hp-bars.md): on these two tabs there is no time limit (timeCap 600, a far
+    // safety stop, open true) and gate damage goes up again every minute (late.every 60, add 1). NOT MEASURED when built: every figure
+    // here, the shares of matches reaching "the 2:00 time cap" included, was read with the 2:00 cap and damage x2 from 1:00;
+    // `was.time` makes the first "What the bots found" line say so.
+    // BOMBARD (2026-12-09, .plans\ltw-bombard-no-climbing-damage.md step 2; the lab header's block "BOMBARD (2026-12-09)", raw files
+    // tools\out-screen-bombard-round4.txt and out-screen-bombard-round4b.txt, 1,000 seeds a row, both seats): on these two tabs the
+    // climbing gate damage is gone (R.late null) and the pool deals Bombard. MEASURED again: vsMix, length (Best bot mirrors, the
+    // median, 600 s being the lab's 10:00 stop), stop (the share of those mirrors that reach the stop), styles.mix, and found4's
+    // Bombard figures. NOT measured again, so from the older rules (each tab's was.bombard false and its first line say so): met, of,
+    // vsBest, raids, depth, energy, skips, the other styles and the old found4 text, which follows the new one.
+    // GUARDS PUSH 1.5 (2026-12-09, .plans\ltw-guards-push-1-5.md step 2; the lab header's block "GUARDS PUSH 1.5 (2026-12-09)", raw file
+    // tools\out-screen-guards15-round4.txt, 1,000 seeds a row, both seats): round4 only; each guard pushes 1.5 (was 2). MEASURED again, as built:
+    // vsMix and styles.mix (43.5), length (600) and stop (74), found4's figures (the winner's margin, the first-timer's median and share at
+    // the stop, never taking Bombard, Guard or Rally, each Best bot's Bombard plays) and the first weak line's share at the stop. NOT measured
+    // again, so from guards pushing 2 (round4's was.push 2, which makes the first line say so): met, of, vsBest, raids, depth, energy, skips,
+    // the other styles, the share of gate damage that lands inside a Bombard, and the Rally figures at the end of found4. round4b is not touched
+    // by that run (its guards already pushed 1.5) except for one sentence that listed the push as a difference from Round four.
+    // SHIELD 15, GUARD 2, QUICK MARCH 2 (2026-12-10, .plans\ltw-shield-15-costs-panel-line.md step 3; the lab header's block "SHIELD 15, GUARD 2,
+    // QUICK MARCH 2 (2026-12-10)", raw file tools\out-screen-shield15-round4.txt, 1,000 seeds a row, both seats): round4 only; a Gate shield adds
+    // 15 (was 20), the Guard card and Quick march cost 2 (were 3). MEASURED again, as built, column (a): vsMix and styles.mix (43.8), length (600)
+    // and stop (63), found4's figures (the winner's margin 32.0, the first-timer's median 112 s and 1% at the stop, never taking Bombard 57.6, Guard
+    // 7.7 and Rally 33.4, and the two new rows, never taking Gate shield 12.9 and Quick march 21.2; each Best bot's Bombard plays 4.2 and the first-timer's 1.0)
+    // and the first weak line's share at the stop. NOT measured again, so older (round4's was.shield 20 and was.march 3 make the first line say so):
+    // met, of, vsBest, raids, depth, energy, skips, the other styles, the share of gate damage inside a Bombard and the Rally figures at the end of
+    // found4. The Guard card's cost needs no was here: the older figures were read with it at 2, as it is again. round4b is not measured in
+    // that run: its figures are unchanged, its was gains Quick march's old cost, and its `again` sentence says its 2026-12-09 figures were read
+    // with the Guard card at 3.
     round4: {
-      was: { garrison: 2, capBy: 'total' },
-      wasNote: 'The Rally figures below were read with the new Rally; Quick march (6 s), the Guard card (3) and the time-up rule (gate HP alone) were not measured.',
-      met: 6, of: 9, vsMix: 44.9, vsBest: 18.0, length: 120.0, raids: 18.47, depth: 0.4, energy: [2.5, 5.6], skips: 4.37,
-      found4: 'Rally was the card you could not do without: a Best bot that never took it scored 37.1 against one that did. Rally now counts your guards\' push as well as your units\' and lasts 6 s instead of 8, and never taking it scores 47.5. The cost is more stalling: 89% of matches between two Best bots reach the 2:00 time cap (79% before the change), and the winner ends only 19.2 HP ahead of 75. Keeping Rally locked until 6 push is at the line still beats Best bot 57.4 times in 100, over the lab\'s line of 54. These figures are from 2,000 matches a row. An earlier read of 1,200 matches put the share at the cap at 51% on Round three as it stands, big versions on. Nobody has played the new Rally by hand.',
+      was: { push: 2, shield: 20, march: 3, garrison: 2, capBy: 'total', barricade: { cost: 1, raid: true, shove: false }, time: { cap: 120, at: 60, mult: 2, every: 0 }, bombard: false },
+      wasNote: 'The Rally figures below were read with the new Rally; Quick march (6 s), the time-up rule (gate HP alone), the Barricade\'s wall and the end of the time limit were not measured.',
+      again: 'The ones measured again on 2026-12-10, with a Gate shield of 15, the Guard card and Quick march at 2, Bombard in the pool, no climbing gate damage and each guard pushing 1.5, are the first-timer against Mix, how long two Best bots play and how many reach the stop, the winner\'s margin, the Bombard, Guard, Gate shield, Quick march and Rally figures named in the fourth line below, and the share at the stop in the first weak line; the raids, depth, energy, the lock figures, the other Rival styles and the first-timer against Best bot are from the older rules.',
+      met: 6, of: 9, vsMix: 43.8, vsBest: 18.0, length: 600, stop: 63, raids: 18.47, depth: 0.4, energy: [2.5, 5.6], skips: 4.37,
+      found4: 'Round four still stalls between strong bots, less than before, and nothing was tuned in response. Each guard now pushes 1.5 (it was 2 when the figures after this line were read). Since 2026-12-10 a Gate shield adds 15, not 20, and the Guard card and Quick march cost 2, not 3. Without the climbing gate damage, 63% of matches between two Best bots reach the lab\'s 10:00 stop (74% before those three changes, 90% with guards pushing 2, 98% with Bombard left out of the pool and guards pushing 2, 0% under the old climbing damage), the median lasts 600 s and the winner ends 32.0 HP ahead of 75 (29.3 before, 18.5 with guards pushing 2, 13.3 without Bombard, 51.5 under the old damage). A Best bot that never takes Bombard beats one that does 57.6% of the time (57.4% before, 55.4% with guards pushing 2), so the bots\' Bombard is a losing take as they value it. Each Best bot plays it 4.2 times a match (3.3 with guards pushing 2); the share of gate damage that lands while a Bombard runs was not read again (23.0% with guards pushing 2). A first-timer bot wins 43.8% against Mix (43.5% before, 44.1% with guards pushing 2, 45.4% under the old damage) over a median 112 s (132 s before, 216 s with guards pushing 2), 1% of those matches reach the stop (3%, 18%), and it plays Bombard 1.0 times a match there (1.1, 1.6). A Best bot that never takes the Guard card scores 7.7 (9.0 before, 5.3 with guards pushing 2) and one that never takes Rally scores 33.4 (35.7, 37.8), so both are still must-have takes. One that never takes the Gate shield scores 12.9 (9.5 before) and one that never takes Quick march scores 21.2 (44.3 before), so both are must-have takes now too, Quick march most of all since it costs 2. The Rally lines that follow were read with the old climbing damage, no Bombard, guards pushing 2, a Gate shield of 20 and Quick march at 3. ' + 'Rally was the card you could not do without: a Best bot that never took it scored 37.1 against one that did. Rally now counts your guards\' push as well as your units\' and lasts 6 s instead of 8, and never taking it scores 47.5. The cost is more stalling: 89% of matches between two Best bots reach the 2:00 time cap (79% before the change), and the winner ends only 19.2 HP ahead of 75. Keeping Rally locked until 6 push is at the line still beats Best bot 57.4 times in 100, over the lab\'s line of 54. These figures are from 2,000 matches a row. An earlier read of 1,200 matches put the share at the cap at 51% on Round three as it stands, big versions on. Nobody has played the new Rally by hand.',
       weak: [
-        'The line bounces off the guards: there are 18.47 raids a match and half of them get no deeper than 0.4 lanes, and 98% of sides end a match with all four guards, so most matches between strong players end on gate HP at the time cap. Rally counting the guards adds to this: a raided side with four guards out gets the full +6.',
-        'Best bot was not fitted again for these rules: it is Round three\'s Best bot, taught only how the new Rally adds up, and it never plays Chargers, Tower upgrade or Spark. Two simple scripts beat it about 61 to 62 times in 100 (one locks any rare it holds, the other never keeps a Barricade for later), and a person may break the wall in ways it does not. Quick march lasts 6 s here since 2026-12-01 (the designer\'s call); every figure above was read with a 10 s Quick march, and nobody has measured or played the change.',
+        'The strong bots still stall, though less: with no climbing gate damage, each guard pushing 1.5, a Gate shield of 15 and the Guard card and Quick march at 2, 63% of matches between two Best bots reach the 10:00 stop (74% before the shield and the two costs, 90% with guards pushing 2; the lab ends them there). The softer wall eases the stall and does not end it, and Bombard does not break it either. The lab did not tune this. The line bounces off the guards: there are 18.47 raids a match and half of them get no deeper than 0.4 lanes, and 98% of sides end a match with all four guards (both read with guards pushing 2), so most matches between strong players end on gate HP at the time cap. Rally counting the guards adds to this: a raided side with four guards out gets the full +6.',
+        'Best bot was not fitted again for these rules: it is Round three\'s Best bot, taught only how the new Rally adds up, and it never plays Chargers, Tower upgrade or Spark. Two simple scripts beat it about 61 to 62 times in 100 (one locks any rare it holds, the other never keeps a Barricade for later; both read with the old Barricade, playable only when raided and costing 1, before it became the wall), and a person may break the wall in ways it does not. Quick march lasts 6 s here since 2026-12-01 (the designer\'s call); every figure above was read with a 10 s Quick march, and nobody has measured or played the change.',
       ],
-      styles: { mix: 44.9, reactor: 47, planner: 56, rareHunter: 99, coinFlip: 54, armyOnly: 90, buffsOnly: 75, firstCard: 52, adaptive: 18.0 },
+      styles: { mix: 43.8, reactor: 47, planner: 56, rareHunter: 99, coinFlip: 54, armyOnly: 90, buffsOnly: 75, firstCard: 52, adaptive: 18.0 },
     },
     round4b: {
-      was: { garrison: 2, capBy: 'total' },
-      wasNote: 'The Rally figures below were read with the new Rally; Quick march (6 s), the Guard card (3) and the time-up rule (gate HP alone) were not measured.',
-      met: 6, of: 9, vsMix: 43.8, vsBest: 18.3, length: 86.5, raids: 11.68, depth: 0.9, energy: [2.6, 5.5], skips: 4.26,
-      found4: 'Rally was even more the card you could not do without here: a Best bot that never took it scored 14.8. Rally now counts your guards\' push as well as your units\' and lasts 6 s instead of 8, and never taking it scores 25.4, so it is still close to a must-take. With the lighter wall only 17% of matches between two Best bots reach the time cap (11% before the change, Round four 89%) and the winner ends 38.3 HP ahead of 75. Keeping Rally locked until 6 push is at the line scores 53.4, now under the lab\'s line of 54. These figures are from 2,000 matches a row. The wall\'s three numbers (at most three guards, each pushing 1.5, and a Gate shield of 10) are the lab\'s pick. Nobody has played the new Rally by hand.',
+      was: { march: 3, garrison: 2, capBy: 'total', barricade: { cost: 1, raid: true, shove: false }, time: { cap: 120, at: 60, mult: 2, every: 0 }, bombard: false },
+      wasNote: 'The Rally figures below were read with the new Rally; Quick march (6 s), the time-up rule (gate HP alone), the Barricade\'s wall and the end of the time limit were not measured.',
+      again: 'The ones measured again on 2026-12-09, with Bombard in the pool, no climbing gate damage and the Guard card at 3, are the first-timer against Mix, how long two Best bots play and how many reach the stop, the winner\'s margin and the Bombard figures; the raids, depth, energy, the lock figures and the other Rival styles are from the older rules.',
+      met: 6, of: 9, vsMix: 42.9, vsBest: 18.3, length: 133, stop: 0, raids: 11.68, depth: 0.9, energy: [2.6, 5.5], skips: 4.26,
+      found4: 'With the lighter wall the matches still end, and nothing was tuned in response: without the climbing gate damage, no match between two Best bots reaches the lab\'s 10:00 stop (1% with Bombard left out, 0% under the old damage), the median lasts 133 s (180 s without Bombard, 104 s under the old damage) and the winner ends 38.6 HP ahead of 75 (35.4 without Bombard, 42.3 under the old damage). A Best bot that never takes Bombard beats one that does 57.6% of the time, so the bots\' Bombard is a losing take here too. Between two Best bots it is played 3.28 times a match, and 32.9% of all gate damage lands while the shooter\'s Bombard runs. A first-timer bot wins 42.9% against Mix (45.1% under the old damage) over a median 87 s, no match reaches the stop, and Bombard is played 1.38 times a match there, with 17.4% of the gate damage inside one. The Rally lines that follow were read with the old climbing damage and no Bombard. Rally was even more the card you could not do without here: a Best bot that never took it scored 14.8. Rally now counts your guards\' push as well as your units\' and lasts 6 s instead of 8, and never taking it scores 25.4, so it is still close to a must-take. With the lighter wall only 17% of matches between two Best bots reach the time cap (11% before the change, Round four 89%) and the winner ends 38.3 HP ahead of 75. Keeping Rally locked until 6 push is at the line scores 53.4, now under the lab\'s line of 54. These figures are from 2,000 matches a row. The wall\'s two differences from Round four (at most three guards and a Gate shield of 10) are the lab\'s pick; since 2026-12-09 each guard pushes 1.5 on Round four too. Nobody has played the new Rally by hand.',
       weak: [
         'Raids go deeper: half of them get no deeper than 0.9 lanes, but 5% reach 16 lanes or more, and the side that plays more rares wins 68% of matches, just over the lab\'s limit of 67%.',
-        'Best bot was not fitted again for these rules: it is Round three\'s Best bot, taught only how the new Rally adds up, and it never plays Chargers, Tower upgrade or Spark. The two simple scripts that beat it on Round four read 53.7 here (one locks any rare it holds, the other never keeps a Barricade for later), just under the lab\'s line of 54, and a person may break the wall in ways it does not. Quick march lasts 6 s here since 2026-12-01 (the designer\'s call); every figure above was read with a 10 s Quick march, and nobody has measured or played the change.',
+        'Best bot was not fitted again for these rules: it is Round three\'s Best bot, taught only how the new Rally adds up, and it never plays Chargers, Tower upgrade or Spark. The two simple scripts that beat it on Round four read 53.7 here (one locks any rare it holds, the other never keeps a Barricade for later; both read with the old Barricade, playable only when raided and costing 1, before it became the wall), just under the lab\'s line of 54, and a person may break the wall in ways it does not. Quick march lasts 6 s here since 2026-12-01 (the designer\'s call); every figure above was read with a 10 s Quick march, and nobody has measured or played the change.',
       ],
-      styles: { mix: 43.8, reactor: 46, planner: 64, rareHunter: 97, coinFlip: 53, armyOnly: 88, buffsOnly: 77, firstCard: 52, adaptive: 18.3 },
+      styles: { mix: 42.9, reactor: 46, planner: 64, rareHunter: 97, coinFlip: 53, armyOnly: 88, buffsOnly: 77, firstCard: 52, adaptive: 18.3 },
     },
     round3: {
       was: { dps: 1, shield: 10 },
@@ -273,14 +340,14 @@
     round2: 'Wait, and a card turns big', base: 'Tap a padlock to keep that card',
   };
   const STYLE_IDS = ['mix', 'reactor', 'planner', 'rareHunter', 'coinFlip', 'armyOnly', 'buffsOnly', 'firstCard', 'adaptive'];
-  const POOL = ['brute', 'chargers', 'rally', 'march', 'upgrade', 'overclock', 'giant', 'spark', 'garrison', 'gshield', 'barricade'];
+  const POOL = ['brute', 'chargers', 'rally', 'march', 'upgrade', 'overclock', 'giant', 'spark', 'garrison', 'gshield', 'barricade', 'bombard'];
   const SHORT = {
     brute: 'Brute', chargers: 'Chargers', rally: 'Rally', march: 'March', upgrade: 'Upgrade', overclock: 'Overclock', giant: 'Giant', spark: 'Spark',
-    garrison: 'Guard', gshield: 'Shield', barricade: 'Barricade',
+    garrison: 'Guard', gshield: 'Shield', barricade: 'Barricade', bombard: 'Bombard',
   };
   const TINT = {
     brute: 'bone', giant: 'bone', chargers: 'youLight', rally: 'cardArt', march: 'cardArt', upgrade: 'stone', overclock: 'ice', spark: 'youDark',
-    garrison: 'youLight', gshield: 'frost', barricade: 'cardArt',
+    garrison: 'youLight', gshield: 'frost', barricade: 'cardArt', bombard: 'cardArt',
   };
   const ARROW = '→', TIMES = '×';
 
@@ -356,7 +423,9 @@
 
   // What a card's words line says, read from the match's rules: [{ id, text }] (two stats for Brute and Giant, else one). big: the
   // card is big now, so each number that changes reads "normal->big".
-  function statsOf(R, c, big) {
+  // board (THE GATE STOP, V4; optional): the session's board (s.view.board, or any spec with towers); on a 'row' board the Tower
+  // upgrade's face reads "Add a tower", without one (or on any other board) "+1 tower shot" as before.
+  function statsOf(R, c, big, board) {
     const C = R.cards[c] || {}, U = R.units || {}, B = big ? bigOf(R, c) : null;
     switch (c) {
       case 'brute': case 'giant': {
@@ -376,18 +445,23 @@
       // just implied"; "The cards" text and the rule line still say it
       case 'rally': return [{ id: 'words', text: 'Push x' + fmt(rallyX(C)) + ' for ' + fmt(C.time) + ' s' }];
       case 'march': return [{ id: 'words', text: 'Army x' + fmt(C.walk) + ' speed' }];
-      case 'upgrade': return [{ id: 'words', text: '+1 tower shot' }];
+      case 'upgrade': return [{ id: 'words', text: rowBoard(board) ? 'Add a tower' : '+1 tower shot' }];
       case 'overclock': return [{ id: 'words', text: C.mode === 'time' ? 'x' + fmt(C.mult) + ' energy ' + fmt(C.time) + ' s' : 'Next ' + fmt(C.next) + ' sooner' }];
       case 'garrison': return [{ id: 'words', text: '+1 guard' }];
       case 'gshield': return [{ id: 'words', text: '+' + fmt(C.hp) + ' gate shield' }];
-      case 'barricade': return [{ id: 'words', text: 'Line holds ' + fmt(C.time) + ' s' }];
+      // BARRICADE, THE WALL (2026-12-08; cards.barricade.shove, round four's two tabs): "Wall holds 4 s"; elsewhere "Line holds N s"
+      case 'barricade': return [{ id: 'words', text: (C.shove ? 'Wall holds ' : 'Line holds ') + fmt(C.time) + ' s' }];
+      // BOMBARD (2026-12-09, V1; round four's two tabs): "Tower fire x2 for 6 s", the multiplier and seconds from the rules
+      case 'bombard': return [{ id: 'words', text: 'Tower fire x' + fmt(C.mult) + ' for ' + fmt(C.time) + ' s' }];
       default: return [{ id: 'words', text: '' }];
     }
   }
   // The face's text layout (see the header, "words line"): { nameDy, words [{ id, text, x (from the card's x), dy (from the face
-  // top), maxW, size }] }. Pure.
-  function faceOf(R, c, big) {
-    const st = statsOf(R, c, big), band = BAND.x1 - BAND.x0, mid = (BAND.x0 + BAND.x1) / 2;
+  // top), maxW, size }] }. Pure. board: optional, as statsOf (THE GATE STOP, V4); callers hand it the session's board (boardOf(s)).
+  function rowBoard(board) { return !!board && typeof board === 'object' && board.towers === 'row'; }
+  function boardOf(s) { return s && s.view && s.view.board ? s.view.board : null; }
+  function faceOf(R, c, big, board) {
+    const st = statsOf(R, c, big, board), band = BAND.x1 - BAND.x0, mid = (BAND.x0 + BAND.x1) / 2;
     const item = (s, x, dy, maxW) => ({ id: s.id, text: s.text, x, dy, maxW, size: Math.min(WORDS_PX, WORDS_PX * maxW / Math.max(1, estW(s.text, WORDS_PX))) });
     if (st.length === 1) return { nameDy: NAME_Y, words: [item(st[0], mid, WORDS_Y, band)] };
     const [a, b] = st, wa = estW(a.text, WORDS_PX), wb = estW(b.text, WORDS_PX), room = band - BAND.gap;
@@ -442,7 +516,7 @@
         locked: lock === i, big, bigAt: hasBig ? o.bigAt : null, cost, fill, fill2, needs,
         dim: !o ? 0.6 : o.playable ? 0 : fill > 0 ? 0.55 : 0.75,
         tag: tagText ? { text: tagText, key: big ? 'crystal' : raid ? 'stoneDark' : 'hp', size: CARD_TAG.px, rect: { x: r.x + r.w / 2 - tw / 2, y: CARD_TAG.y, w: tw, h: CARD_TAG.h } } : null,
-        face: faceOf(R, c, big),
+        face: faceOf(R, c, big, boardOf(s)),
         flame: big ? { x: r.x + PIC_DX, dy: PIC_Y, size: FLAME_K * BIG_ICON } : null,
       });
     }
@@ -660,7 +734,7 @@
     const top = r.y + lip * press, fh = r.h - lip, cx = r.x + r.w / 2, big = !!part.big;
     const face = { x: r.x, y: top, w: r.w, h: fh };
     const rar = K.rarity(card, s.m), sc = num(o.scale, 1);
-    const F = part.face || faceOf(s.m.R, card, big);
+    const F = part.face || faceOf(s.m.R, card, big, boardOf(s));
     const SK = (th && th.skin) || {}, PC = th && th.pieces;
     ctx.save();
     ctx.globalAlpha *= K.c01(num(o.alpha, 1));
@@ -910,7 +984,8 @@
       const p = { x: x + 55, y: barY - 3, w: 37, h: 12 };
       TWC.shape.rrect(ctx, th, p.x, p.y, p.w, p.h, 6, K.SHIELD_KEY, { lw: 0.6 });
       DR.icon(ctx, th, 'shield', p.x + 8, p.y + p.h / 2, 2.6);
-      DR.text(ctx, th, '+' + fmt(Math.round(sh)), p.x + 15, p.y + p.h / 2 + 0.5, { size: 10, weight: 900, colourKey: 'white', outline: true, align: 'left', maxW: p.w - 17 });
+      // GUARDS STOP AT THE MIDDLE (2026-12-08, V4): the shield's whole number rounds up as the gate's does (K.gateNum: never "+0")
+      DR.text(ctx, th, '+' + fmt(K.gateNum(sh)), p.x + 15, p.y + p.h / 2 + 0.5, { size: 10, weight: 900, colourKey: 'white', outline: true, align: 'left', maxW: p.w - 17 });
     } else K.bar(ctx, th, x + 6, barY, RB.w - 12, 6, frac, 'spark');
     // its last card: a chip with the rarity rim that pops when it plays, then stays dimmer (a big play: "Big" and a small flame)
     const chY = y + 33, chH = RB.y + RB.h - 4 - chY, chip = { x: x + 4, y: chY, w: RB.w - 8, h: chH };
@@ -981,6 +1056,8 @@
       'a Re-roll and the new deal leave it where it is, and new cards come the moment every unlocked slot is empty.';
   }
   const COUNT_WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+  // GUARDS STOP AT THE MIDDLE (2026-12-08, V6): what the rule text says of guards on rules with post.half (truthy)
+  const HALF_WORDS = 'work on your own half only and stop at the middle';
   // A tab whose Barricade works only when raided (round three): what differs from ref, the post-guard tab without that rule (Round
   // two), every number read from the two tabs' rules. Each change is said only when the rules differ (the most guards, the guards, the
   // Barricade, the Gate shield's amount, the Giant, the big versions, in that order). Round four (2026-11-30): a tab with no big versions
@@ -988,17 +1065,29 @@
   // first. Rally (2026-12-01): a Rally that counts the guards or lasts another time than the reference's is said just before the big
   // versions (round four's two tabs: "counts your guards' push ... and lasts 6 seconds instead of 8"). Quick march (2026-12-01): a
   // Quick march that lasts another time than the reference's is said after Rally and before the big versions (round four's two tabs:
-  // "Quick march lasts 6 seconds instead of 10").
+  // "Quick march lasts 6 seconds instead of 10"). The wall (2026-12-08, cards.barricade.shove: round four's two tabs): the Barricade's
+  // change is the wall's rule (wallText) with its cost and its time against the reference's, in place of the raid-only line.
   function raidRuleOf(R, ref, refName) {
     const P = R.post, RP = ref.post, B = R.cards.barricade, RB = ref.cards.barricade, ch = [];
     if (num(P.max, 0) !== num(RP.max, 0)) ch.push('you can have at most ' + fmt(P.max) + ' guards at your gate instead of ' + fmt(RP.max));
     const pushDiff = num(P.push, 0) !== num(RP.push, 0), dps = num(P.dps, 0);
+    // GUARDS STOP AT THE MIDDLE (2026-12-08, .plans\ltw-guards-halfway.md V6; post.half, round4 and round4b): the guards' change gains
+    // HALF_WORDS, or is that alone where nothing else about the guards differs
+    const half = !!P.half;
     if (dps > 0 || pushDiff) {
       ch.push('your guards ' + (pushDiff ? 'push ' + fmt(P.push) + ' each instead of ' + fmt(RP.push) + (dps > 0 ? ' and also hit' : '') : 'also hit') +
-        (dps > 0 ? ' while they are out, each one dealing ' + fmt(dps) + ' damage a second to the Rival\'s biggest unit at the line' : ''));
+        (dps > 0 ? ' while they are out, each one dealing ' + fmt(dps) + ' damage a second to the Rival\'s biggest unit at the line' : '') +
+        (half ? ', and they ' + HALF_WORDS : ''));
+    } else if (half) ch.push('your guards ' + HALF_WORDS);
+    // BARRICADE, THE WALL (2026-12-08; cards.barricade.shove): the wall's own rule in place of the raid-only line, its cost and time
+    // against the reference's where they differ
+    if (B.shove) {
+      ch.push('Barricade (cost ' + fmt(B.cost) + (num(RB.cost, 0) !== num(B.cost, 0) ? ', ' + fmt(RB.cost) + ' on ' + refName : '') + '): ' +
+        wallText(B, num(RB.time, 0) !== num(B.time, 0) ? ' (' + refName + '\'s Barricade held the line ' + fmt(RB.time) + ' s)' : ''));
+    } else {
+      ch.push('Barricade can be played only when you are raided (while the line is past your raid line) and holds the line for ' + sec(B.time) +
+        (num(RB.time, 0) !== num(B.time, 0) ? ' (' + fmt(RB.time) + ' on ' + refName + ')' : '') + (B.half ? ', on your own half only' : ''));
     }
-    ch.push('Barricade can be played only when you are raided (while the line is past your raid line) and holds the line for ' + sec(B.time) +
-      (num(RB.time, 0) !== num(B.time, 0) ? ' (' + fmt(RB.time) + ' on ' + refName + ')' : '') + (B.half ? ', on your own half only' : ''));
     const GS = R.cards.gshield, RGS = ref.cards.gshield;
     if (GS && RGS && num(GS.hp, 0) !== num(RGS.hp, 0)) ch.push('Gate shield adds ' + fmt(GS.hp) + ' instead of ' + fmt(RGS.hp));
     const G = R.units.giant, RG = ref.units.giant, BG = bigOf(R, 'giant'), RBG = bigOf(ref, 'giant');
@@ -1022,19 +1111,31 @@
     const MC = R.cards.march, RMC = ref.cards.march;
     if (MC && RMC && num(MC.time, 0) !== num(RMC.time, 0)) ch.push('Quick march lasts ' + sec(MC.time) + ' instead of ' + fmt(RMC.time));
     if (!R.over && ref.over) ch.push('there are no big versions: every card plays at its normal size and cost, however much energy you hold');
+    // BOMBARD, NO CLIMBING DAMAGE (2026-12-09): a card the reference's pool lacks, and the rule that gate damage climbs (R.late) where the
+    // reference has it and this tab has not
+    if (R.pool.includes('bombard') && !ref.pool.includes('bombard') && R.cards.bombard) {
+      const BC = R.cards.bombard;
+      ch.push('Bombard (cost ' + fmt(BC.cost) + ') joins the deal: your towers\' fire on their gate is x' + fmt(BC.mult) + ' for ' + fmt(BC.time) + ' s' + (BC.reset ? ' and a replay starts it again' : ''));
+    }
+    if (!R.late && ref.late) ch.push('gate damage does not climb as a match goes on: there is no double damage at ' + clockOf(ref.late.at) + ' and no step up after it');
     const list = ch.length > 1 ? ch.slice(0, -1).join('; ') + '; and ' + ch[ch.length - 1] : ch[0];
     return refName + ' with ' + (COUNT_WORD[ch.length] || fmt(ch.length)) + ' change' + (ch.length === 1 ? '' : 's') + ': ' + list + '.';
+  }
+  // The Barricade's wall in words (cards.barricade.shove; "The cards" and the rule text): Contract W of .plans\ltw-board-flags-barricade.md,
+  // the seconds from the rules; note (optional) follows the seconds
+  function wallText(B, note) {
+    return 'a wall stands at the edge of your zone for ' + fmt(B.time) + ' s' + (note || '') + '. A raid on you is shoved back to it, and nothing moves the line past it, Chargers included. Play it any time';
   }
   function ruleOf(R, ref, refName) {
     const Ln = R.line, P = R.post;
     let own;
-    if (R.cards.barricade && R.cards.barricade.raid && ref) {
+    if (R.cards.barricade && (R.cards.barricade.raid || R.cards.barricade.shove) && ref) {   // a raid-only Barricade, or the wall (shove)
       own = raidRuleOf(R, ref, refName);
     } else if (Ln.guardMode === 'post') {
       const added = R.pool.filter((c) => SL.NEW_CARDS.includes(c)).map((c) => K.cardName(c));
       const bigs = R.over ? Object.keys(R.over.cards).map((c) => K.cardName(c)) : [];
       own = 'Your guards stand at your gate: ' + fmt(P.start) + ' to start and one more for each Guard card, up to ' + fmt(P.max) + '. All of them rush to the line the moment it crosses your raid line, pushing ' +
-        fmt(P.push) + ' each, and walk home ' + sec(P.linger) + ' after it leaves. ' + andList(added) + ' join the deal (' + fmt(R.pool.length) + ' cards in all)' +
+        fmt(P.push) + ' each, and walk home ' + sec(P.linger) + ' after it leaves. ' + (P.half ? 'They ' + HALF_WORDS + '. ' : '') + andList(added) + ' join the deal (' + fmt(R.pool.length) + ' cards in all)' +
         (bigs.length ? ', and a ' + andList(bigs).replace(/ and /, ' or ') + ' you can pay for ' + times(R.over.mult) + ' over plays its big version and spends ' + times(R.over.mult) + ' the cost.'
           : ref && ref.over && ref !== R ? ', and there are no big versions: every card plays at its normal size.' : '.');
     } else {
@@ -1074,7 +1175,14 @@
         (num(R.post.dps, 0) > 0 ? ' and, while out, hits the Rival\'s biggest unit there for ' + fmt(R.post.dps) + ' damage a second' : '') + ', and the Guard card is not dealt once every post is filled',
       gshield: 'Gate shield' + cost('gshield') + ' adds ' + fmt(C.gshield.hp) + ' to a shield over your gate that takes fire before its HP; shields stack, and the more your gate is hurt the more often it is dealt (weight ' +
         fmt(C.gshield.byHp.w[0]) + ' while your gate is whole, ' + fmt(C.gshield.byHp.w[1]) + ' from ' + fmt(C.gshield.byHp.low * 100) + '% of it, ' + fmt(C.gshield.byHp.w[2]) + ' under that; a common card weighs ' + fmt(R.rarity.common) + ')',
-      barricade: 'Barricade' + cost('barricade') + (B.raid ? ' can be played only while the line is past your raid line; it' : '') + ' holds the line for ' + fmt(B.time) + ' s' +
+      // BOMBARD (2026-12-09; round four's two tabs): your towers' fire on their gate, x2 for 6 s, played any time
+      bombard: C.bombard ? 'Bombard' + cost('bombard') + ' makes every shot your towers fire at their gate x' + fmt(C.bombard.mult) + ' for ' + fmt(C.bombard.time) +
+        ' s (a Gate shield soaks the doubled shot; shots at units are the same); ' + (C.bombard.reset ? 'a replay starts the ' + fmt(C.bombard.time) + ' s again' : 'a replay adds time') +
+        '. Play it any time, but it only helps while the line is in their zone and your towers are firing on their gate' : '',
+      // BARRICADE, THE WALL (2026-12-08; cards.barricade.shove): a wall at the edge of your zone, played any time
+      barricade: B.shove ? 'Barricade' + cost('barricade') + ': ' + wallText(B) + '; ' +
+        (B.reset ? 'a replay starts the ' + fmt(B.time) + ' s again' : 'a replay adds time, up to ' + fmt(B.time * num(R.buffs.capX, 1)) + ' s')
+        : 'Barricade' + cost('barricade') + (B.raid ? ' can be played only while the line is past your raid line; it' : '') + ' holds the line for ' + fmt(B.time) + ' s' +
         (B.half ? ' while the line is on your half' : '') + ': it cannot move toward your gate and a charger\'s yank does nothing; ' +
         (B.reset ? 'a replay starts the ' + fmt(B.time) + ' s again' : 'a replay adds time, up to ' + fmt(B.time * num(R.buffs.capX, 1)) + ' s'),
     };
@@ -1102,8 +1210,18 @@
   function winOf(R) {
     // the Gate shield at the cap follows R.capBy (2026-12-04): 'hp' means gate HP alone, anything else HP plus shield
     const shield = R.pool.includes('gshield') ? (R.capBy === 'hp' ? ' (a Gate shield does not count)' : ' (a Gate shield still standing counts)') : '';
-    return 'Get the line into their zone so your tower fires on their gate (harder the deeper). Break their ' + fmt(R.gateHp) + ' HP gate, or have more HP at ' +
-      clockOf(R.timeCap) + shield + '. Damage doubles from ' + clockOf(R.late.at) + '.';
+    const head = 'Get the line into their zone so your tower fires on their gate (harder the deeper). Break their ' + fmt(R.gateHp) + ' HP gate';
+    // NO TIME LIMIT (2026-12-08; R.open, round4 and round4b): no time limit, damage doubles and then goes up again each step
+    // (R.late.every; the far safety stop at R.timeCap is not part of the game, so it is not said here)
+    // BOMBARD (2026-12-09, V6): R.late is null on round four's two tabs: gate damage does not climb, and nothing here reads R.late
+    const late = !R.late ? ' Gate damage does not climb as a match goes on.' : null;
+    if (R.open) return head + ' to win. There is no time limit' + (late ? '.' + late : ': damage doubles from ' + clockOf(R.late.at) + ' and goes up again ' + everyOf(R.late.every) + '.');
+    return head + ', or have more HP at ' + clockOf(R.timeCap) + shield + '.' + (late || ' Damage doubles from ' + clockOf(R.late.at) + '.');
+  }
+  // How often the open tabs' damage steps up again, in words: 'every minute' (60 s), 'every 2 minutes', else 'every N s'
+  function everyOf(s) {
+    const n = num(s, 60);
+    return n === 60 ? 'every minute' : n > 60 && n % 60 === 0 ? 'every ' + fmt(n / 60) + ' minutes' : 'every ' + fmt(n) + ' s';
   }
   // The first line. Where FACTS has the rules a tab's figures were measured with (F.was) and the tab's rules in force (R) differ from
   // them, it says so, naming only what differs, every number through fmt; else it is the line as before.
@@ -1112,30 +1230,55 @@
     if (!W || !R) return ch;
     const dps = num(R.post && R.post.dps, 0), hp = R.cards && R.cards.gshield ? num(R.cards.gshield.hp, 0) : 0;
     if (typeof W.dps === 'number' && W.dps !== dps) ch.push('guards now hit for ' + fmt(dps) + ' a second each (' + fmt(W.dps) + ' when this was measured)');
+    // what each guard pushes (GUARDS PUSH 1.5, 2026-12-09): round four's FACTS were mostly read with guards pushing 2
+    const gp = num(R.post && R.post.push, 0);
+    if (typeof W.push === 'number' && W.push !== gp) ch.push('each guard now pushes ' + fmt(gp) + ' (' + fmt(W.push) + ' when this was measured)');
     if (typeof W.shield === 'number' && W.shield !== hp) ch.push('Gate shield now adds ' + fmt(hp) + ' (' + fmt(W.shield) + ' when this was measured)');
-    // the Guard card's cost (2026-12-04): round four's two tabs were read with it at 2 and it costs 3 now
+    // the Guard card's cost (2026-12-04): round four's two tabs were read with it at 2 (it cost 3 from 2026-12-04 to 2026-12-10, and 2 again now)
     const gc = R.cards && R.cards.garrison ? num(R.cards.garrison.cost, 0) : 0;
     if (typeof W.garrison === 'number' && W.garrison !== gc) ch.push('the Guard card now costs ' + fmt(gc) + ' (' + fmt(W.garrison) + ' when this was measured)');
+    // Quick march's cost (SHIELD 15, GUARD 2, QUICK MARCH 2, 2026-12-10): the figures not measured again were read with it at 3 (round four's two tabs)
+    const mc = R.cards && R.cards.march ? num(R.cards.march.cost, 0) : 0;
+    if (typeof W.march === 'number' && W.march !== mc) ch.push('Quick march now costs ' + fmt(mc) + ' (' + fmt(W.march) + ' when this was measured)');
     // what decides a match that reaches the time cap (2026-12-04): round four's two tabs were read with gate HP plus Gate shield ('total'), gate HP alone now
     if (typeof W.capBy === 'string' && W.capBy !== R.capBy) {
       ch.push(R.capBy === 'hp' ? 'a match that reaches the time cap is now won on gate HP alone (' + (W.capBy === 'total' ? 'HP plus Gate shield' : 'a different rule') + ' when this was measured)'
         : 'a match that reaches the time cap is now won on gate HP plus Gate shield (' + (W.capBy === 'hp' ? 'HP alone' : 'a different rule') + ' when this was measured)');
     }
+    // the Barricade (2026-12-08): round four's two tabs were read with the raid-only Barricade ({ cost 1, raid true, shove false }); it is the wall now
+    const B = R.cards && R.cards.barricade, WB = W.barricade;
+    if (B && WB && typeof WB === 'object' && (!!WB.shove !== !!B.shove || !!WB.raid !== !!B.raid || num(WB.cost, 0) !== num(B.cost, 0))) {
+      ch.push(B.shove ? 'the Barricade is now a wall at the edge of your zone that costs ' + fmt(B.cost) + ' and can be played any time (' +
+        (WB.raid ? 'a Barricade playable only when raided' : 'a Barricade') + ' costing ' + fmt(WB.cost) + ' when this was measured)'
+        : 'the Barricade now costs ' + fmt(B.cost) + (B.raid ? ' and works only when raided' : '') + ' (' + (WB.shove ? 'the wall' : 'a different Barricade') + ' when this was measured)');
+    }
+    // the time rule (NO TIME LIMIT, 2026-12-08): round four's two tabs were read with a time cap at 2:00 and damage x2 from 1:00
+    // ({ cap 120, at 60, mult 2, every 0 }); there is no time limit now and damage goes up again every minute
+    // BOMBARD (2026-12-09): with R.late null (round four's two tabs) there is no climbing damage at all, and the time clause says so
+    const WT = W.time, L = R.late || {};
+    if (WT && typeof WT === 'object' && (num(WT.cap, 0) !== num(R.timeCap, 0) || !!WT.open !== !!R.open || num(WT.every, 0) !== num(L.every, 0) || !R.late !== !WT.at)) {
+      const old = 'a ' + clockOf(WT.cap) + ' time cap and damage x' + fmt(num(WT.mult, 2)) + ' from ' + clockOf(WT.at) + (num(WT.every, 0) > 0 ? ', going up again ' + everyOf(WT.every) : '') + ' when this was measured';
+      ch.push(!R.late ? (R.open ? 'there is now no time limit and gate damage does not climb' : 'the time cap is now ' + clockOf(R.timeCap) + ' and gate damage does not climb') + ' (' + old + ')'
+        : R.open ? 'there is now no time limit and damage doubles from ' + clockOf(L.at) + ' and goes up again ' + everyOf(L.every) + ' (' + old + ')'
+        : 'the time cap is now ' + clockOf(R.timeCap) + ' (' + old + ')');
+    }
+    // BOMBARD (2026-12-09): round four's two tabs were read with no Bombard in the pool (was.bombard false)
+    if (W.bombard === false && R.pool && R.pool.includes('bombard')) ch.push('Bombard is now in the deal (the older figures were read with no Bombard)');
     return ch;
   }
   function foundOf(F, LAB, R) {
     const bots = 'Bot matches only (' + thousands(LAB.rows) + ' a row; ' + thousands(LAB.mirrors) + ' for the mirrors and the first-timer rows)';
     const was = wasOf(F, R);
     const first = was.length
-      ? bots + ', and none of it is final. Not measured again since the last change: ' + was.join(' and ') + ', so every figure here is from the older rules, and ' +
+      ? bots + ', and none of it is final. Not measured again since the last change: ' + was.join(' and ') + ', so ' + (F.again ? 'every figure here but the ones named next' : 'every figure here') + ' is from the older rules, and ' +
         (F.byHand ? 'this tab has not been played by hand with the new numbers.' : 'nobody has played this tab by hand with the new numbers.') +
-        (F.wasNote ? ' ' + F.wasNote : '') + ' This tab met ' + F.met + ' of the lab\'s ' + F.of + ' targets on the older rules.'
+        (F.again ? ' ' + F.again : '') + (F.wasNote ? ' ' + F.wasNote : '') + ' This tab met ' + F.met + ' of the lab\'s ' + F.of + ' targets on the older rules.'
       : bots + '; ' + (F.byHand ? 'this tab has been played by hand, but every figure here is from the bots,' : 'nobody has played this tab by hand,') + ' and none of it is final. This tab meets ' +
         F.met + ' of the lab\'s ' + F.of + ' targets.';
     return [
       first,
       'A first-timer bot wins ' + F.vsMix + '% against Mix, the default Rival, and ' + F.vsBest.toFixed(1) + '% against Best bot, which uses the lock (the first-timer bot never does).',
-      'Between two Best bots a match lasts about ' + F.length + ' s with ' + F.raids.toFixed(2) + ' raids, half of them no deeper than ' + F.depth + ' lanes past the raid line. Best bot holds ' +
+      'Between two Best bots a match lasts about ' + F.length + ' s' + (typeof F.stop === 'number' ? ' (the median; ' + F.stop + '% of them reach the lab\'s 10:00 stop)' : '') + ' with ' + F.raids.toFixed(2) + ' raids, half of them no deeper than ' + F.depth + ' lanes past the raid line. Best bot holds ' +
         F.energy[0].toFixed(1) + ' energy on average and peaks at ' + F.energy[1].toFixed(1) + '.',
       F.found4,
     ];
@@ -1154,8 +1297,12 @@
   TWC.slotsModes = TWC.slotsModes || {};
   const RULES_OF = {};
   for (const id of SYSTEM_IDS) RULES_OF[id] = SL.create({ system: id, seed: 1 }).R;    // each tab's rules merged over RULES (SYSTEMS), read once at load
-  // the reference for a raid-only Barricade tab's rule text: the post-guard tab without that rule (Round two), found by its rules
-  const REF_ID = SYSTEM_IDS.find((id) => RULES_OF[id].line.guardMode === 'post' && !(RULES_OF[id].cards.barricade && RULES_OF[id].cards.barricade.raid)) || null;
+  // the reference for a raid-only Barricade tab's rule text (and, since 2026-12-08, a wall tab's: cards.barricade.shove): the post-guard
+  // tab whose Barricade is neither (Round two), found by its rules
+  const REF_ID = SYSTEM_IDS.find((id) => {
+    const B = RULES_OF[id].cards.barricade;
+    return RULES_OF[id].line.guardMode === 'post' && !(B && (B.raid || B.shove));
+  }) || null;
   TWC.slotsDock = { FEEL: DOCK_FEEL, HINTS: DOCK_HINTS };     // the dock's own feel table (the view's is TWC.slotsView.FEEL); read live, so a switch can be flipped at run time
   for (const id of SYSTEM_IDS) {
     const R = RULES_OF[id];

@@ -26,7 +26,7 @@
 // TWC.slots.<name> on the page, and text about round one's other tabs describes systems the page no longer offers.
 //
 // TWC.slots = { RULES, SYSTEMS, CARD_IDS, ARMY, BUFFS, NEW_CARDS, RANK, SHIP, rng, hash32, chargeBonus, weightOf, lineX, zoneOf, guardsOf,
-//               fireRate, behindOf, sparkTargets, whyNot, create, input, step, publicView, dockOf, sideView, cardValue, addedShare,
+//               fireRate, lateMult, behindOf, sparkTargets, whyNot, create, input, step, publicView, dockOf, sideView, cardValue, addedShare,
 //               cardWorth, MIXP, PLANP, ADAPTP, ADAPT_SYS, MIX_SYS, BOTS, scriptOk, STYLES, ONE_RULE, SCRIPTS, RIVAL, botLabel, botKit,
 //               makeBot, runMatch, playMatch }
 //
@@ -47,7 +47,42 @@
 //   above the round4 entry; the range was then lab lines 1270 to 2535 (1266 lines). QUICK MARCH (2026-12-01,
 //   .plans\ltw-slots-march-6s-rally-face.md step 1): three lines of the range changed in the lab and were copied here exactly (the round4
 //   entry's rule string and cards line, now with march { time: 6 }, and the round4b entry's cards line, the same) and one comment line was
-//   added above the round4 entry; the range is now lab lines 1292 to 2558 (1267 lines). Round two's port took lab lines 811 to
+//   added above the round4 entry; the range was then lab lines 1292 to 2558 (1267 lines). BARRICADE (2026-12-08,
+//   .plans\ltw-board-flags-barricade.md step 1): the lines the lab header's PORT NOTES "BARRICADE" lists changed or were added in the
+//   lab (RULES.cards.barricade.shove, the round4 and round4b barricade overrides, needOf, wallAt / shortOf / wallStop / walled, the two
+//   yank paths and the line's move in step, VALUE.barricade, botView and makeBot's think) and the whole range was re-ported by a script
+//   with no hand edit; the range was then lab lines 1367 to 2676 (1310 lines). NO TIME LIMIT (2026-12-08,
+//   .plans\ltw-no-limit-hp-bars.md step 1): the lines the lab header's PORT NOTES "NO TIME LIMIT" lists changed or were added in the
+//   lab (RULES.late's comment, the round4 and round4b entries and a comment above them, lateAt / lateMult / lateNow before fireRate,
+//   fireRate, step's doubleDamage lines and gate shot, look's left, VALUE garrison / trap / upgrade) and the whole range was re-ported by
+//   a script with no hand edit; the range was then lab lines 1413 to 2728 (1316 lines). lateMult is a NEW EXPORT: the TWC.slots list
+//   above and below gained it after fireRate (45 names). GUARDS STOP AT THE MIDDLE (2026-12-08, .plans\ltw-guards-halfway.md step 1):
+//   the lines the lab header's PORT NOTES "GUARDS STOP AT THE MIDDLE" lists changed or were added in the lab (two comment lines above
+//   RULES.post, the round4 and round4b entries with post.half true and a comment above them, and in step the push line, the guards'
+//   hits and the line's move) and the whole range was re-ported by a script with no hand edit (the script was first run on the lab and
+//   this file as found and reproduced this file exactly but for the banner's line numbers); the range was then lab lines 1467 to 2799
+//   (1333 lines; from `export const RULES = {` to playMatch's closing brace: the banner over the code now gives those two lines, where
+//   earlier banners gave numbers three lines too low). No export changed (45 names). THE GATE STOP (2026-12-09,
+//   .plans\ltw-gate-stop-board-cleanups.md step 1): the lines the lab header's PORT NOTES "THE GATE STOP" lists changed or were added in
+//   the lab (RULES.tower's trailing comment, the round4 and round4b entries with tower { stop: 15 } and line { min: 27, max: 73 } and a
+//   comment above them, mkSide's first line and the War Towers' follow line in step) and the whole range was re-ported by a script with
+//   no hand edit (the script was first run on the lab and this file as found and reproduced this file byte for byte); the range is now
+//   lab lines 1518 to 2851 (1334 lines). No export changed (45 names). THE GATE STOP AT 10 (2026-12-09, .plans\ltw-board-round-2.md step 1):
+//   data only, no code line changed: the lines the lab header's PORT NOTES "THE GATE STOP AT 10" lists (RULES.tower's trailing comment, the
+//   round4 and round4b entries with tower { stop: 10 } and line { min: 22, max: 78 } and their rule strings, and the comment above them)
+//   and the whole range was re-ported by a script with no hand edit (the script was first run on the lab and this file as found and
+//   reproduced this file byte for byte); the range was then lab lines 1562 to 2895 (1334 lines). BOMBARD (2026-12-09,
+//   .plans\ltw-bombard-no-climbing-damage.md step 1): the lines the lab header's PORT NOTES "BOMBARD" lists changed or were added in
+//   the lab and the whole range was re-ported by a script with no hand edit (the script was first run on the lab and this file as
+//   found and reproduced this file byte for byte); the range was then lab lines 1634 to 2992 (1359 lines). GUARDS PUSH 1.5 (2026-12-09,
+//   .plans\ltw-guards-push-1-5.md step 1): the round4 entry (post.push 1.5, its rule string), the round4b entry's rule string and one comment
+//   line above them changed in the lab and the whole range was re-ported by a script with no hand edit (first run on the lab and this file as
+//   found, it reproduced this file byte for byte); the range was then lab lines 1684 to 3043 (1360 lines). No export changed (45 names). SHIELD 15, GUARD 2, QUICK MARCH 2
+//   (2026-12-10, .plans\ltw-shield-15-costs-panel-line.md step 2): the round4 entry (cards.gshield.hp 15, cards.garrison.cost 2, cards.march.cost 2, its rule
+//   string), the round4b entry (the two costs) and one comment line above them changed in the lab and the whole range was re-ported by a script with no
+//   hand edit (first run on the lab and this file as found, it reproduced this file byte for byte); the lab header gained a block above RUN, so the range is
+//   now lab lines 1741 to 3101 (1361 lines). No export changed (45 names).
+//   Round two's port took lab lines 811 to
 //   2008 (1198 lines) and round one's (sheet 7 build step 2) lab lines 585 to 1763 (1179 lines); this re-port replaced the block
 //   whole, by a script, with no hand edit. What round three changed inside the range is listed in the lab header's PORT NOTES
 //   ("ROUND THREE, what changed inside the range"): RULES.post.dps and RULES.cards.barricade.raid (both off by default); the round3 and
@@ -57,9 +92,9 @@
 //   (event guardHit) and lab counters in the gate fire; in the bots VALUE.barricade's raid branch, the chooser, deadHand and its uses,
 //   fishAct, three new scripts (noWaitGiant, barKeeper, barDrop), round3 / round3b in the `only` lists of seven scripts,
 //   ADAPT_SYS.round3 / round3b and MIX_SYS.round3 / round3b. What round two changed (RULES.cards.barricade { reset, half }, the round2
-//   entry, timed(..., reset), barOn, EFFECT.barricade, the yank event's big, ADAPT_SYS.round2, MIX_SYS.round2) stays as it was. The 44
-//   names carried are the ones the lab header's PORT NOTES list (the TWC.slots list above, in that order); they are exactly the range's
-//   exports, unchanged.
+//   entry, timed(..., reset), barOn, EFFECT.barricade, the yank event's big, ADAPT_SYS.round2, MIX_SYS.round2) stays as it was. The 45
+//   names carried (44 until NO TIME LIMIT added lateMult, 2026-12-08) are the ones the lab header's PORT NOTES list (the TWC.slots list
+//   above, in that order); they are exactly the range's exports.
 //   Carried as is, though no shipped system reaches it (it came with sheet 6's lab so slots6 stays provably sheet 6's): DEAL.energy,
 //   DEAL.clock and DEAL.belt with newOffer / endOffer / roll / beltNext, the chooser's clock and belt branches, the cut cards (squad,
 //   shield, guards, archer) and their EFFECT / VALUE entries, RULES.clock / keep / ride / belt. Also carried and unreachable from the
@@ -83,8 +118,16 @@
 //   set. Read every number from the match's rules (m.R) and the views, never from the system's id.
 //   ROUND FOUR (round4 "Round four", round4b "Lighter wall"): round3's fields and cues exactly, with R.over null: no option carries
 //     big / bigAt, no event carries big, no unit is big. round4b also has post.max 3 (three guards at most), post.push 1.5 and
-//     cards.gshield.hp 10. Everything said below for round3 and round3b about guardHit, needs and the raid-only Barricade holds for
-//     round4 and round4b too.
+//     cards.gshield.hp 10. Everything said below for round3 and round3b about guardHit holds for round4 and round4b too; what is said
+//     about needs and the raid-only Barricade held for them until 2026-12-08 and no longer does (BARRICADE below).
+//   BARRICADE (2026-12-08; round4 and round4b only): R.cards.barricade is { cost: 2, time: 4, reset: true, raid: false, half: false,
+//     shove: { speed: 100, inset: 1 } } (shove is null on every other tab). The card is playable any time for its cost: no option ever
+//     carries `needs`, whyNot never returns 'raid', nothing is dimmed. While it runs (publicView buffs.barricade > 0) the owner's wall
+//     stands at the lane T = R.zones[0] + shove.inset (side 0) or R.zones[1] - shove.inset (side 1), inside neutral and fixed (it does
+//     not follow the tower): a line short of T slides to it at shove.speed lanes a second (at most 0.5 s from the deepest line), and
+//     once there the line never ends a tick short of T. A yank the wall stopped is `yank { amount: 0, blocked: true }` as before; one it
+//     cut part way carries its real amount and `line` after the wall. Both sides' walls can stand at once. No event type or field is
+//     new: the wall's lane, speed and seconds are read from m.R, never from the tab id.
 //   RALLY (2026-12-01; round4 and round4b only): R.cards.rally.time is 6 (8 on every other tab; a replay adds time up to buffs.capX
 //     x time, so 12 s there) and R.cards.rally.guards is true: while Rally runs, the bonus is worked out from the units' push at the
 //     line plus the guards' push (guards x post.push), still x2 and still at most R.cards.rally.cap (+6), so a raided side with its
@@ -92,6 +135,42 @@
 //     = 2) is set by no tab. Read Rally's seconds and the guards rule from m.R, never from the tab id. No event, view or dock field is new.
 //   QUICK MARCH (2026-12-01; round4 and round4b only): R.cards.march.time is 6 (10 on every other tab). Read Quick march's seconds from
 //     m.R.cards.march.time, never from the tab id. No event, view or dock field is new.
+//   NO TIME LIMIT (2026-12-08; round4 and round4b only; NOT MEASURED): R.timeCap is 600 (a 10:00 safety stop; 120 on every other tab)
+//     and R.open is true (the cap is a safety stop, not part of the game: words say "no time limit"; absent elsewhere). R.late is
+//     { at: 60, mult: 2, every: 60, add: 1 } (elsewhere { at: 60, mult: 2 }): gate fire is x2 from 1:00, x3 from 2:00, x4 from 3:00
+//     and so on. The live multiplier is TWC.slots.lateMult(m) (a pure function of m.t and m.R: 1 before late.at; on every other tab
+//     late.mult from then on), the way the page reaches every other rules helper; publicView has no new field. The event
+//     doubleDamage { mult } fires at 1:00 with mult 2 on every tab and, on these two, again at every step with the new multiplier
+//     (no new event name); m.late stays a boolean, true from 1:00. publicView timeLeft is still timeCap - t, so on these two it counts
+//     from 10:00, and a countdown that follows timeCap appears only in the last seconds before 10:00. The ending is unchanged code: a gate
+//     at 0 ends the match; at 10:00 capBy 'hp' decides and timeUp fires. R.botSpan 120 and R.botLeast 30 are the bots' planning horizon
+//     only. Read the cap, open and the multiplier from m.R and lateMult, never from the tab id.
+//   BOMBARD (2026-12-09; round4 and round4b only; .plans/ltw-bombard-no-climbing-damage.md step 1): this replaces NO TIME LIMIT's
+//     late rule above: R.late is null there (elsewhere { at: 60, mult: 2 }), so there is no climbing gate damage, no doubleDamage
+//     event ever, m.late stays false and TWC.slots.lateMult(m) is 1 at every t (a match mod that sets a whole late object, such as
+//     the Gauntlet's Sudden death, brings a working late rule back). The cap (timeCap 600, open) and the ending are unchanged. R.pool
+//     has a twelfth card, bombard: R.cards.bombard is { rarity: 'uncommon', cost: 3, time: 6, mult: 2, reset: true } (the same
+//     numbers in RULES.cards on every tab; dealt only where the pool lists it). It is a timed buff made as the Barricade's: playing it
+//     raises cardPlayed { card: 'bombard' } then buff { card: 'bombard', until, was? }; a replay restarts the 6 s. While it runs
+//     (publicView buffs.bombard > 0, seconds left; 0 on every tab where it is never played) every shot of that side's towers at the
+//     enemy gate is x mult (gateHit.amount, soaked and blocked carry the doubled shot; fireRate follows); darts at units are not
+//     changed. No option carries needs for it (playable whenever it can be paid for). No event type or field is new. Read its
+//     seconds and multiplier from m.R.cards.bombard, never from the tab id.
+//   GUARDS STOP AT THE MIDDLE (2026-12-08; round4 and round4b only; NOT MEASURED): R.post.half is true (absent elsewhere; read it by
+//     truthiness, a variant may set it null). The guards' state and cues are worked out exactly as before: publicView guards (the
+//     whole garrison while out), guardOut and guardHome, the `guards` event, the 2 s walk home. What changes: guards that are out push
+//     and hit only while the line is not past the middle (lane R.lane / 2) on the far side from their gate; so publicView push and
+//     guardHit follow (no guardHit arrives while the line is past the middle; guardHit.guards is then the working count, equal to
+//     publicView guards whenever it fires), and a lead that leans on them stops the line at exactly R.lane / 2, where it holds (line,
+//     push, guards and events steady) until they walk home or the side's units alone carry it on. No event, view, dock or state field
+//     is new: a view that draws the guards standing at the middle reads R.post.half, R.lane, the line and guardOut / guardHome.
+//   THE GATE STOP (2026-12-09; round4 and round4b only; NOT MEASURED; first built at 15 and 27 / 73, moved the same day to 10 and 22 / 78):
+//     R.tower.stop is 10 (absent elsewhere; absent, null or 0 reads as
+//     1, the old stop) and R.line.min / R.line.max are 22 / 78 (2 / 98 elsewhere). A side's War Tower never stands nearer its own gate
+//     than R.tower.stop lanes (side 0's tower x >= stop, side 1's x <= R.lane - stop), and the line never leaves [R.line.min,
+//     R.line.max], so pushed all the way the line stands at 78 (22) and the raided side's tower at 90 (10), still R.tower.follow behind
+//     it. The deepest gate-fire depth is then 21, not 35. No event, view, dock or state field is new: read the stop and the limits from
+//     m.R, never from the tab id.
 //   On ALL SIX tabs: dockOf().trap is always false (no Trap in any pool), dockOf().surge is always 0 (no slots.surge) and
 //   dockOf().charge is always 0 (no RULES.charge), so the page has no armed mark, no Re-roll timer and no Charge mark. No tab has
 //   a hidden card: no cardPlayed { hidden }, no trapSet, no trap event. The Re-roll is always slots.flat (1).
@@ -131,7 +210,8 @@
 // ===== THE FRAME (top level of RULES; the same on every tab; unchanged from sheet 6 unless marked "sheet 7") =====
 //   One lane, x from 0 (side 0's gate; side 0 = "You" on the page) to lane 100 (side 1's gate, the Rival). dt 0.1 s; the time cap 120 s.
 //   Gates gateHp 75 each. Zones: side 0's zone x < zones[0] 43, side 1's zone x > zones[1] 57, neutral between. Your RAID LINE is the edge
-//   of your own zone (43 for side 0, 57 for side 1): 7 lanes on your side of the middle. The line starts at 50 and stays in [2, 98]; it
+//   of your own zone (43 for side 0, 57 for side 1): 7 lanes on your side of the middle. The line starts at 50 and stays in [2, 98]
+//   (line.min / line.max; [22, 78] on round4 and round4b since THE GATE STOP AT 10, 2026-12-09); it
 //   is stored rounded to 6 decimals after every move and yank, so a zone or guard edge cannot hinge on float order.
 //   Units: grunt push 1, hp 20, dps 1, speed 6; brute push 3, hp 45, dps 1.5, speed 5; giant push 6, hp 50, dps 2.5, speed 4 (ROUND2's
 //   Giant: push 7, hp 100, dps 3, speed 4: the system's own R.units.giant; Base and the older tabs keep the old one); charger
@@ -151,17 +231,21 @@
 //   keep counting until the line has been out of your zone for post.linger 2 s (a
 //   re-entry inside those 2 s cancels the walk home). m.guards[side] = how many count now (0 or the whole garrison); the `guards` event
 //   fires when that number changes. A Garrison played while they are out counts from the next tick.
+//   GUARDS STOP AT THE MIDDLE (post.half; round4 and round4b since 2026-12-08): guards that are out push and hit only while the line is
+//   not past the middle on the far side, and a lead that leans on them stops the line at exactly the middle (the block of that name at the end of MEASURED below).
 //   ROUND THREE, GUARDS THAT HIT (post.dps > 0; round3: 2 since 2026-11-26, 1 when measured (CHANGES, ROUND THREE, TWEAKS BY HAND);
 //   round3b: 2; 0 everywhere else): on every tick a side's guards count at
 //   the line and the other side has a unit at the line, those guards together deal guards x post.dps damage a second to that
 //   side's biggest-push unit at the line (ties: the first in the list, as for the units' own blows), after the units' blows and
 //   before the line moves. A kill by guards has death.by = the guards' side. Event `guardHit` once every atkBeat 0.6 s a side while
 //   that goes on. round3: guards push 2 each (2 / 4 / 6 / 8); round3b: 1.5 each (1.5 / 3 / 4.5 / 6).
-//   War Towers: each follows 12 behind the line on its own side (speed 6). While the line is outside the enemy zone it throws darts at
+//   War Towers: each follows 12 behind the line on its own side (speed 6), never nearer its own gate than tower.stop lanes (1 where it
+//   is absent; 10 on round4 and round4b: THE GATE STOP AT 10 at the end of MEASURED below). While the line is outside the enemy zone it throws darts at
 //   the nearest enemy unit within range 14, one volley a second: the first dart tower.dart 4, plus one extra dart of
 //   cards.upgrade.extra 2 per Tower upgrade level, each at another unit in range (else into the first target). While the line is INSIDE
 //   the enemy zone (a RAID) it fires on their gate every shotEvery 0.5 s: (gateDps 2 + perDepth 0.2 x depth) HP a second, depth = lanes
-//   past their raid line (0..35), x1.1 / x1.2 at Tower level 1 / 2, x late.mult 2 from late.at 60 s on.
+//   past their raid line (0..35), x1.1 / x1.2 at Tower level 1 / 2, x late.mult 2 from late.at 60 s on (BOMBARD, 2026-12-09: no late
+//   multiplier at all on round4 and round4b, whose late is null; x cards.bombard.mult 2 while that side's Bombard runs).
 //   (sheet 7) GATE SHIELD: gate fire takes a side's shield layer first; only what is left over reaches the gate's HP.
 //   Ending: a gate at 0 HP loses at once (both on one tick: a draw). At the cap the gate with more (HP + shield) wins (sheet 7: a shield
 //   still standing counts); equal: a draw.
@@ -199,6 +283,11 @@
 //             cards.barricade.half is true as well: once up, it holds only while the line is on your own half (0 to 50 from your
 //             gate), so it also stops a re-entry for what is left of its 4 s after the line has been pushed out, and it can never
 //             hold the line on the Rival's half. A replay during the same raid restarts the 4 s.
+//             BARRICADE (2026-12-08; round4 and round4b): cost 2, time 4 s, reset true, raid false, half false and
+//             cards.barricade.shove { speed: 100, inset: 1 }: A WALL AT THE EDGE OF YOUR ZONE, playable any time. Your wall is the lane
+//             zones[0] + 1 (side 0) or zones[1] - 1 (side 1). A raid is slid back to it at 10 lanes a tick, and while it stands nothing
+//             moves the line past it toward your gate, enemy Chargers included (their yank is cut, blocked: true when cut to 0). The
+//             block "BARRICADE (2026-12-08)" above has the whole rule.
 //   trap      uncommon, 4, HIDDEN. Playing it arms your trap (side.trap; one armed at a time; not dealt while yours is armed). It goes
 //             off on the first tick the line is inside your zone: the tick it crosses your raid line, or the tick after you set it
 //             if the line was already inside. Their units at the line then die one at a time, smallest first (lowest push, then
@@ -207,6 +296,11 @@
 //             garrison, since the line is inside), theirs as now. Their tower may get a shot or two in before the line is pushed
 //             back out. Event `trap { kills [{ id, kind, x }], push [yours, theirs before, theirs after], line }` (public: it is
 //             seen when it goes off). The play itself is hidden: see PRIVACY.
+//   bombard   (BOMBARD, 2026-12-09; dealt on round4 and round4b only) uncommon, 3, time 6 s, mult 2, reset true. Playable any time for its
+//             cost (no needs). While it runs every shot of your towers at their gate is x2 (after the late and Tower level multipliers,
+//             before the shields, so a shield soaks the doubled shot; fireRate follows it); darts at units are unchanged. A replay
+//             restarts the 6 s (no stacking). Buff key `bombard`; event `buff { card: 'bombard', until, was? }`. Played with no raid
+//             on, it runs out unused.
 //   Sheet 7, the Overcharge tab's big versions (RULES.over.cards; played when you hold over.mult 2 x the card's cost; see THE SIX
 //   SYSTEMS): brute (4 energy): ONE big Brute, push 5, hp 70, dps 2.5 (unit.big true). giant (8): one big Giant, push 13, hp 110,
 //   dps 5.5. chargers (6): FOUR sprinters, each yanks 4; their pin lasts 5 s if the line ends in their zone, 2 s otherwise. spark
@@ -276,6 +370,10 @@
 //              round2).
 //   card text  Giant 6 / 100 and big Giant 12 / 130 (m.R.units.giant, m.R.over.cards.giant.unit); the Barricade's line: its seconds and
 //              "only while raided" when m.R.cards.barricade.raid is true.
+//   BARRICADE (2026-12-08; round4 and round4b, m.R.cards.barricade.shove set): the Barricade is never dimmed and no option carries
+//              needs (whyNot never says 'raid'); played, the line slides to the owner's wall lane (zones[0] + inset or zones[1] - inset)
+//              and stays at or past it for the card's time; a yank the wall stopped has blocked: true and amount 0, one it cut part way
+//              its real amount and the line after the wall. Read the wall's lane, speed and seconds from m.R, never from the tab id.
 //
 // ===== PRIVACY (RULES.fix.private; sheet 6's rule, plus the lock and the Trap) =====
 //   Public: the field; both sides' hp, shield, units, tower, buffs (seconds left; Barricade too), guards, garrison, last card and play
@@ -346,6 +444,14 @@
 //              Since RALLY (2026-12-01) both also have cards.rally { guards: true, time: 6 } (Rally counts the guards' push toward its
 //              bonus and lasts 6 s), so those --mods runs describe them as they were before that day (RALLY at the end of MEASURED). Since QUICK MARCH
 //              (2026-12-01) both also have cards.march { time: 6 } (Quick march lasts 6 s; QUICK MARCH at the end of MEASURED).
+//              Since NO TIME LIMIT (2026-12-08) both also have timeCap 600, open true, late { at 60, mult 2, every 60, add 1 },
+//              botSpan 120 and botLeast 30 (a 10:00 safety stop, gate damage x2 at 1:00 and +1 every minute after; NO TIME LIMIT at the end of MEASURED).
+//              Since GUARDS STOP AT THE MIDDLE (2026-12-08) both also have post.half true (guards work on your own half only and stop
+//              the line at the middle; GUARDS STOP AT THE MIDDLE at the end of MEASURED).
+//              Since THE GATE STOP (2026-12-09) both also have tower.stop 10 and line.min 22 / line.max 78 (a side's towers stop 10
+//              lanes from their own gate and the line stops 12 short of them; THE GATE STOP AT 10 at the end of MEASURED; first built at 15 and 27 / 73).
+//              Since BOMBARD (2026-12-09) both have late: null (no climbing gate damage, no doubleDamage) and Bombard in the pool, twelve
+//              cards (BOMBARD at the end of MEASURED).
 //
 // ===== API =====
 //   create({ system, seed, mods }) -> m          systems: slots6, base, defence, charge, surge, overcharge, round2, round3, round3b, round4, round4b. mods = { R: partial RULES,
@@ -361,7 +467,9 @@
 //   whyNot(m, side, card) -> null | 'over' | 'card' | 'notOffered' | 'full' | 'raid' | 'energy'      why a play would be refused
 //       ('raid', round three: the card needs a raid on you that is not happening; it is reported before 'energy')
 //   lineX(m), zoneOf(m) -> 0 | 1 | -1, guardsOf(m, side), fireRate(m, side), behindOf(m, side), sparkTargets(units, line, P),
-//   weightOf(R, card, hp, shield) (a card's deal weight now), chargeBonus(R, energy) (the Charge tab's guard bonus at that energy)
+//   weightOf(R, card, hp, shield) (a card's deal weight now), chargeBonus(R, energy) (the Charge tab's guard bonus at that energy),
+//   lateMult(m) (NO TIME LIMIT, 2026-12-08: gate fire's late multiplier at m.t: 1 before late.at, then late.mult, stepping up by late.add
+//   every late.every s where late.every is set; a pure function of m.t and m.R)
 //   makeBot(m, spec, side) -> bot { think(view), tick() }, runMatch(m, bots, onTick), playMatch(system, a, b, { seed, mods,
 //   beforeInput, onStart, onTick }) -> m; cardValue / addedShare / cardWorth (the house chooser's values); BOTS, STYLES, ONE_RULE,
 //   SCRIPTS, RIVAL, ADAPT_SYS, MIX_SYS, MIXP, PLANP, scriptOk(system, name), botLabel, botKit.
@@ -382,7 +490,7 @@
 //         open (lab) }, bots (names; playMatch only) }
 //   side s = { i, hp, units [], gruntT, tower { x, state 'shoot'|'fire', cd, gcd }, inputs, refused, dealt, yanks, towerTime, last ({ what
 //         (the card, or 'hidden'), t } | null), played { card: n }, level (Tower upgrade), buff { rally, march, shield, guards, oc,
-//         barricade } (until), ocNext, ocEnergy, energy, slots [c|null x3], fillT, dealSeed, dealN, lab { ... },
+//         barricade, bombard (BOMBARD, 2026-12-09; on every system, 0 where it is never played) } (until), ocNext, ocEnergy, energy, slots [c|null x3], fillT, dealSeed, dealN, lab { ... },
 //         sheet 7: lock (the locked slot, -1 = none), surgeUntil (the Re-roll costs surge.high until then), garrison (guards at the
 //         gate; post mode), guardOut, guardHomeAt (post mode: they are out; when they go home, null while the line is inside), shield
 //         (the Gate shield layer), trap (armed), sprung (traps gone off), guardAtk (round three: the time of the last guardHit) }
@@ -398,8 +506,8 @@
 //   publicView(m) = { system, t, timeLeft, line, zone, late, over, push [p0, p1], pin [s0, s1] (seconds each side's pin still holds),
 //     sides: [{ hp, push, guards, raids, yanks, units { total, atLine, pushAtLine, walking, grunt, brute, giant, archer, charger },
 //               fighters [{ id, kind, x, hp, maxHp, push, dps, speed, atLine, card, big }], tower { x, state, firing, rate, level, dart,
-//               shots }, last, played (hidden cards left out), level, buffs { rally, march, shield, guards, oc, barricade } (seconds
-//               left), energy, cap, held (cards held),
+//               shots }, last, played (hidden cards left out), level, buffs { rally, march, shield, guards, oc, barricade, bombard
+//               (BOMBARD, 2026-12-09; on every system) } (seconds left), energy, cap, held (cards held),
 //               sheet 7: shield, guardPush (what one guard pushes now), sprung, and in post mode garrison, posts (post.max), guardOut,
 //               guardHome (seconds until guards that are out go home; 0 while the line is inside or they are home) }] }
 //   dockOf(m, side) (PRIVATE) = { kind 'slots', options [{ card, slot, cost (what a tap spends now), playable, running, big?, bigAt?
@@ -424,6 +532,10 @@
 //   charger that arrived was a big one (amount 8 on round2).
 //   Round three: guardHit (public) { target (the unit's id), x, guards (how many are out), dps (what they deal together a second) }:
 //   one a side every 0.6 s while its guards are out and hitting (post.dps > 0). Nothing else is new; a refused Barricade emits nothing.
+//   NO TIME LIMIT (2026-12-08; round4 and round4b, R.late.every set): doubleDamage { mult } also fires at every later step of gate
+//   damage (2:00 mult 3, 3:00 mult 4, ...); at 1:00 it is mult 2 on every system, as before. No event type is new.
+//   BOMBARD (2026-12-09): round4 and round4b have late null and so never raise doubleDamage (a match mod that sets a whole late object
+//   brings it back); a Bombard play is cardPlayed { card: 'bombard' } then buff { card: 'bombard', until, was? }. No event type is new.
 //
 // ===== BOTS (they read only sideView: the field, both sides' public state, their own dock) =====
 //   Timing as sheet 6: every bot decides every `every` s (x 0.8..1.2) on a view `reaction` ms old (whole ticks), misses `miss` of its
@@ -463,6 +575,16 @@
 //   On round4 and round4b (2026-11-30) run round3's scripts minus the four about big versions (alwaysBig, neverWait, noWaitBrute,
 //   noWaitGiant): the general ones, the lock ones, shieldTurtle, garrisonRush, barricadeFish, ocFirst, barKeeper and barDrop. Their
 //   Best bot (ADAPT_SYS.round4 / round4b) is round3's copied, NOT re-fitted; its big-version knobs do nothing there.
+//   BARRICADE (2026-12-08): on a wall system (cards.barricade.shove: round4, round4b) every bot gets its view through botView, which
+//   marks a held Barricade outside a raid on it playable false with needs 'raid', so all of the above about a card that needs a raid
+//   holds there unchanged (the rules themselves never refuse it); VALUE.barricade uses the raid branch. Not re-fitted.
+//   BOMBARD (2026-12-09; round4, round4b): botView also marks a held Bombard playable false with needs 'raid' while the line is not
+//   inside the enemy zone (the bot's towers are not firing on their gate), so every bot plays it only during its own raid and the
+//   one-rule styles re-roll a hand of nothing else. VALUE.bombard = (fire rate without a running Bombard) x (mult - 1) x stay x 0.8,
+//   stay = time (6 s) while the line holds or goes deeper (look's vel >= 0), else min(time, depth / -vel); 0 outside a raid.
+//   addedShare: (time - seconds left) / time (a replay restarts it). No fit has k_ / b_ / h_bombard (none re-fitted): k reads 1, b
+//   reads 0 and h reads 10 (H_DEF), so the Best bot of round4 (lockBar 4) locks a Bombard held outside a raid (net -4.5 + 10 = 5.5)
+//   unless something nets more to keep, and plays it in a raid once V >= 8.5 (net V - 4.5 >= bar 4) or when about to waste energy.
 //   THE FIT (--fit): random search from the system's ADAPT_SYS start (20-24 tries at 80 a row, against mix, reactor, planner,
 //   rareHunter, human, the scripts and its previous self); objective = half the mean over all rows + half the worst row among the
 //   bots that are not variants of itself; a candidate must hold its previous self; the start and the last three bests are re-checked
@@ -484,7 +606,13 @@
 //   WALL", copied the same way; appended 2026-12-04 after that: the lab header's block "GUARD (2026-12-04): THE GARRISON CARD COSTS 3 ON
 //   ROUND FOUR AND LIGHTER WALL, AND THE PAGE AND THE GAME CALL IT "GUARD"", copied the same way; appended 2026-12-04 after that: the lab
 //   header's block "TIME UP (2026-12-04): A MATCH THAT REACHES THE TIME CAP IS DECIDED BY GATE HP ALONE ON ROUND FOUR AND LIGHTER WALL",
-//   copied the same way; its "(RUN)" means the lab header's RUN section) =====
+//   copied the same way; appended 2026-12-08 after that: the lab header's block "BARRICADE (2026-12-08): A WALL AT THE ZONE'S EDGE",
+//   copied the same way; appended 2026-12-08 after that: the lab header's block "NO TIME LIMIT (2026-12-08): A FAR SAFETY STOP AND
+//   GATE DAMAGE THAT KEEPS CLIMBING", copied the same way; appended 2026-12-08 after that: the lab header's block "GUARDS STOP AT THE
+//   MIDDLE (2026-12-08): GUARDS WORK ON YOUR OWN HALF ONLY", copied the same way; appended 2026-12-09 after that: the lab header's block
+//   "THE GATE STOP (2026-12-09): A SIDE'S TOWERS STOP IN FRONT OF THEIR OWN GATE, AND THE LINE STOPS WITH THEM" and, the same day, its block
+//   "THE GATE STOP AT 10 (2026-12-09): THE STOP MOVES CLOSER TO THE GATE", copied the same way; appended 2026-12-09 after that: the lab header's block "BOMBARD (2026-12-09): NO CLIMBING
+//   GATE DAMAGE, AND A CARD THAT DOUBLES THE TOWERS' FIRE FOR A RAID", copied the same way; appended 2026-12-09 after that: the lab header's block "GUARDS PUSH 1.5 (2026-12-09): EACH GUARD PUSHES 1.5 ON ROUND FOUR", copied the same way; appended 2026-12-10 after that: the lab header's block "SHIELD 15, GUARD 2, QUICK MARCH 2 (2026-12-10): GATE SHIELD +15 ON ROUND FOUR, THE GUARD CARD AND QUICK MARCH COST 2", copied the same way; "(RUN)" means the lab header's RUN section, and "above" in the copied blocks means the lab header) =====
 // ===== THE TARGETS (Claude's picks; a draw is half a win; the Best bot = adaptive, re-fitted per system) =====
 //   T1 raids a match within 15% of Base (Best bot mirrors; tabs 2 to 5).
 //   T2 the share of matches ending before the 2:00 cap within 15% of Base.
@@ -1097,18 +1225,370 @@
 //   COUNTING AT THE CAP. The bots were not re-fitted and still value the Gate shield as before (they may over-buy it late). Nothing was
 //   launched to measure the change: no lab run, no hunt, no browser.
 //
+//   BARRICADE (2026-12-08): A WALL AT THE ZONE'S EDGE (step 1 of .plans\ltw-board-flags-barricade.md)
+//   NOT MEASURED at build; raw files tools\out-screen-barricade-*.txt (written by the measuring run that follows the build, if any).
+//   WHAT CHANGED: one new opt-in rules field, cards.barricade.shove { speed, inset } (null in RULES, so round3 and every older system replay
+//   identically: 1,110 seeded matches across slots6, base, defence, charge, surge, overcharge, round2, round3 and round3b gave identical
+//   events against the lab as committed before the change). round4 and round4b set barricade: { cost: 2, time: 4, reset: true, raid: false,
+//   half: false, shove: { speed: 100, inset: 1 } }. With shove set, side s's wall is the lane T = zones[0] + inset (side 0, 44) or
+//   zones[1] - inset (side 1, 56), so the line on T is in neutral (zoneOf):
+//   - the card is playable any time for its cost: needOf gives no 'raid' (also if raid were set), no option carries needs, whyNot never
+//     says 'raid', and the lab's dead-hand counter stays at 0;
+//   - while it stands, each tick: if the line is short of T (on s's side of it) it slides toward T by at most speed x dt lanes (10 a tick)
+//     and never past T by that move, and nothing moves it toward s's gate (push, the end of a pin, a yank): the slide replaces the line's
+//     own move on that tick; at or past T it moves as usual, but never ends the move short of T;
+//   - in the yank pass a yank toward s's gate is cut to what the wall allows (from the start of the pass: the line where it is during the
+//     slide, T once there); the cut falls on the other side's yanks of that tick, the later arrivals first; a yank cut to 0 carries
+//     blocked: true with amount 0 as before (the charger is spent, its side's pin still starts); a yank cut part way carries its real
+//     amount (to 2 decimals) and the yank event's `line` is the line after the wall. s's own yanks are not cut by s's wall.
+//   - the old rule (no move toward s's gate anywhere, `half`) is not used. A replay restarts the 4 s (reset). Both walls can stand at once
+//     (44 and 56 never cross). From the deepest line (lane 2 or 98) the slide reaches T in 0.5 s (5 ticks), a shallow raid sooner.
+//   - zone events, the raid log, guards going home and gate fire follow the line as before. No new event type, no new public field, no
+//     new export (the 44 names). The `buff` event on play is unchanged.
+//   THE BOTS: not re-fitted (ADAPT_SYS and MIX_SYS unchanged). VALUE.barricade values a wall as the raid branch does (C.raid || C.shove),
+//   and makeBot's think hands every bot a copy of its view in which a held Barricade outside a raid on it reads as on a raid-only system
+//   (playable false, needs 'raid'; botView), so the chooser, the lock-keeping (h_barricade, lockBar, barKeeper, barDrop), the dead-hand
+//   Re-roll and the scripts keep round three's habit: play it only while raided. A bot decides on a view `reaction` ms old, so some of its
+//   Barricades land just after a raid has ended (where round three would refuse them, here they play): 20 of 157 in a 56-match scratch
+//   check at build.
+//   WHOSE NUMBERS: cost 2, 4 s, playable any time and the slide back to the zone's edge are the designer's ("I want barricade to push the
+//   lane back up to where the line is just inside the neutral one, so all attacking stops"; "barricade can be played without being raided
+//   now, and should cost more ... 2 we'd start with"; "Default 4 seconds"; "Maybe a slide as the barricade fades in"); speed 100 (fixed, so
+//   nothing new is stored) and inset 1 and the bots' rule are Claude's.
+//   EVERY FIGURE PRINTED FOR round4 AND round4b ANYWHERE IN THIS HEADER, ON THE PAGE AND IN THE OLDER RAW out-* FILES WAS READ WITH THE
+//   RAID-ONLY, OWN-HALF BARRICADE AT COST 1. For a run that says "test it" (and the same with round4b):
+//     node tools/levers.mjs round4 1000 "mirror:adaptive;vs:human|mix;never:barricade" "{\"new\":{},\"cost3\":{\"R\":{\"cards\":{\"barricade\":{\"cost\":3}}}},\"old\":{\"R\":{\"cards\":{\"barricade\":{\"cost\":1,\"raid\":true,\"half\":true,\"shove\":null}}}}}"
+//   ("old" puts the Barricade back as it was on top of today's round4: proven at build to replay the committed round4 and round4b
+//   identically, 264 matches; mods.R merges into the system's rules and a null replaces the wall).
+//
+//   NO TIME LIMIT (2026-12-08): A FAR SAFETY STOP AND GATE DAMAGE THAT KEEPS CLIMBING (step 1 of .plans\ltw-no-limit-hp-bars.md)
+//   NOT MEASURED at build: nothing was run to measure it (no levers screen, no core table, no hunt). Every figure printed for round4 and
+//   round4b anywhere in this header, on the page and in the raw out-* files was read with the 2:00 time cap and gate fire x2 from 1:00.
+//   WHY (Baz, 2026-12-08): he does not want a time limit; two strong bots reached the 2:00 cap in about 88 of 100 Round four matches.
+//   WHAT CHANGED: round4 and round4b only, five opt-in rules fields, all absent on every other system (whose rules, events and bots are
+//   unchanged: see the proof below):
+//   - timeCap 600: the cap is now a far safety stop at 10:00 (damage lands only in a raid, so two sides that never raid would otherwise
+//     play for ever, and the lab's loops and an online room need a certain end). The ending code is unchanged: a gate at 0 ends the match;
+//     at the cap capBy 'hp' decides and timeUp fires, as before.
+//   - open true: the cap is a safety stop, not part of the game. No rule reads it; the page's words do.
+//   - late { at: 60, mult: 2, every: 60, add: 1 }: gate fire is x2 from 1:00 and goes up by `add` every `every` s after that: x3 at 2:00,
+//     x4 at 3:00 and so on (x11 at 10:00, if a match ever got there). lateMult(m) (a new export, the 45th name) is that multiplier now:
+//     1 before late.at, then late.mult + (late.add ?? 0) x floor((m.t - late.at) / late.every + 1e-9) while late.every > 0, else
+//     late.mult. It is a pure function of m.t and m.R: no field was added to the match state. Gate fire (fireRate and the shot in step)
+//     multiplies by it through the internal lateNow(m), which on a system without late.every is exactly the old `m.late ? late.mult : 1`.
+//     m.late stays a boolean, set at 1:00 as before.
+//   - doubleDamage { mult } fires at 1:00 with mult late.mult (2) on every system, as before, and on round4 and round4b again at every
+//     step with the new multiplier (2:00 mult 3, 3:00 mult 4, ...). A step is found with no stored state: the multiplier at this tick
+//     against the one at the tick before (m.t - dt, rounded to 4 decimals like m.t). No event name is new.
+//   - botSpan 120, botLeast 30: the bots keep planning on a two-minute horizon so their card values do not shift. Their look's `left` is
+//     max(botLeast ?? 0, (botSpan ?? timeCap) - t) (without botSpan and botLeast it is the view's timeLeft, exactly as before), and every
+//     left / timeCap in VALUE (garrison, trap, upgrade) divides by (botSpan ?? timeCap). So past 1:30 a bot plays as if 30 s remain. Not
+//     re-fitted (ADAPT_SYS and MIX_SYS unchanged).
+//   publicView is unchanged: timeLeft is still timeCap - t (10:00 - t on the two tabs). The rule strings of round4 (and so round4b's
+//   "Round four, but ...") say there is no time limit and gate damage doubles at 1:00 and goes up by one more each minute.
+//   WHOSE NUMBERS: no time limit is Baz's; 10:00, the climb of +1 a minute, the two-minute bot horizon and its 30 s floor are the plan's.
+//   PROOF AT BUILD (scratch scripts, not kept): slots6, base, defence, charge, surge, overcharge, round2, round3 and round3b, 270 seeded
+//   matches (five bot pairs, nothing v nothing among them, six seeds each; 359,606 events, 60 of the matches at the cap), replay with
+//   identical events and final state against this file as committed (commit 8468f36) and, rules included, as found before the change
+//   (with yesterday's uncommitted Barricade); a deliberately broken copy (the climb leaking onto every system) differed in all 60 capped
+//   matches. round4 and round4b with the "old" variant below replay the file as found (no mods) identically, 60 matches, 98,785
+//   events. `--parity` and `--determinism` pass. For a run that says "test it" (and the same with round4b):
+//     node tools/levers.mjs round4 1000 "mirror:adaptive;vs:human|mix" "{\"new\":{},\"old\":{\"R\":{\"timeCap\":120,\"late\":{\"every\":null,\"add\":null},\"botSpan\":null,\"botLeast\":null,\"open\":null}},\"noclimb\":{\"R\":{\"late\":{\"every\":null,\"add\":null}}}}"
+//   ("old" is the 2:00 cap, x2 only and the bots on the old horizon: proven at build to replay today's round4 and round4b before this
+//   change identically; "noclimb" is the 10:00 stop with x2 only and the new bot horizon). levers.mjs prints the median length as
+//   `med` and the share of matches that ended by a broken gate as `early`; 100% minus `early` is the share that reached the stop.
+//
+//   GUARDS STOP AT THE MIDDLE (2026-12-08): GUARDS WORK ON YOUR OWN HALF ONLY (step 1 of .plans\ltw-guards-halfway.md)
+//   NOT MEASURED at build: nothing was run to measure it (no levers screen, no core table, no hunt). Every figure printed for round4 and
+//   round4b anywhere in this header, on the page and in the raw out-* files was read with guards that push and hit wherever the line is.
+//   WHY (Baz, 2026-12-08): "the guards basically, it feels like, push the line all the way to the other side sometimes. And I feel like
+//   the guards should only push it back to neutral"; agreed in chat: "they'll stop at halfway through". Four guards pushing 2 drive the
+//   line at moveMax 6 lanes a second, 12 lanes in the 2 s linger, and the neutral strip is 14 lanes wide.
+//   WHAT CHANGED: one opt-in rules field, post.half (absent in RULES; true on round4 and round4b only; read by truthiness, so a variant
+//   {"R":{"post":{"half":null}}} plays the old rule), and only with line.guardMode 'post':
+//   - state and events are worked out exactly as before: guardOut, guardHomeAt, m.guards[side] (the whole garrison while out), the
+//     `guards` event, publicView guards / guardOut / guardHome. No state field, event name, event field or export is new (45 names).
+//   - side i's guards WORK on a tick when they are out and the line, as it stands when the push is worked out (after the yank pass), is
+//     not past the middle on the far side: fromGate(i, line) <= lane / 2 + 1e-9 (at exactly the middle they work). Only working guards
+//     go into sidePush (so m.push and Rally's guard share follow) and into the guards' hits (guardHit and its damage; its `guards` is
+//     the working count, which equals m.guards whenever it fires).
+//   - the line: after the move is worked out from the pushes and the pin rule, for each side i whose guards worked and whose way the
+//     move goes (mv x dir(i) > 0), noG = the move with i's guards left out of i's push (same moveK, same moveMax clamp): from short of
+//     the middle a move that would end past it ends at exactly lane / 2; from the middle the line moves by noG when noG still goes i's
+//     way, else it stays at the middle. Then the Barricade and its walls act on that result and the 6-decimal rounding as before. So a
+//     lead that leans on the guards holds the line at exactly 50 with m.push, m.guards and the events steady until the guards walk
+//     home (post.linger after the line left the zone, as before), and a side that also leads on units alone passes the middle at the
+//     units' speed. Chargers' yanks and the Barricade's shove are not limited by it; both sides can be out at once (a yank or a shove
+//     can cross the strip inside 2 s) and the rule holds per side.
+//   THE BOTS: not changed, not re-fitted (ADAPT_SYS and MIX_SYS unchanged). VALUE.rally counts L.my.guards x post.push toward the bonus
+//   wherever the line is, so past the middle a bot over-values Rally by the guards' share; VALUE.garrison values a guard by post.push
+//   and time left, with no idea of the middle. Both left as they are (the plan's R7). The Trap's own push sums (not in these pools)
+//   still count every guard out.
+//   WHOSE NUMBERS: the stop at the middle is Baz's; holding exactly at lane / 2 and the noG rule from the middle are the plan's.
+//   PROOF AT BUILD (scratch scripts, not kept): slots6, base, defence, charge, surge, overcharge, round2, round3 and round3b, 270 seeded
+//   matches (human v mix, adaptive v adaptive, mix v rareHunter, nothing v nothing, planner v coinFlip; seeds 1 to 6; 353,736 events, 61
+//   of them not ended by a gate) replay with identical whole match state, rules included, against this file as found before the change
+//   (with the uncommitted Barricade and NO TIME LIMIT); a deliberately broken copy (post.half ignored, so every post system stops at the
+//   middle) differed in 80 of them (20 of the 30 on each of defence, round2, round3 and round3b). round4 and round4b with the
+//   variant above replay the file as found identically, 60 matches, 186,048 events (the merge loads post.half as null); with today's
+//   rule 40 of those 60 differ. Hand-driven (state edits each tick: every post filled, the line started half a lane inside side 0's
+//   zone, only stand-ins at the line): on round4 four guards (8) against push 1 reach exactly 50 at 1.3 s (from 49.7, the move clamped)
+//   and hold there 9 ticks with m.push [8, 1], m.guards [4, 0] and no guards event until they walk home at 2.2 s (2.1 s after the line
+//   left the zone), then the line moves back; on round4b three guards (4.5) against nothing hold 6 ticks the same way. With a side-0
+//   stand-in pushing 3 against 1, the line reaches exactly 50 at 1.3 s and then moves 0.2 a tick (the units' lead of 2), m.push 11 on
+//   the tick at the middle and 3 after. 18 of 18 round4 / round4b whole matches identical on a second run; `--parity` and
+//   `--determinism` pass. For a run that says "test it" (and the same with round4b):
+//     node tools/levers.mjs round4 1000 "mirror:adaptive;vs:human|mix" "{\"new\":{},\"old\":{\"R\":{\"post\":{\"half\":null}}}}"
+//   ("old" is the guards working wherever the line is: proven at build to replay today's round4 and round4b before this change).
+//
+//   THE GATE STOP (2026-12-09): A SIDE'S TOWERS STOP IN FRONT OF THEIR OWN GATE, AND THE LINE STOPS WITH THEM (step 1 of .plans\ltw-gate-stop-board-cleanups.md)
+//   HISTORY: THIS BLOCK IS THE STOP AS FIRST BUILT, AT 15 LANES AND THE LINE AT 27 / 73. THE SAME DAY IT MOVED TO 10 AND 22 / 78: THE
+//   NEXT BLOCK, THE GATE STOP AT 10, IS THE RULE IN FORCE. Every 15, 27, 73, 85, 16 and 5.2 below is the stop at 15, kept as it was
+//   measured or proven then.
+//   NOT MEASURED at build: nothing was run to measure it (no levers screen, no core table, no hunt). Every figure printed for round4 and
+//   round4b anywhere in this header, on the page and in the raw out-* files was read with the line free to run from 2 to 98 and the
+//   towers stopped only at lanes 1 and 99.
+//   WHY (Baz, 2026-12-08, playing the board): "their turrets stopping right at their gate, which is about where the guards are ... And
+//   that's the maximum you can push the line"; "I want it to be like a margin from the gate." He chose a rule over a look-only stop:
+//   "if you push it to the tower that far, that tower is dying like instantly."
+//   WHAT CHANGED: one opt-in rules field and data on round4 and round4b only; every other system replays identically (proof below):
+//   - tower.stop (lanes; absent in RULES; read as `stop || 1`, so absent, null or 0 means 1, the old rule): the nearest a side's War
+//     Tower stands to its own gate. Both places that place a tower clamp to [stop, lane - stop] where they clamped to [1, lane - 1]: its
+//     first place when a side is made (mkSide) and the follow step in step's War Towers loop. Symmetric, so the online mirror's rule
+//     "positions reverse" still holds.
+//   - round4 and round4b: tower { stop: 15 } and line { min: 27, max: 73 } (min = stop + tower.follow 12; max = lane - min). The line
+//     already clamps to line.min / line.max in its three places (the two yank paths and its move), so no line code changed. So pushed
+//     all the way, the line stands at 73 (27 the other way) and the raided side's tower at 85 (15), 12 behind it as always.
+//   - not changed: depthOf and maxDepth 35, the gate fire numbers, zones, units, guards, the Barricade (its slide from the deepest line
+//     now starts at 27 or 73 and reaches the wall in 0.2 s), Chargers (a yank is cut at the limit as before), the bots (not re-fitted:
+//     ADAPT_SYS and MIX_SYS unchanged; nothing in their valuation reads the line's limits). No new event, state field, event field or
+//     export (45 names).
+//   WHAT IT COSTS: gate fire is (gateDps 2 + perDepth 0.2 x depth) HP a second, depth counted from the raid line (57 for side 0's tower).
+//   The deepest depth was 35 (9.0 HP a second); with the line stopping at 73 it is 16 (5.2 HP a second), about 42% lower at the very
+//   deepest, before the late multiplier (a shot of 0.5 s: 2.6 HP at x1, 5.2 at x2, 7.8 at x3). In the last measuring only 1% of raids
+//   between strong bots and 4% against the default Rival reached 16 lanes, so the bots may barely move; a person who pushes deep will
+//   feel it.
+//   WHOSE NUMBERS: the stop in front of the gate is Baz's; 15 lanes (the picture on the board: a level-0 Rival tower's head 7 px clear of
+//   its gate, about where the guards stand) and the line's 27 / 73 are the plan's.
+//   PROOF AT BUILD (scratch scripts, not kept): slots6, base, defence, charge, surge, overcharge, round2, round3 and round3b, 270 seeded
+//   matches (human v mix, adaptive v adaptive, mix v rareHunter, nothing v nothing, planner v coinFlip; seeds 1 to 6; 353,736 events, 61
+//   of them not ended by a gate, 139 with a raid deeper than 16 lanes) replay with identical whole match state, rules included, against
+//   this file as found before the change (commit 0d96b92). Two deliberately broken copies were caught: the stop defaulting to 15 on every
+//   system differed in 136 of the 270, and RULES.line at 27 / 73 in 139. round4 and round4b with mods
+//   {"R":{"tower":{"stop":null},"line":{"min":2,"max":98}}} replay the file as found (no mods) identically, 60 matches, 195,466 events
+//   (state and rules alike, once the loaded stop: null is set aside); with today's rule 33 of those 60 differ. Hand-driven (gates of
+//   1,000,000 HP, each tick a 30-push stand-in for one side and nothing else on the field) on both tabs: side 0's push takes the line to
+//   exactly 73 at 3.9 s and it never leaves it in 130 s; side 1's tower reaches exactly 85 at 3.9 s and never passes it; side 0's tower
+//   stands at 61; every gate shot at the stop has depth 16 and 0.5 x (2 + 0.2 x 16) x lateMult (2.6, 5.2, 7.8 at x1, x2, x3; 252 shots);
+//   the mirror run gives the line 27 and side 0's tower 15. With the stop off the same run reaches 98 and 99, depth 35. In 60 round4 /
+//   round4b bot matches (116,435 ticks) the line stayed in 27 to 73 (1,526 ticks at a limit) and both towers in 15 to 85; 30 whole
+//   matches identical on a second run; `--parity` and `--determinism` pass. For a run that says "test it" (and the same with round4b):
+//     node tools/levers.mjs round4 1000 "mirror:adaptive;vs:human|mix" "{\"new\":{},\"old\":{\"R\":{\"tower\":{\"stop\":null},\"line\":{\"min\":2,\"max\":98}}}}"
+//   ("old" is the line from 2 to 98 and the towers stopped at 1 and 99: proven at build to replay today's round4 and round4b before
+//   this change).
+//
+//   THE GATE STOP AT 10 (2026-12-09): THE STOP MOVES CLOSER TO THE GATE (step 1 of .plans\ltw-board-round-2.md)
+//   NOT MEASURED at build: nothing was run to measure it (no levers screen, no core table, no hunt). Every figure printed for round4 and
+//   round4b anywhere in this header, on the page and in the raw out-* files was read with the line free to run from 2 to 98 (the older
+//   figures) or with the stop at 15 and the line from 27 to 73 (the two raw files out-screen-gatestop-round4.txt and
+//   out-screen-gatestop-round4b.txt, the block above).
+//   WHY (Baz, 2026-12-09, playing the board): "it can go a little closer to the gate than it currently is." At stop 15 the Rival's tower
+//   circles sat 16.7 px below their guard-post plates; at 10 they are on the guards' row to within about 1 px (the plan's reading at
+//   lane 90).
+//   WHAT CHANGED: three numbers, data only, on round4 and round4b; no rules code line changed and every other system replays identically
+//   (proof below):
+//   - tower.stop 15 becomes 10 (a side's towers stop 10 lanes from their own gate: side 0's tower x >= 10, side 1's x <= 90).
+//   - line.min 27 becomes 22 and line.max 73 becomes 78 (min = stop + tower.follow 12 = 22; max = lane - min = 78). Pushed all the way
+//     the line stands at 78 (22 the other way) and the raided side's tower at 90 (10), 12 behind it as always.
+//   - the two rule strings say 10 lanes.
+//   WHAT IT COSTS: gate fire is (gateDps 2 + perDepth 0.2 x depth) HP a second, depth counted from the raid line (57 for side 0's tower).
+//   With the line stopping at 78 the deepest depth is 21: 6.2 HP a second (5.2 at stop 15, 9.0 before the gate stop, depth 35), before
+//   the late multiplier (a shot of 0.5 s: 3.1 HP at x1, 6.2 at x2, 9.3 at x3). About 19% above stop 15's deepest fire and 31% below the
+//   old one. Not re-measured: how often a raid gets that deep, or what the bots do with it (they were not re-fitted).
+//   WHOSE NUMBERS: the closer stop is Baz's; 10 lanes and the line's 22 / 78 are the plan's (the stop 10 is where the board puts a
+//   tower's circle on the guards' circles).
+//   PROOF AT BUILD: (scratch scripts, not kept) slots6, base, defence, charge, surge, overcharge, round2, round3 and round3b, 270
+//   seeded matches (human v mix, adaptive v adaptive, mix v rareHunter, nothing v nothing, planner v coinFlip; seeds 1 to 6; 353,736
+//   events) replay with identical whole match state, rules included, against this file as found before the change (the stop at 15).
+//   round4 with mods {"R":{"tower":{"stop":15},"line":{"min":27,"max":73}}} replays the file as found (no mods) identically, 30
+//   matches, 107,067 events (state and rules alike, once the loaded mods are set aside), and round4b the same, 30 matches, 88,477
+//   events: so the three numbers are the whole change (with the new numbers all 60 of those matches differ). Hand-driven (gates of
+//   1,000,000 HP, each tick a 30-push stand-in for one side and nothing else on the field, 130 s) on both tabs: side 0's push takes
+//   the line to exactly 78 at 4.7 s and it never leaves it; side 1's tower reaches exactly 90 at 4.7 s and never passes it; side 0's
+//   tower stands at 66; every gate shot at the stop has depth 21 and 0.5 x (2 + 0.2 x 21) x lateMult (3.1, 6.2, 9.3 at x1, x2, x3; 251
+//   of the 258 shots); the mirror run gives the line 22, side 0's tower 10 and side 1's tower 34. The same hand-driven run on the
+//   page's port (round4) gives the same line, towers and 251 shots at depth 21. Determinism: all eleven systems, 110 seeded matches
+//   played twice, identical events and state; `--parity` and `--determinism` pass.
+//   For a run that says "test it" (raw files, if the measuring follows: tools\out-screen-gatestop10-round4.txt and
+//   out-screen-gatestop10-round4b.txt; and the same with round4b):
+//     node tools/levers.mjs round4 1000 "mirror:adaptive;vs:human|mix" "{\"new\":{},\"stop15\":{\"R\":{\"tower\":{\"stop\":15},\"line\":{\"min\":27,\"max\":73}}},\"old\":{\"R\":{\"tower\":{\"stop\":null},\"line\":{\"min\":2,\"max\":98}}}}"
+//   ("stop15" is the stop as first built: proven at build to replay the file as found before this change; "old" is the line from 2 to 98
+//   and the towers stopped at 1 and 99).
+//
+//   BOMBARD (2026-12-09): NO CLIMBING GATE DAMAGE, AND A CARD THAT DOUBLES THE TOWERS' FIRE FOR A RAID (step 1 of .plans\ltw-bombard-no-climbing-damage.md)
+//   WHAT CHANGED, round4 and round4b only (every other system replays identically, proof below):
+//   - late: null. The climbing gate damage of NO TIME LIMIT (x2 at 1:00, +1 a minute) is gone: no doubleDamage, m.late stays false,
+//     lateMult and lateNow are 1 at every t. The cap is unchanged (timeCap 600, open, capBy 'hp', botSpan 120, botLeast 30). A match
+//     mod that sets a whole late object over the null one (the Gauntlet's Sudden death) gives a working rule again (merge clones it).
+//   - A twelfth card in the pool, bombard: RULES.cards.bombard { rarity 'uncommon', cost 3, time 6, mult 2, reset true }, in CARD_IDS
+//     and BUFFS, dealt only where a pool lists it (round4, round4b). A timed buff made as the Barricade's (EFFECT.bombard = timed(...,
+//     'bombard', C.time, 'bombard', !!C.reset)): cardPlayed then buff { card: 'bombard', until, was? }, a replay restarts the 6 s.
+//     While it runs every shot of that side's towers at the enemy gate is x2 (after the late and Tower level multipliers, before the
+//     shields: a shield soaks the doubled shot); fireRate follows it; darts at units are unchanged. Playable any time (no needs).
+//     side.buff.bombard and publicView buffs.bombard on every system (0 where never played).
+//   - The bots (BOTS above, BOMBARD): VALUE.bombard = (fire rate without a running Bombard) x (mult - 1) x stay x 0.8, stay = 6 s while
+//     the line holds or deepens (look's vel >= 0) else min(6, depth / -vel); 0 outside a raid. addedShare = (6 - seconds left) / 6.
+//     botView marks a held Bombard playable false with needs 'raid' outside the bot's own raid. Defaults where a fit has none: k 1,
+//     b 0, h 10 (H_DEF). No fit was re-fitted.
+//   - round4's rule string names Bombard and drops the climbing damage; round4b's ("Round four, but ...") is unchanged.
+//   WHOSE: the card, its 6 s, x2, cost 3 and removing the climbing damage are the plan's (Baz's asks); the bots' formula and the
+//   defaults are the builder's.
+//   PROOF AT BUILD (scratch scripts under %TEMP%\bombard-step1\, not kept): slots6, base, defence, charge, surge, overcharge, round2,
+//   round3 and round3b replayed against this file as committed (a0f0653): 4,060 matches, 5,215,817 events (human v mix, adaptive
+//   mirror, mix v rareHunter, nothing v nothing, planner v coinFlip, reactor v armyOnly, buffsOnly v firstCard and every allowed
+//   script against adaptive or mix, 20 seeds), identical events, winners, end times, HP and shields, and whole state but for the new
+//   buff.bombard (348 of them not ended by a gate). round4 and round4b with mods {"R":{"pool":<the eleven cards>,"late":{"at":60,
+//   "mult":2,"every":60,"add":1}}} replay the committed file identically: 100 matches, 338,311 events. `--parity`, `--determinism`
+//   (round4 18 matches twice, 193,895 events; round4b 48,228), tools\slots-parity.mjs and check.mjs --only rules pass.
+//   MEASURED (2026-12-09; tools\levers.mjs, 1,000 seeds a row, both seats, 2,000 matches a row; raw output
+//   tools\out-screen-bombard-round4.txt and out-screen-bombard-round4b.txt). (a) as built; (b) as built without Bombard in the pool;
+//   (c) as committed (eleven cards, late { at 60, mult 2, every 60, add 1 }). "At the stop" = the share of matches that reach 10:00.
+//                                       round4: (a)       (b)       (c)        round4b: (a)      (b)      (c)
+//     Best bot mirror: median length    600 s     600 s     253 s               133 s     180 s    104 s
+//                      at the stop      90%       98%       0%                  0%        1%       0%
+//                      winner's margin  18.5      13.3      51.5                38.6      35.4     42.3
+//     first-timer v Mix: win share      44.1%     45.0%     45.4%               42.9%     42.8%    45.1%
+//                      median length    216 s     323 s     110 s               87 s      102 s    78 s
+//                      at the stop      18%       29%       0%                  0%        0%       0%
+//     Best bot that never takes Bombard against one that does (a only): 55.4% on round4, 57.6% on round4b (the never side wins).
+//     Bombard plays a match (both sides) and the share of all gate damage (amount + soaked + blocked) dealt while the shooter's
+//     Bombard ran (seeds 1 to 2,000, the same matches): Best bot mirror 6.66 and 23.0% on round4, 3.28 and 32.9% on round4b;
+//     first-timer v Mix 3.56 and 17.2% on round4, 1.38 and 17.4% on round4b.
+//   WHAT IT SAYS: without the climbing damage round4's strong-bot mirror stalls to the 10:00 stop (98% without Bombard, 90% with it;
+//   0% as committed), and the bots' Bombard is a losing take as valued (the side that never takes it wins 55 to 58%); round4b still
+//   ends every match, a little longer than committed. Nothing was tuned in response.
+//   Commands:
+//     node tools/levers.mjs round4 1000 "mirror:adaptive;vs:human|mix" "{\"asbuilt\":{},\"nobombard\":{\"R\":{\"pool\":[\"brute\",\"chargers\",\"rally\",\"march\",\"upgrade\",\"overclock\",\"giant\",\"spark\",\"garrison\",\"gshield\",\"barricade\"]}},\"committed\":{\"R\":{\"pool\":[...the same eleven...],\"late\":{\"at\":60,\"mult\":2,\"every\":60,\"add\":1}}}}"
+//     node tools/levers.mjs round4 1000 "never:bombard" "{\"asbuilt\":{}}"
+//   and the same with round4b.
+//
+//   GUARDS PUSH 1.5 (2026-12-09): EACH GUARD PUSHES 1.5 ON ROUND FOUR (step 1 of .plans\ltw-guards-push-1-5.md)
+//   THE DESIGNER, 2026-12-09, after playing the Bombard build: "I really like how this turned out." "The guards are almost too strong now. So I
+//   feel like we need to make the guards just a tad bit weaker, but I'm not sure what the numbers are." Shown four ways to weaken them and told that
+//   a push of 1.5 shows as halves on the flag ("1.5", "4.5"): "Okay. Yeah, we'll set it to 1.5. That's fine." And: "We need to change the card
+//   though too, right?" (the places that state what a guard pushes say 1.5: the page, the lessons and the game's How to Play, later steps).
+//   WHAT CHANGED, round4 only: post.push 1.5 (was 2). One number in the round4 entry of SYSTEMS, plus its rule string ("each guard pushes 1.5") and
+//   round4b's rule string, which no longer lists the push as a difference from Round four ("Round four, but at most three guards and Gate shield
+//   adds 10; ..."); no code line of the rules changed (every push of a guard is read from R.post.push), no number on round4b changed. Four guards now
+//   push 6 at the raid line (were 8), which is also Rally's +6 cap with no unit at the line. One start guard, four at most, each hitting for 2 a
+//   second, own half only, the Guard card at 3, Gate shield +20 and Rally counting the guards: all as before. round4 and round4b now differ by their
+//   three guards at most and Gate shield +10. The bots are not changed and not re-fitted (VALUE.garrison and VALUE.rally read post.push themselves).
+//   WHOSE: the 1.5 is the designer's. Nothing was tuned in response to the table below.
+//   PROOF AT BUILD (scratch scripts under %TEMP%\guards15-step1\, not kept): every system except round4, round4b included (slots6, base, defence,
+//   charge, surge, overcharge, round2, round3, round3b, round4b), replayed against this file as it stood at the start of the run (the working tree
+//   carrying BOMBARD, uncommitted): human v mix, adaptive mirror, mix v rareHunter, nothing v nothing, planner v coinFlip, reactor v armyOnly,
+//   buffsOnly v firstCard and every script allowed on the system against adaptive and against mix, 40 seeds a pair: 15,360 matches, 21,944,626
+//   events, identical events, winners, end times, HP, shields and whole sides state (0 differences). The same script on round4 differs in
+//   40 of 41 matches (the control: it does see the change). `--parity`, `--determinism`, tools\slots-parity.mjs (new identity line: round4 has
+//   post.max 4, post.push 1.5 and cards.gshield.hp 20) and check.mjs --only rules pass.
+//   MEASURED (2026-12-09; tools\levers.mjs, 1,000 seeds a row, both seats, 2,000 matches a row; raw output tools\out-screen-guards15-round4.txt).
+//   Four walls on round4, the three others through match mods only: (a) as built, push 1.5; (b) before, push 2; (c) three guards at most, each
+//   pushing 2; (d) guards hit for 1, each pushing 2. "At the stop" = the share of matches that reach 10:00 (100% minus the share a gate broke in).
+//                                          (a) 1.5    (b) 2     (c) max 3, 2    (d) dps 1, 2
+//     Best bot mirror: at the stop          74%        90%       64%             77%
+//                      median length        600 s      600 s     600 s           600 s
+//                      winner's margin      29.3       18.5      32.9            29.8
+//     first-timer v Mix: win share          43.5%      44.1%     45.1%           44.8%
+//                      median length        132 s      216 s     142 s           149 s
+//                      at the stop          3%         18%       3%              7%
+//     Best bot that never takes Bombard vs one that does: 57.4 / 55.4 / 57.5 / 56.9 (the never side wins in every wall).
+//     Best bot that never takes Guard (Garrison): 9.0 / 5.3 / 6.7 / 9.7 (a must-have take on every wall; 9.7 on (d) is the highest of the four).
+//     Best bot that never takes Rally: 35.7 / 37.8 / 33.7 / 31.1 (a must-have on every wall).
+//     Guard cards (Garrison) played a match by the Best bot in the mirror: 2.9 / 2.9 / 2.0 / 2.9; Rally cards: 31.4 / 36.0 / 30.6 / 33.8.
+//     First-timer v Mix, the first-timer's Guard cards 2.5 / 2.6 / 1.8 / 2.6 and Rally cards 7.8 / 12.7 / 8.1 / 9.2 a match (the shorter matches).
+//   Column (b) reproduces BOMBARD's version (a) for every row they share, character for character (mirror 10% early, 600 s, margin 18.5; first-timer
+//   44.1% over 216 s; never Bombard 55.4, margin 15.6): the check the plan asked for.
+//   WHAT IT SAYS: push 1.5 breaks about one strong-bot mirror match in four before the 10:00 stop (was one in ten), and against the default Rival a
+//   first-timer's matches end 84 s sooner (132 s against 216 s); the winner's margin grows from 18.5 to 29.3 HP of 75. In the strong-bot mirror it sits
+//   between "guards hit for 1, each pushing 2" (77% at the stop) and "three guards at most, each pushing 2" (64%), and no wall ends most strong-bot
+//   mirror matches before the stop (the median is 600 s on all four). Guard stays a must-have take (the side that never takes it scores 9%); Rally too.
+//   Bombard stays a losing take as valued. Nothing was tuned in response.
+//   NOT MEASURED, NOT RE-FITTED: round4b (unchanged, its matches replay identically); the Best bot's and Mix's fits (round3's numbers carried);
+//   the Gauntlet's stages (stage 4 "Thin walls" gets softer with everyone else); the lessons, the Cards book, the board page and the game, which are
+//   later steps and play on the new rules. Every figure printed for round4 anywhere else in this header, on the page and in the older raw out-*
+//   files was read with guards pushing 2.
+//   Command (the same rows as BOMBARD, plus never:garrison and never:rally):
+//     node tools/levers.mjs round4 1000 "mirror:adaptive;vs:human|mix;never:bombard;never:garrison;never:rally" "{\"asbuilt\":{},\"before\":{\"R\":{\"post\":{\"push\":2}}},\"max3push2\":{\"R\":{\"post\":{\"push\":2,\"max\":3}}},\"dps1push2\":{\"R\":{\"post\":{\"push\":2,\"dps\":1}}}}"
+//
+//   SHIELD 15, GUARD 2, QUICK MARCH 2 (2026-12-10): GATE SHIELD +15 ON ROUND FOUR, THE GUARD CARD AND QUICK MARCH COST 2 (step 2 of .plans\ltw-shield-15-costs-panel-line.md)
+//   THE DESIGNER, 2026-12-10, after playing the guards-push-1.5 build ("the game looks and feels great now for a build"): "I want to reduce shield to
+//   15 shield each one, and I want to reduce the guard to 2 points to build. I also want to reduce the points of the speed booster one to be 2 as
+//   well." Read as: the Gate shield adds 15 (was 20), the Guard card (Garrison) costs 2 (was 3), Quick march (the "speed booster": your army walks
+//   twice as fast for 6 s; not Overclock) costs 2 (was 3). Claude's reading of "speed booster", told to the designer in chat and not refused.
+//   WHAT CHANGED: three numbers on round4 (cards.gshield.hp 15, cards.garrison.cost 2, cards.march.cost 2: the last one an addition to the cards
+//   override, since the 3 was inherited from SLOTS6) and the two costs on round4b (cards.garrison.cost 2, cards.march.cost 2); round4b keeps its
+//   Gate shield of 10, so it still differs from round4 by its three guards at most and its shield. round4's rule string follows ("Gate shield
+//   adds 15; the Guard card and Quick march cost 2"); round4b's stays as written. One dated comment line above the two entries. No code line of
+//   the rules changed (every cost and amount is read from R.cards), no bot changed, nothing re-fitted (VALUE.* read R.cards.*.cost and
+//   R.cards.gshield.hp themselves).
+//   WHOSE: the three numbers are the designer's. Nothing was tuned in response to the table below.
+//   PROOF AT BUILD (scratch scripts under %TEMP%\shield15-step2\, not kept): every system except round4 and round4b (slots6, base, defence, charge,
+//   surge, overcharge, round2, round3, round3b), replayed against this file as it stood at the start of the run (a copy of the working tree's
+//   lab): human v mix, adaptive mirror, rareHunter v mix, coinFlip v mix, nothing v mix, mix v human and adaptive v mix, seeds 1 to 8 a pair: 504
+//   matches, 578,566 events, identical events, winners, end times, gate HP and shields and bot names (0 differences). The same replay on round4 and
+//   round4b differs in 54 of 56 matches each (the control: it does see the change), and round4 / round4b with the old three numbers put back
+//   through match mods (round4b: hp 10, costs 3) on the new lab equal the old lab's round4 / round4b in all 56 matches each (274,715 and 97,627
+//   events, 0 differences). `--parity`, `--determinism`, tools\slots-parity.mjs (identity lines: round4 has cards.gshield.hp 15, cards.garrison.cost 2
+//   and cards.march.cost 2 with post.max 4 and post.push 1.5; round4b has cards.gshield.hp 10 and the same two costs; Quick march costs 3 on every
+//   other shipped tab) and check.mjs --only rules pass.
+//   MEASURED (2026-12-10; tools\levers.mjs, 1,000 seeds a row, both seats, 2,000 matches a row; raw output tools\out-screen-shield15-round4.txt,
+//   550 s a run of five variants).
+//   Five variants on round4, four of them through match mods only: (a) as built: shield 15, Guard 2, Quick march 2; (b) before: shield 20, Guard 3,
+//   Quick march 3; (c) shield 15 only; (d) Guard 2 only; (e) Quick march 2 only. "At the stop" = the share of matches that reach 10:00.
+//                                          (a) as built  (b) before  (c) shield 15  (d) Guard 2  (e) Quick march 2
+//     Best bot mirror: at the stop          63%           74%         58%            73%          73%
+//                      median length        600 s         600 s       600 s          600 s        600 s
+//                      winner's margin      32.0          29.3        31.5           30.0         27.1
+//     first-timer v Mix: win share          43.8%         43.5%       42.8%          44.0%        44.3%
+//                      median length        112 s         132 s       116 s          132 s        129 s
+//                      at the stop          1%            3%          1%             3%           3%
+//     Best bot that never takes Guard:      7.7           9.0         11.3           6.0          10.1
+//     Best bot that never takes Gate shield: 12.9        9.5         14.2           9.7          9.7
+//     Best bot that never takes Quick march: 21.2        44.3        44.3           47.2         24.3
+//     Best bot that never takes Rally:      33.4          35.7        34.3           38.5         34.1
+//     Best bot that never takes Bombard:    57.6          57.4        57.0           54.7         58.4
+//     Cards played a match by the Best bot in the mirror, as built / before: Guard 2.9 / 2.9, Gate shield 13.0 / 11.5, Quick march 27.6 / 24.6,
+//     Rally 31.6 / 31.4 (the other three variants: Guard 2.9, Gate shield 11.7 / 11.4 / 11.8, Quick march 21.8 / 24.9 / 29.3, Rally 27.7 / 31.7 / 33.6).
+//     First-timer v Mix, the first-timer's cards a match, as built / before: Guard 2.5 / 2.5, Gate shield 4.0 / 4.2, Quick march 6.8 / 7.4, Rally 6.9 / 7.8.
+//   Column (b) reproduces the guards run's as-built column for every row they share, character for character (mirror 74% at the stop, 600 s, margin
+//   29.3; first-timer 43.5% over 132 s; never Guard 9.0; never Rally 35.7; never Bombard 57.4): the check the plan asked for.
+//   WHAT IT SAYS: the three changes together end more strong-bot mirror matches before the stop (37% against 26%) and a first-timer's matches 20 s
+//   sooner (112 s against 132 s); the winner's margin goes from 29.3 to 32.0 HP of 75. The first-timer's win share against the default Rival
+//   does not move beyond the noise (43.8% against 43.5%). By itself, the shield at 15 does most of the ending (58% at the stop, 42% broke a gate);
+//   the Guard at 2 alone and Quick march at 2 alone leave the mirror where it was (73% at the stop each). Guard stays a must-have take (never
+//   taking it scores 7.7, 6.0 to 11.3 in the other three); never taking Gate shield scores 12.9 (9.5 before): a must-have take too. The one
+//   figure that moves a lot is never taking Quick march: 21.2 as built against 44.3 before, 24.3 with Quick march at 2 alone, so at cost 2 the
+//   Best bot's Quick march is a must-have take where at cost 3 skipping it was nearly even; as valued, Quick march is now the third strongest
+//   take after Guard and Gate shield (Rally 33.4). Bombard stays a losing take as valued (57.6 for the side that never takes it). Nothing was tuned.
+//   NOT MEASURED, NOT RE-FITTED: round4b (its two costs changed and its shield did not; it is not in this run); the Best bot's and Mix's fits
+//   (round3's numbers carried); the Gauntlet's stages and the five difficulty levels; the lessons, the Cards book, the board page and the game, which
+//   are later steps and play on the new rules. Every figure printed for round4 anywhere else in this header, on the page and in the older raw out-*
+//   files was read with the shield at 20, the Guard at 3 and Quick march at 3 (and, before 2026-12-09, guards pushing 2).
+//   Command (the same rows as GUARDS PUSH 1.5, plus never:gshield and never:march):
+//     node tools/levers.mjs round4 1000 "mirror:adaptive;vs:human|mix;never:bombard;never:garrison;never:rally;never:gshield;never:march" "{\"before\":{\"R\":{\"cards\":{\"gshield\":{\"hp\":20},\"garrison\":{\"cost\":3},\"march\":{\"cost\":3}}}},\"asbuilt\":{},\"shield15only\":{\"R\":{\"cards\":{\"garrison\":{\"cost\":3},\"march\":{\"cost\":3}}}},\"guard2only\":{\"R\":{\"cards\":{\"gshield\":{\"hp\":20},\"march\":{\"cost\":3}}}},\"march2only\":{\"R\":{\"cards\":{\"gshield\":{\"hp\":20},\"garrison\":{\"cost\":3}}}}}"
+//
 
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
 
 // ======================================================================================================================================
-// RULES to playMatch: copied from tools\slots-sim.mjs (lab lines 1292 to 2558); only a leading `export ` dropped
+// RULES to playMatch: copied from tools\slots-sim.mjs (lab lines 1741 to 3101); only a leading `export ` dropped
 // ======================================================================================================================================
 const RULES = {
   dt: 0.1, lane: 100, gateHp: 75, timeCap: 120,                        // gateHp: first draft 30 (sheet 5); round 1 60; round 2 75 (pace after the short pin)
   capBy: 'total',                                                      // what decides a match that reaches the time cap: 'total' is gate HP plus Gate shield, 'hp' is gate HP alone
-  late: { at: 60, mult: 2 },
+  late: { at: 60, mult: 2 },                                           // NO TIME LIMIT (2026-12-08): late.every / late.add (absent here) step gate fire up further (lateMult); BOMBARD (2026-12-09): late may be null (round4, round4b): no late rule at all
   zones: [43, 57],
   line: { start: 50, min: 2, max: 98, contact: 1.5, frontage: 6, moveK: 1, moveMax: 6, guardEvery: 4, guardMax: 4, guardPush: 2, atkBeat: 0.6,
           guardFrom: 'centre', guardMode: 'depth' },                     // guardMode (sheet 7): 'depth' = sheet 6's guards (one per guardEvery lanes into your half); 'post' = the Defence tab's (RULES.post)
@@ -1116,6 +1596,8 @@ const RULES = {
   // count at the line (push `push` each) while the line is inside your zone and for `linger` s after it has left
   // round three: dps > 0 = guards that hit: while they are out, each guard also deals `dps` damage a second to the enemy's biggest-push unit
   // at the line (event guardHit at the attack beat); 0 = guards only push, as on every sheet so far
+  // GUARDS STOP AT THE MIDDLE (2026-12-08): half (absent here; round4, round4b true; read by truthiness) = guards that are out push and
+  // hit only while the line is not past the middle on the far side, and a lead that leans on them stops the line at the middle
   post: { start: 1, max: 4, push: 1, linger: 2, dps: 0 },
   charge: null,                                        // sheet 7, the Charge tab: { at: [e1, e2], plus: [p1, p2] } = each guard pushes +p1 while you hold e1 energy or more, +p2 at e2 or more
   over: null,                                          // sheet 7, the Overcharge tab: { mult, cards: { <card>: its big version } } = a card whose cost you hold `mult` times over plays big and spends mult x cost
@@ -1128,7 +1610,7 @@ const RULES = {
     archer:  { push: 0, hp: 20, dps: 2,   speed: 6, behind: 2, life: 0 },   // (cut) behind: its post behind your line (first draft 4); life 0 = until killed
     charger: { push: 0, hp: 1,  dps: 0,   speed: 24 }
   },
-  tower: { follow: 12, speed: 6, every: 1, dart: 4, range: 14, shotEvery: 0.5, gateDps: 2, perDepth: 0.2, maxDepth: 35, archerFirst: true },   // first draft 3 + 0.3 x depth
+  tower: { follow: 12, speed: 6, every: 1, dart: 4, range: 14, shotEvery: 0.5, gateDps: 2, perDepth: 0.2, maxDepth: 35, archerFirst: true },   // first draft 3 + 0.3 x depth; THE GATE STOP (2026-12-09): stop (absent here; round4, round4b 10) = the nearest a side's tower stands to its own gate, in lanes (absent, null or 0: 1)
   rarity: { common: 10, uncommon: 5, rare: 2 },
   pool: ['brute', 'chargers', 'rally', 'march', 'upgrade', 'overclock', 'giant', 'spark'],   // the eight shipped; squad, shield, guards, archer cut
   cards: {
@@ -1147,8 +1629,9 @@ const RULES = {
     // sheet 7, the Defence tab's four (dealt only where the system's pool lists them)
     garrison:  { rarity: 'common',   cost: 2 },                                                                       // +1 guard at the gate, permanent, up to post.max; not dealt at max
     gshield:   { rarity: 'uncommon', cost: 2, hp: 10, byHp: { full: 1, low: 0.5, w: [2, 5, 10] } },                   // Gate shield: +hp on a layer that takes gate fire first, stacks; deal weight by (gate HP + shield) / full HP: w[0] at `full` or above, w[2] under `low`, else w[1]
-    barricade: { rarity: 'uncommon', cost: 2, time: 4, reset: false, half: false, raid: false },                      // for `time` s the line cannot move toward your gate (push or an enemy yank); reset (round two): a replay restarts the timer at `time` instead of adding to it; half (a measured variant; round three ships it): it holds only while the line is on your own half; raid (round three): it can be played only while you are being raided (the line inside your zone); otherwise the option is not playable and carries needs: 'raid' (whyNot 'raid')
-    trap:      { rarity: 'uncommon', cost: 4, hidden: true, max: 99 }                                                 // armed until the line is in your zone; then their units at the line die, smallest first, until you out-push them (at most `max`)
+    barricade: { rarity: 'uncommon', cost: 2, time: 4, reset: false, half: false, raid: false, shove: null },         // for `time` s the line cannot move toward your gate (push or an enemy yank); reset (round two): a replay restarts the timer at `time` instead of adding to it; half (a measured variant; round three ships it): it holds only while the line is on your own half; raid (round three): it can be played only while you are being raided (the line inside your zone); otherwise the option is not playable and carries needs: 'raid' (whyNot 'raid'); shove { speed, inset } (BARRICADE, 2026-12-08): a wall at lane T = zones[0] + inset (side 0) or zones[1] - inset (side 1): a raid is slid back to T at `speed` lanes a second and the line never ends a tick on your side of T while it stands (replaces the rule above and `half`; never refused for a raid)
+    trap:      { rarity: 'uncommon', cost: 4, hidden: true, max: 99 },                                                // armed until the line is in your zone; then their units at the line die, smallest first, until you out-push them (at most `max`)
+    bombard:   { rarity: 'uncommon', cost: 3, time: 6, mult: 2, reset: true }                                         // BOMBARD (2026-12-09; dealt only where a pool lists it: round4, round4b): for `time` s every shot of your towers at their gate x mult (darts at units unchanged); reset: a replay restarts the time (no stacking)
   },
   energy: { start: 4, every: 1.5, cap: 10 },
   // round 2 rule fixes (BASE5 turns each off): private = the other cards on offer leave cardPlayed (a private offerTaken carries them);
@@ -1216,18 +1699,25 @@ const SYSTEMS = [
   // QUICK MARCH (2026-12-01): on both, Quick march lasts 6 s too (10 elsewhere); one more field in the same cards override (QUICK MARCH in the header).
   // GUARD (2026-12-04): on both, the Garrison card (shown to players as "Guard") costs 3 (2 elsewhere); not measured (GUARD in the header).
   // TIME UP (2026-12-04): on both, a match that reaches the time cap is decided by gate HP alone (capBy 'hp'); the Gate shield no longer counts there; not measured (TIME UP in the header).
-  { id: 'round4', deal: 'slots', status: 'candidate', name: 'Round four', r3: true, rule: 'Round three with no big versions: every card plays at its normal size; Rally also doubles your guards\' push (still at most +6) and lasts 6 s; Quick march lasts 6 s; the Guard card costs 3',
-    R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade'], line: { guardMode: 'post' }, post: { start: 1, max: 4, push: 2, dps: 2 },
-                             cards: { barricade: { time: 4, reset: true, cost: 1, raid: true, half: true }, gshield: { hp: 20 }, rally: { guards: true, time: 6 }, march: { time: 6 }, garrison: { cost: 3 } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
-                             over: null, capBy: 'hp' }) },
-  { id: 'round4b', deal: 'slots', status: 'candidate', name: 'Lighter wall', r3: true, rule: 'Round four, but at most three guards, each pushing 1.5, and Gate shield adds 10',
-    R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade'], line: { guardMode: 'post' }, post: { start: 1, max: 3, push: 1.5, dps: 2 },
-                             cards: { barricade: { time: 4, reset: true, cost: 1, raid: true, half: true }, gshield: { hp: 10 }, rally: { guards: true, time: 6 }, march: { time: 6 }, garrison: { cost: 3 } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
-                             over: null, capBy: 'hp' }) }
+  // BARRICADE (2026-12-08): on both, the Barricade is a wall at the edge of your zone: cost 2, any time, 4 s, a raid slid back to it (shove; not measured: BARRICADE in the header).
+  // NO TIME LIMIT (2026-12-08): on both, the cap is a 10:00 safety stop (open), gate fire x2 at 1:00 and +1 every minute after, the bots plan on 2:00 (botSpan, botLeast; not measured: NO TIME LIMIT in the header).
+  // GUARDS STOP AT THE MIDDLE (2026-12-08): on both, guards work on your own half only and a lead that leans on them stops at the middle (post.half; not measured: GUARDS STOP AT THE MIDDLE in the header).
+  // THE GATE STOP (2026-12-09, moved from 15 to 10 the same day): on both, a side's towers stop 10 lanes from their own gate (tower.stop) and the line stops 12 short of them (line.min 22, line.max 78; not measured: THE GATE STOP AT 10 in the header).
+  // BOMBARD (2026-12-09): on both, the climbing gate damage is gone (late: null) and the pool deals Bombard, twelve cards (cards.bombard: tower fire on their gate x2 for 6 s, cost 3; BOMBARD in the header).
+  // GUARDS PUSH 1.5 (2026-12-09): round4 only: each guard pushes 1.5 (post.push, was 2; four guards push 6, not 8); round4b already did, so it now differs from round4 by its three guards and Gate shield +10 (GUARDS PUSH 1.5 in the header).
+  // SHIELD 15, GUARD 2, QUICK MARCH 2 (2026-12-10): round4: Gate shield adds 15 (cards.gshield.hp, was 20); on both, the Guard card costs 2 (cards.garrison.cost, was 3) and Quick march costs 2 (cards.march.cost, was 3); round4b keeps its Gate shield of 10 (SHIELD 15, GUARD 2, QUICK MARCH 2 in the header).
+  { id: 'round4', deal: 'slots', status: 'candidate', name: 'Round four', r3: true, rule: 'Round three with no big versions: every card plays at its normal size; Rally also doubles your guards\' push (still at most +6) and lasts 6 s; Quick march lasts 6 s; Gate shield adds 15; the Guard card and Quick march cost 2; the Barricade is a wall at the edge of your zone for 4 s that shoves a raid back to it, playable any time for 2; Bombard doubles your towers\' fire on their gate for 6 s, playable any time for 3; there is no time limit; each guard pushes 1.5 and works on your own half only and stops at the middle; a side\'s towers stop 10 lanes from their own gate and the line stops 12 short of them',
+    R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade', 'bombard'], line: { guardMode: 'post', min: 22, max: 78 }, post: { start: 1, max: 4, push: 1.5, dps: 2, half: true },
+                             cards: { barricade: { cost: 2, time: 4, reset: true, raid: false, half: false, shove: { speed: 100, inset: 1 } }, gshield: { hp: 15 }, rally: { guards: true, time: 6 }, march: { time: 6, cost: 2 }, garrison: { cost: 2 } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
+                             over: null, capBy: 'hp', timeCap: 600, open: true, late: null, botSpan: 120, botLeast: 30, tower: { stop: 10 } }) },
+  { id: 'round4b', deal: 'slots', status: 'candidate', name: 'Lighter wall', r3: true, rule: 'Round four, but at most three guards and Gate shield adds 10; a side\'s towers stop 10 lanes from their own gate and the line stops 12 short of them',
+    R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade', 'bombard'], line: { guardMode: 'post', min: 22, max: 78 }, post: { start: 1, max: 3, push: 1.5, dps: 2, half: true },
+                             cards: { barricade: { cost: 2, time: 4, reset: true, raid: false, half: false, shove: { speed: 100, inset: 1 } }, gshield: { hp: 10 }, rally: { guards: true, time: 6 }, march: { time: 6, cost: 2 }, garrison: { cost: 2 } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
+                             over: null, capBy: 'hp', timeCap: 600, open: true, late: null, botSpan: 120, botLeast: 30, tower: { stop: 10 } }) }
 ];
-const CARD_IDS = ['brute', 'chargers', 'squad', 'rally', 'march', 'shield', 'upgrade', 'overclock', 'giant', 'spark', 'guards', 'archer', 'garrison', 'gshield', 'barricade', 'trap'];
+const CARD_IDS = ['brute', 'chargers', 'squad', 'rally', 'march', 'shield', 'upgrade', 'overclock', 'giant', 'spark', 'guards', 'archer', 'garrison', 'gshield', 'barricade', 'trap', 'bombard'];
 const ARMY = ['brute', 'squad', 'giant', 'archer'];
-const BUFFS = ['rally', 'march', 'shield', 'upgrade', 'overclock', 'guards', 'garrison', 'gshield', 'barricade', 'trap'];
+const BUFFS = ['rally', 'march', 'shield', 'upgrade', 'overclock', 'guards', 'garrison', 'gshield', 'barricade', 'trap', 'bombard'];
 const NEW_CARDS = ['garrison', 'gshield', 'barricade', 'trap'];
 const RANK = { common: 1, uncommon: 2, rare: 3 };
 const SYS = Object.fromEntries(SYSTEMS.map((x) => [x.id, x]));
@@ -1266,9 +1756,16 @@ const zoneOf = (m) => (m.line < m.R.zones[0] ? 0 : m.line > m.R.zones[1] ? 1 : -
 const guardsOf = (m, side) => m.guards[side];
 function depthOf(m, si) { const R = m.R; return clamp(si === 0 ? m.line - R.zones[1] : R.zones[0] - m.line, 0, R.tower.maxDepth); }
 const fireMult = (m, s) => (s.level ? 1 + m.R.cards.upgrade.fire * s.level : 1);
+// NO TIME LIMIT (2026-12-08): gate fire's late multiplier at time t: 1 before late.at, then late.mult, plus late.add every late.every s (only where late.every > 0)
+// BOMBARD (2026-12-09): R.late null = no late rule: 1 at every t (m.late never becomes true, so lateNow is 1 too)
+const lateAt = (R, t) => (!R.late || t < R.late.at - 1e-9 ? 1 : R.late.every > 0 ? R.late.mult + (R.late.add ?? 0) * Math.floor((t - R.late.at) / R.late.every + 1e-9) : R.late.mult);
+const lateMult = (m) => lateAt(m.R, m.t);   // a pure function of m.t and m.R (no state of its own)
+const lateNow = (m) => (m.late ? (m.R.late.every > 0 ? lateMult(m) : m.R.late.mult) : 1);   // what gate fire multiplies by; without late.every exactly the old `m.late ? late.mult : 1`
+// BOMBARD (2026-12-09): side s's Bombard multiplies its towers' fire on the enemy gate (cards.bombard.mult) while it runs; 1 otherwise
+const bombardMult = (m, s) => (on(m, s, 'bombard') ? m.R.cards.bombard.mult : 1);
 function fireRate(m, side) {
   const T = m.R.tower, s = m.sides[side];
-  return s.tower.state === 'fire' ? (T.gateDps + T.perDepth * depthOf(m, side)) * (m.late ? m.R.late.mult : 1) * fireMult(m, s) : 0;
+  return s.tower.state === 'fire' ? (T.gateDps + T.perDepth * depthOf(m, side)) * lateNow(m) * fireMult(m, s) * bombardMult(m, s) : 0;
 }
 const maxLevel = (R) => R.cards.upgrade.darts.length - 1;
 const dartOf = (m, s) => (s.level ? m.R.cards.upgrade.darts[s.level] : m.R.tower.dart);
@@ -1332,7 +1829,15 @@ const bigOf = (m, c) => (m.R.over && m.R.over.cards[c]) || null;   // sheet 7: t
 const barOn = (m, s) => on(m, s, 'barricade') && (!m.R.cards.barricade.half || fromGate(s.i, m.line, m.R) <= m.R.lane / 2 + 1e-9);
 // round three: a held card that cannot be played now for a reason other than energy or the unit cap, or null. 'raid' = a raid-only
 // Barricade (cards.barricade.raid) while the line is not inside your zone. The option then has playable false and needs: 'raid'.
-const needOf = (m, s, c) => (c === 'barricade' && m.R.cards.barricade.raid && m.zone !== s.i ? 'raid' : null);
+const needOf = (m, s, c) => (c === 'barricade' && m.R.cards.barricade.raid && !m.R.cards.barricade.shove && m.zone !== s.i ? 'raid' : null);
+// BARRICADE (2026-12-08, cards.barricade.shove): side si's wall, the lane T `inset` lanes outside si's zone, so the line on it is in
+// neutral (side 0: zones[0] + inset; side 1: zones[1] - inset). The line short of T (toward si's gate) is on si's side of it.
+const wallAt = (R, si) => (si === 0 ? R.zones[0] + R.cards.barricade.shove.inset : R.zones[1] - R.cards.barricade.shove.inset);
+const shortOf = (R, si, x) => (si === 0 ? x < wallAt(R, si) - 1e-9 : x > wallAt(R, si) + 1e-9);
+// how far toward si's gate a move from x may end while si's wall stands (side 0: the least lane, side 1: the most): T once the line is
+// at or past it, else x itself (during the slide nothing moves it toward si's gate); none (-/+Infinity) without a wall up
+const wallStop = (m, si, x) => (!on(m, m.sides[si], 'barricade') ? (si === 0 ? -Infinity : Infinity) : shortOf(m.R, si, x) ? x : wallAt(m.R, si));
+const walled = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);   // x kept where both walls allow (lo: side 0's stop, hi: side 1's)
 const EFFECT = {                                // (m, side, card data, big): big = true when the card was played charged (Overcharge)
   brute: (m, s, C, big) => unitCard(m, s, C, big ? bigOf(m, 'brute') : null),
   squad: (m, s, C) => unitCard(m, s, C),
@@ -1359,6 +1864,7 @@ const EFFECT = {                                // (m, side, card data, big): bi
     return timed(m, s, 'barricade', C.time, 'barricade', !!C.reset);
   },
   trap(m, s) { s.trap = true; ev(m, 'trapSet', s.i, { private: true }); },
+  bombard: (m, s, C) => timed(m, s, 'bombard', C.time, 'bombard', !!C.reset),   // BOMBARD (2026-12-09): made as the Barricade's is (the public buff event; reset: a replay restarts the time)
   rally: (m, s, C) => timed(m, s, 'rally', C.time, 'rally'),
   march: (m, s, C) => timed(m, s, 'march', C.time, 'march'),
   shield: (m, s, C) => timed(m, s, 'shield', C.time, 'shield'),
@@ -1430,7 +1936,7 @@ const wasteIn = (m, s) => Math.max(0, (m.R.energy.cap - s.energy) * m.R.energy.e
 // a unit card with no room (capRefuse): refused, not spent. running = what a replay of a timed buff would cut short (s left, or charges)
 const isFull = (m, s, c) => !!(m.R.fix && m.R.fix.capRefuse && m.R.cards[c].unit && alive(s) >= m.R.maxUnits);
 function runningOf(m, s, c) {
-  if (c === 'rally' || c === 'march' || c === 'barricade') { const left = s.buff[c] - m.t; return left > 1e-9 ? +left.toFixed(2) : 0; }
+  if (c === 'rally' || c === 'march' || c === 'barricade' || c === 'bombard') { const left = s.buff[c] - m.t; return left > 1e-9 ? +left.toFixed(2) : 0; }
   if (c === 'overclock') return m.R.cards.overclock.mode === 'time' ? Math.max(0, +(s.buff.oc - m.t).toFixed(2)) : (SYS[m.system].deal === 'slots' || SYS[m.system].deal === 'energy' ? +s.ocEnergy.toFixed(2) : s.ocNext);
   return 0;
 }
@@ -1647,10 +2153,10 @@ function whyNot(m, side, card) {
 
 // ---- setup, input ----
 function mkSide(m, i) {
-  const R = m.R, x0 = clamp(m.line - dir(i) * R.tower.follow, 1, R.lane - 1);
+  const R = m.R, stop = R.tower.stop || 1, x0 = clamp(m.line - dir(i) * R.tower.follow, stop, R.lane - stop);   // THE GATE STOP (2026-12-09): tower.stop (absent, null or 0: 1)
   const s = { i, hp: m.mods.gateHp?.[i] ?? R.gateHp, units: [], gruntT: R.grunt.every, tower: { x: x0, state: 'shoot', cd: 0, gcd: 0 },
               inputs: 0, refused: 0, dealt: 0, yanks: 0, towerTime: { shoot: 0, fire: 0 }, last: null, played: {},
-              level: 0, buff: { rally: 0, march: 0, shield: 0, guards: 0, oc: 0, barricade: 0 }, ocNext: 0, ocEnergy: 0,
+              level: 0, buff: { rally: 0, march: 0, shield: 0, guards: 0, oc: 0, barricade: 0, bombard: 0 }, ocNext: 0, ocEnergy: 0,   // bombard (BOMBARD, 2026-12-09): until when its Bombard runs
               // sheet 7: garrison = guards at the gate (post mode); guardOut / guardHomeAt = they are out, and when they go home;
               // shield = the Gate shield layer; trap = one is armed; sprung = traps that went off
               garrison: R.post.start, guardOut: false, guardHomeAt: null, shield: 0, trap: false, sprung: 0, guardAtk: -9,   // guardAtk (round three): the last guardHit beat
@@ -1692,7 +2198,8 @@ function step(m) {
   if (m.over) return m;
   const R = m.R, dt = R.dt, S = m.sides, L = R.line, T = R.tower, Y = SYS[m.system], D = DEAL[Y.deal];
   m.t = +(m.t + dt).toFixed(4); m.tick += 1;
-  if (!m.late && m.t >= R.late.at - 1e-9) { m.late = true; ev(m, 'doubleDamage', -1, { mult: R.late.mult }); }
+  if (!m.late && R.late && m.t >= R.late.at - 1e-9) { m.late = true; ev(m, 'doubleDamage', -1, { mult: R.late.mult }); }
+  else if (m.late && R.late.every > 0 && lateMult(m) !== lateAt(R, +(m.t - dt).toFixed(4))) ev(m, 'doubleDamage', -1, { mult: lateMult(m) });   // NO TIME LIMIT: each further step (against the tick before; no stored state)
   for (const s of S) D.pre(m, s);
   for (const s of S) if (s.energy !== undefined) {                        // lab: energy held (time average, peak, time at 5+ and 8+)
     const Lb = s.lab; Lb.eSum += s.energy * dt; if (s.energy > Lb.eMax) Lb.eMax = s.energy; if (s.energy >= 5 - 1e-9) Lb.e5 += dt; if (s.energy >= 8 - 1e-9) Lb.e8 += dt;
@@ -1714,13 +2221,23 @@ function step(m) {
     for (const s of S) for (const u of s.units) if (u.kind === 'charger' && u.hp > 0 && fromGate(s.i, u.x, R) >= fromGate(s.i, start, R)) arr.push([s, u]);
     if (arr.length) {
       // sheet 7 (Barricade): a charger arriving while the other side's Barricade holds yanks 0 (it is spent; its pin still starts)
-      const barred = [0, 1].map((i) => barOn(m, S[i]));
+      const SH = R.cards.barricade.shove, barred = [0, 1].map((i) => !SH && barOn(m, S[i]));   // BARRICADE (shove): the walls below instead
       const inPin = [0, 1].map((i) => m.pinned[i] > m.t + 1e-9), amts = arr.map(([s, u]) => (barred[1 - s.i] ? 0 : inPin[s.i] && Ch.inPin !== null && Ch.inPin !== undefined ? Ch.inPin : u.yank));
       let x = start;
       arr.forEach(([s], k) => { x += dir(s.i) * amts[k]; });
+      const cut0 = arr.map(() => false);
+      if (SH) {                                 // BARRICADE (2026-12-08): a standing wall cuts what would end the move past it toward its side's gate (from the start: nothing toward that gate while the line is short of the wall); the cut falls on the other side's yanks, the later arrivals first
+        const y = walled(x, wallStop(m, 0, start), wallStop(m, 1, start));
+        if (y !== x) {
+          const i = y > x ? 0 : 1;
+          let left = Math.max(0, arr.reduce((a, [s], k) => a + (s.i !== i ? amts[k] : 0), 0) - Math.abs(y - x));
+          arr.forEach(([s], k) => { if (s.i === i) return; const a = Math.min(amts[k], left); left -= a; if (amts[k] > 0 && a <= 1e-9) cut0[k] = true; amts[k] = cut0[k] ? 0 : r2(a); });
+        }
+        x = y;
+      }
       m.line = clamp(R.fix.round6 ? +x.toFixed(6) : x, L.min, L.max);
-      arr.forEach(([s, u], k) => { s.yanks += 1; u.hp = 0; u.gone = true; if (barred[1 - s.i]) S[1 - s.i].lab.blockedYanks += 1;
-        ev(m, 'yank', s.i, { id: u.id, amount: amts[k], from: r2(start), line: r2(m.line), x: r1(u.x), ...(barred[1 - s.i] ? { blocked: true } : {}), ...(u.big ? { big: true } : {}) }); });
+      arr.forEach(([s, u], k) => { s.yanks += 1; u.hp = 0; u.gone = true; if (barred[1 - s.i] || cut0[k]) S[1 - s.i].lab.blockedYanks += 1;
+        ev(m, 'yank', s.i, { id: u.id, amount: amts[k], from: r2(start), line: r2(m.line), x: r1(u.x), ...(barred[1 - s.i] || cut0[k] ? { blocked: true } : {}), ...(u.big ? { big: true } : {}) }); });
       for (const i of [0, 1]) {               // pinOut (round 2): the pin when the yank leaves the line outside their zone (pinZone: none)
         if (!arr.some(([s]) => s.i === i) || !Ch.pin || (!Ch.renew && inPin[i])) continue;
         // sheet 7 (Overcharge): a big charger carries its own, longer pin (u.pin / u.pinOut); the longest among this tick's arrivals counts
@@ -1733,10 +2250,13 @@ function step(m) {
     if (u.kind !== 'charger' || u.hp <= 0) continue;
     if (fromGate(s.i, u.x, R) < fromGate(s.i, m.line, R)) continue;
     const from = m.line, Ch = R.cards.chargers, inPin = m.pinned[s.i] > m.t + 1e-9;
-    const amt = inPin && Ch.inPin !== null && Ch.inPin !== undefined ? Ch.inPin : u.yank;
-    m.line = clamp(m.line + dir(s.i) * amt, L.min, L.max);
+    const amt = inPin && Ch.inPin !== null && Ch.inPin !== undefined ? Ch.inPin : u.yank, SH = R.cards.barricade.shove;
+    const to = m.line + dir(s.i) * amt, x = SH ? walled(to, wallStop(m, 0, from), wallStop(m, 1, from)) : to;   // BARRICADE (shove): the walls as in the pass above
+    m.line = clamp(x, L.min, L.max);
     s.yanks += 1; u.hp = 0; u.gone = true;
-    ev(m, 'yank', s.i, { id: u.id, amount: r2(Math.abs(m.line - from)), from: r2(from), line: r2(m.line), x: r1(u.x) });
+    const cut0 = !!SH && amt > 0 && x !== to && Math.abs(m.line - from) <= 1e-9;
+    if (cut0) S[1 - s.i].lab.blockedYanks += 1;
+    ev(m, 'yank', s.i, { id: u.id, amount: r2(Math.abs(m.line - from)), from: r2(from), line: r2(m.line), x: r1(u.x), ...(cut0 ? { blocked: true } : {}) });
     if (Ch.pin && (Ch.renew || !inPin)) m.pinned[s.i] = m.t + Ch.pin;
   }
   for (const s of S) {                                                    // fighters walk to the line and join it; archers to their post
@@ -1770,7 +2290,11 @@ function step(m) {
   });
   for (const s of S) if (guards[s.i] !== m.guards[s.i]) ev(m, 'guards', s.i, { count: guards[s.i], was: m.guards[s.i] });
   m.guards = guards;
-  m.push = S.map((s, i) => sidePush(m, s, front[i], guards[i], guardPushOf(m, s)));
+  // GUARDS STOP AT THE MIDDLE (2026-12-08, post.half, read by truthiness): guards that are out work (push and hit) only while the line,
+  // as it stands now, is not past the middle on the far side; m.guards and the guards event stay as above. Without it: work = guards.
+  const half = L.guardMode === 'post' && !!R.post.half;
+  const work = half ? guards.map((g, i) => (g && fromGate(i, m.line, R) <= R.lane / 2 + 1e-9 ? g : 0)) : guards;
+  m.push = S.map((s, i) => sidePush(m, s, front[i], work[i], guardPushOf(m, s)));
   if (front[0].length && front[1].length) for (const i of [0, 1]) {
     const tgt = front[1 - i].reduce((a, u) => (u.push > a.push ? u : a));
     const hit = on(m, S[i], 'rally') && R.cards.rally.dps ? R.cards.rally.dps : 1;   // Rally (option): your units at the line hit harder
@@ -1791,23 +2315,43 @@ function step(m) {
   }
   // round three (post.dps > 0): guards that are out hit the enemy's biggest-push unit at the line, guards x post.dps a second together;
   // one guardHit event a side at the attack beat (the page's cue: the guards strike)
-  if (L.guardMode === 'post' && R.post.dps > 0) for (const i of [0, 1]) {
-    if (!guards[i] || !front[1 - i].length) continue;
+  if (L.guardMode === 'post' && R.post.dps > 0) for (const i of [0, 1]) {   // (post.half: only guards that work, `work` above)
+    if (!work[i] || !front[1 - i].length) continue;
     const tgt = front[1 - i].reduce((a, u) => (u.push > a.push ? u : a));
-    tgt.hp -= guards[i] * R.post.dps * dt; tgt.lastHit = i;
-    if (m.t - S[i].guardAtk >= L.atkBeat - 1e-6) { S[i].guardAtk = m.t; ev(m, 'guardHit', i, { target: tgt.id, x: r1(tgt.x), guards: guards[i], dps: r2(guards[i] * R.post.dps) }); }
+    tgt.hp -= work[i] * R.post.dps * dt; tgt.lastHit = i;
+    if (m.t - S[i].guardAtk >= L.atkBeat - 1e-6) { S[i].guardAtk = m.t; ev(m, 'guardHit', i, { target: tgt.id, x: r1(tgt.x), guards: work[i], dps: r2(work[i] * R.post.dps) }); }
   }
   for (const i of [0, 1]) if (m.pinned[i] > m.t + 1e-9) m.stats.pinT[i] += dt;   // lab: seconds each side's pin held the line
   const was = m.line;                                                     // the line moves (not back toward a side whose pin holds)
   let mv = clamp(L.moveK * (m.push[0] - m.push[1]), -L.moveMax, L.moveMax);
   if ((mv < 0 && m.pinned[0] > m.t + 1e-9) || (mv > 0 && m.pinned[1] > m.t + 1e-9)) mv = 0;
   const barHeld = [false, false];                                         // lab: this tick a side's Barricade stopped the line moving its way
+  const SH = R.cards.barricade.shove;
+  let to = was + mv * dt;
+  // GUARDS STOP AT THE MIDDLE (post.half): for a side whose guards worked and whose way the move goes, a lead that leans on them stops
+  // at the middle: from short of it the line ends at exactly the middle; from the middle it moves only by the move without that side's
+  // guards (noG, same moveK and moveMax) when noG still goes its way, else it stays. The Barricade and its walls then act on this.
+  if (half) for (const i of [0, 1]) if (work[i] && mv * dir(i) > 0) {
+    const mid = R.lane / 2;
+    if (fromGate(i, was, R) < mid - 1e-9) { if (fromGate(i, to, R) > mid + 1e-9) to = mid; continue; }
+    const pg = sidePush(m, S[i], front[i], 0, guardPushOf(m, S[i]));
+    const noG = clamp(L.moveK * (i === 0 ? pg - m.push[1] : m.push[0] - pg), -L.moveMax, L.moveMax);
+    to = noG * dir(i) > 0 ? was + noG * dt : mid;
+  }
   for (const i of [0, 1]) if (on(m, S[i], 'barricade')) {                 // sheet 7 (Barricade): the line does not move toward that side's gate
     S[i].lab.barT += dt;
+    if (SH) {                                                             // BARRICADE (2026-12-08, shove): short of the wall the line slides toward it, at most speed x dt and never past it (push and pins ignored); at or past it, it moves as usual but never ends short of it
+      const w = wallAt(R, i);
+      if (shortOf(R, i, was)) { const st = SH.speed * dt; to = Math.abs(w - was) <= st + 1e-9 ? w : was + dir(i) * st; }
+      else if (shortOf(R, i, to)) to = w;
+      else continue;
+      barHeld[i] = true; S[i].lab.barHold = (S[i].lab.barHold || 0) + dt;
+      continue;
+    }
     if (!barOn(m, S[i])) continue;
-    if ((i === 0 && mv < 0) || (i === 1 && mv > 0)) { mv = 0; barHeld[i] = true; S[i].lab.barHold = (S[i].lab.barHold || 0) + dt; }
+    if ((i === 0 && mv < 0) || (i === 1 && mv > 0)) { mv = 0; to = was; barHeld[i] = true; S[i].lab.barHold = (S[i].lab.barHold || 0) + dt; }
   }
-  m.line = clamp(R.fix && R.fix.round6 ? +(was + mv * dt).toFixed(6) : was + mv * dt, L.min, L.max);
+  m.line = clamp(R.fix && R.fix.round6 ? +to.toFixed(6) : to, L.min, L.max);
   m.stats.maxMove = Math.max(m.stats.maxMove, Math.abs(m.line - was));
   const z = zoneOf(m);                                                    // zone change events (raids)
   if (z !== m.zone) {
@@ -1835,7 +2379,7 @@ function step(m) {
   }
   for (const s of S) {                                                    // War Towers
     const tw = s.tower, f = S[1 - s.i];
-    const want = clamp(m.line - dir(s.i) * T.follow, 1, R.lane - 1);
+    const stop = T.stop || 1, want = clamp(m.line - dir(s.i) * T.follow, stop, R.lane - stop);   // THE GATE STOP (2026-12-09): no nearer than tower.stop to its own gate (absent, null or 0: 1)
     tw.x += clamp(want - tw.x, -T.speed * dt, T.speed * dt);
     const st = m.zone === f.i ? 'fire' : 'shoot';
     tw.state = st; s.towerTime[st] += dt;
@@ -1844,8 +2388,9 @@ function step(m) {
       if (tw.gcd > 1e-9) continue;
       tw.gcd = T.shotEvery;
       const depth = depthOf(m, s.i);
-      let amt = T.shotEvery * (T.gateDps + T.perDepth * depth) * (m.late ? R.late.mult : 1);
+      let amt = T.shotEvery * (T.gateDps + T.perDepth * depth) * lateNow(m);
       if (s.level) amt *= fireMult(m, s);
+      if (on(m, s, 'bombard')) amt *= R.cards.bombard.mult;   // BOMBARD (2026-12-09): after the late and level multipliers, before the shields (a shield soaks the doubled shot)
       if (barHeld[s.i]) { s.lab.barHits = (s.lab.barHits || 0) + 1; s.lab.barDmg = (s.lab.barDmg || 0) + amt; }   // lab: a shot while my own Barricade held the line in their zone
       ev(m, 'gateShot', s.i, { from: r1(tw.x), gate: f.i });
       if (on(m, f, 'shield')) { f.lab.blocked += amt; ev(m, 'gateHit', s.i, { gate: f.i, amount: 0, hp: r2(Math.max(0, f.hp)), depth: r2(depth), blocked: r2(amt) }); continue; }
@@ -1934,7 +2479,7 @@ function pubSide(m, s) {
            // go home (0 = the line is still inside, or they are home); sprung = traps of this side that have gone off
            shield: s.shield, guardPush: guardPushOf(m, s), sprung: s.sprung,
            ...(post ? { garrison: s.garrison, posts: m.R.post.max, guardOut: s.guardOut, guardHome: s.guardHomeAt === null ? 0 : Math.max(0, +(s.guardHomeAt - t).toFixed(4)) } : {}),
-           buffs: { rally: left('rally'), march: left('march'), shield: left('shield'), guards: left('guards'), oc: left('oc'), barricade: left('barricade') },
+           buffs: { rally: left('rally'), march: left('march'), shield: left('shield'), guards: left('guards'), oc: left('oc'), barricade: left('barricade'), bombard: left('bombard') },
            energy: s.energy, cap: s.energy === undefined ? undefined : m.R.energy.cap,
            // round 2, public dock counts (the page draws card backs): clock: an offer is waiting and how many deals are banked; slots and
            // belt: how many cards are held; belt: plays ready. Which cards they are is private (dockOf).
@@ -1983,7 +2528,7 @@ function look(v, si, R) {
   for (const u of my.fighters) { if (u.atLine) { myAt += 1; myAtPush += u.push; } else if (u.push > 0) walkPush += u.push; }
   const ahead = my.hp > e.hp + 1e-9 || (Math.abs(my.hp - e.hp) <= 1e-9 && pos >= 50);
   return { si, line: v.line, my, e, dock: v.me, pos, toE, room, d, cap, speed, vel, myPin, theirPin, eDps, eAt, eBig, myAt, myAtPush, walkPush, ahead,
-           t: v.t, left: v.timeLeft, late: v.late };
+           t: v.t, left: R.botSpan == null && R.botLeast == null ? v.timeLeft : Math.max(R.botLeast ?? 0, (R.botSpan ?? R.timeCap) - v.t), late: v.late };   // NO TIME LIMIT (2026-12-08): the bots' horizon (botSpan, botLeast); without them the view's timeLeft as before
 }
 function pushGain(L, b, T) {                    // push-seconds a push of +b for T s is worth (part of it is lost above the line's speed cap)
   const c = L.cap, capped = clamp(L.d + b, -c, c) - clamp(L.d, -c, c);
@@ -2010,18 +2555,27 @@ const VALUE = {                                 // (look, rules, big): big = the
     return v;
   },
   // sheet 7, the Defence tab's four (first guesses in push-seconds; the fit weighs them with k_<card>, b_<card>)
-  garrison(L, R) { if ((L.my.garrison ?? 0) >= R.post.max) return 0; return ((L.left / R.timeCap) * 5 + 1) * R.post.push + (L.room < 0 ? 3 : L.room < 6 && L.vel < 0 ? 1.5 : 0); },
+  garrison(L, R) { if ((L.my.garrison ?? 0) >= R.post.max) return 0; return ((L.left / (R.botSpan ?? R.timeCap)) * 5 + 1) * R.post.push + (L.room < 0 ? 3 : L.room < 6 && L.vel < 0 ? 1.5 : 0); },
   gshield(L, R) { const C = R.cards.gshield; return C.hp * 0.3 + (L.e.tower.rate > 0 ? C.hp * 0.4 : 0) + (L.room < 6 && L.vel < 0 ? 1 : 0); },
   barricade(L, R) {
     const C = R.cards.barricade, coming = L.e.units.charger > 0 ? 3 : 0;
-    if (C.raid) {                               // round three (raid-only): nothing to play outside a raid (h_barricade is its worth kept); inside one, the lanes it will save
+    if (C.raid || C.shove) {                    // round three (raid-only): nothing to play outside a raid (h_barricade is its worth kept); inside one, the lanes it will save; BARRICADE (2026-12-08): the bots value the wall (shove) the same way
       if (L.room >= 0 || L.vel >= 0) return 0;
       return -L.vel * C.time * 0.6 + (L.late ? 1.5 : 0) + coming;
     }
     if (L.vel < 0) { const lanes = -L.vel * C.time; return lanes * 0.4 + (L.room < lanes ? 4 + (L.late ? 2 : 0) : 0) + (L.room < 0 ? 2 : 0) + coming; }
     return (L.toE <= 0 ? 2 : 0.3) + coming;
   },
-  trap(L, R) { if (L.dock.trap) return 0; return L.room < 0 ? 5 + 3 * Math.max(0, L.e.push - L.my.push) : 3 + (L.room < 8 && L.vel < 0 ? 4 : 0) + (L.left / R.timeCap) * 2; },
+  // BOMBARD (2026-12-09): the gate HP the extra fire adds while my tower stays on their gate: (fire rate without a running Bombard) x
+  // (mult - 1) x the seconds the raid looks like holding (all of `time` while the line holds or goes deeper, else depth / the line's speed
+  // back, at most `time`) x 0.8; 0 while my tower is not firing on their gate (botView also marks it unplayable then)
+  bombard(L, R) {
+    const C = R.cards.bombard, rate = L.my.tower.rate / (L.my.buffs.bombard > 0 ? C.mult : 1);
+    if (!(rate > 0) || L.toE > 0) return 0;
+    const stay = L.vel >= 0 ? C.time : Math.min(C.time, -L.toE / -L.vel);
+    return rate * (C.mult - 1) * stay * 0.8;
+  },
+  trap(L, R) { if (L.dock.trap) return 0; return L.room < 0 ? 5 + 3 * Math.max(0, L.e.push - L.my.push) : 3 + (L.room < 8 && L.vel < 0 ? 4 : 0) + (L.left / (R.botSpan ?? R.timeCap)) * 2; },
   chargers(L, R, big) {
     const C = big ? { ...R.cards.chargers, ...R.over.cards.chargers } : R.cards.chargers, inPin = L.myPin > 0 && C.inPin !== null && C.inPin !== undefined;
     const Y = C.count * (inPin ? C.inPin : C.yank), eta = Math.max(0, L.pos - 1) / C.speed, toEArr = L.toE - L.vel * eta;
@@ -2035,7 +2589,7 @@ const VALUE = {                                 // (look, rules, big): big = the
   rally(L, R) { const C = R.cards.rally, b = C.mode === 'double' ? Math.min(C.cap ?? 99, (L.myAtPush + (C.guards ? L.my.guards * (R.post && R.post.push != null ? R.post.push : R.line.guardPush) : 0)) * ((C.mult ?? 2) - 1)) : Math.min(C.max, C.plus * L.myAt); return 0.6 * pushGain(L, b, C.time * 0.8) + (C.dps > 1 ? (C.dps - 1) * Math.min(6, L.myAt) * C.time * 0.15 : 0); },
   guards(L, R) { const C = R.cards.guards, g = Math.max(L.my.guards, C.min || 0); return pushGain(L, g * C.plus + (g - L.my.guards) * R.line.guardPush, C.time * 0.8) + (g === 0 && L.room < 10 && L.vel < 0 ? 1 : 0); },
   shield(L, R) { const C = R.cards.shield; return L.e.tower.rate * C.time * 1.2 + (L.room < 3 && L.vel < 0 ? 3 : 0) + 0.3; },
-  upgrade(L, R) { return L.my.level >= maxLevel(R) ? 0 : 1.3 * ((L.left / R.timeCap) * 9 + 1); },
+  upgrade(L, R) { return L.my.level >= maxLevel(R) ? 0 : 1.3 * ((L.left / (R.botSpan ?? R.timeCap)) * 9 + 1); },
   overclock(L, R) {
     const C = R.cards.overclock, k = L.dock.kind;
     let cards;
@@ -2053,6 +2607,7 @@ function addedShare(c, L, R) {
   if (c === 'rally') return share(L.my.buffs.rally, R.cards.rally.time);
   if (c === 'march') return share(L.my.buffs.march, R.cards.march.time);
   if (c === 'barricade') { const C = R.cards.barricade, left = L.my.buffs.barricade || 0; return C.reset ? Math.max(0, C.time - left) / C.time : share(left, C.time); }   // reset: a replay only restarts the timer
+  if (c === 'bombard') { const C = R.cards.bombard, left = L.my.buffs.bombard || 0; return C.reset ? Math.max(0, C.time - left) / C.time : share(left, C.time); }      // BOMBARD (2026-12-09): the same (a replay restarts it)
   if (c === 'overclock') {
     const C = R.cards.overclock, k = L.dock.kind;
     if (C.mode === 'time') return share(L.my.buffs.oc, C.time);
@@ -2073,6 +2628,10 @@ function scoreOf(c, L, R, P, dk, big) {
     (P['r_' + c] && dk && dk.options.some((o) => o.card !== c && R.cards[o.card].rarity === 'rare') ? P['r_' + c] : 0);   // round 3 (S5 for rares): r_<card> counts only while another rare is on offer
 }
 const play = (send, c) => send({ type: 'play', card: c });
+// BOMBARD (2026-12-09): a card's "worth holding for later" (h_<card>) when the bot's numbers have none. No fit has h_bombard (none was
+// re-fitted), so a bot that locks (lockBar < 90) reads 10 for it: on the Best bot of round4 and round4b a held Bombard outside a raid
+// nets 0 + b_bombard 0 - perE 1.5 x cost 3 = -4.5, so 10 puts it at 5.5, over that bot's lockBar 4 (and under a held Barricade's 7)
+const H_DEF = { bombard: 10 };
 
 // the house policy: mix (the default Rival), adaptive (weighted and fitted), human (mix with wrong picks and slow hands), planner
 function chooser(v, me, send, R) {
@@ -2121,7 +2680,7 @@ function chooser(v, me, send, R) {
   // lockSkip: with one unwanted card left, lock it (new cards come for the two empty slots, free) instead of paying to re-roll.
   const held = all.length, cur = dk.lock ?? -1;
   let want = -1;
-  if (dk.lockable && (P.lockBar ?? 99) < 90 && held >= 1) { const cand = all.map((x) => ({ ...x, ln: x.n + (P['h_' + x.c] ?? 0) })).sort((a, b) => b.ln - a.ln)[0]; if (cand.ln >= P.lockBar) want = cand.slot; }
+  if (dk.lockable && (P.lockBar ?? 99) < 90 && held >= 1) { const cand = all.map((x) => ({ ...x, ln: x.n + (P['h_' + x.c] ?? H_DEF[x.c] ?? 0) })).sort((a, b) => b.ln - a.ln)[0]; if (cand.ln >= P.lockBar) want = cand.slot; }
   if (dk.lockable && P.lockSkip && held === 1 && cur < 0 && all[0].n < P.rerollBar) return send({ type: 'lock', slot: all[0].slot });
   // round three: a bot that never re-rolls (rerollBar -99: neverPay) would sit on a lone card that needs a raid until the raid came; it locks it instead (new cards come)
   if (dk.lockable && held === 1 && cur < 0 && all[0].needs && P.rerollBar <= -90) return send({ type: 'lock', slot: all[0].slot });
@@ -2323,6 +2882,18 @@ function botLabel(x) {
   return (sp.bot || (typeof sp.act === 'function' ? 'custom' : '?')) + (extra ? ':' + extra : '');
 }
 const botKit = { look: (v, si, R) => look(v, si, R), cardValue, cardWorth, addedShare, play, chooser };
+// BARRICADE (2026-12-08): on a wall system (cards.barricade.shove) the card can be played any time, but every bot keeps round three's
+// habit: it plays a Barricade only while it is raided. The bot's own copy of the view marks a held Barricade outside a raid on it as a
+// raid-only system would (playable false, needs 'raid'), so the chooser, the lock-keeping (h_barricade, lockBar, barKeeper, barDrop),
+// the dead-hand Re-roll and the scripts work as they do there. The match and the view it came from are not touched.
+// BOMBARD (2026-12-09): the same for a held Bombard while the line is not inside the enemy zone (my towers are not firing on their gate):
+// playable false, needs 'raid', so a bot plays it only while its tower fires on the gate and a bot that locks keeps it for that.
+function botView(v, R) {
+  if (!v.me) return v;
+  const bar = !!R.cards.barricade.shove && v.zone !== v.side, bom = v.zone !== 1 - v.side, dim = (c) => (bar && c === 'barricade') || (bom && c === 'bombard');
+  if (!v.me.options.some((o) => dim(o.card))) return v;
+  return { ...v, me: { ...v.me, options: v.me.options.map((o) => (dim(o.card) ? { ...o, playable: false, needs: 'raid' } : o)) } };
+}
 // A bot bound to one side of a live match. Each tick BEFORE step(m): bot.think(sideView(m, side)). It decides on a view `reaction` ms old;
 // its inputs land at once. Its noise comes from m.botSeed (not the deal streams).
 function makeBot(m, spec, side, beforeInput) {
@@ -2354,7 +2925,7 @@ function makeBot(m, spec, side, beforeInput) {
     me.next = me.t + p.every * (0.8 + 0.4 * me.rng());
     me.age = k * dt;
     LAST_R = m.R;
-    def.act(me.ring[(tick - k) % HN], me, me.send, m.R);
+    def.act(botView(me.ring[(tick - k) % HN], m.R), me, me.send, m.R);
   };
   me.tick = () => me.think(sideView(m, side));
   return me;
@@ -2378,7 +2949,7 @@ function playMatch(system, a, b, opts = {}) {
 
   TWC.slots = {
     RULES, SYSTEMS, CARD_IDS, ARMY, BUFFS, NEW_CARDS, RANK, SHIP, rng, hash32, chargeBonus, weightOf, lineX, zoneOf, guardsOf, fireRate,
-    behindOf, sparkTargets, whyNot, create, input, step, publicView, dockOf, sideView, cardValue, addedShare, cardWorth, MIXP, PLANP,
+    lateMult, behindOf, sparkTargets, whyNot, create, input, step, publicView, dockOf, sideView, cardValue, addedShare, cardWorth, MIXP, PLANP,
     ADAPTP, ADAPT_SYS, MIX_SYS, BOTS, scriptOk, STYLES, ONE_RULE, SCRIPTS, RIVAL, botLabel, botKit, makeBot, runMatch, playMatch
   };
 })(globalThis);

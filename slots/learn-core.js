@@ -21,19 +21,19 @@
      nameOf(id, names?) -> { main, alt, trial }   the card book's two name lines for a card. names defaults to TWC.learn.names.
                    'current': main is the face name (kit.cardName), alt 'try: <trial>' (null for a card with no trial name).
                    'trial': main is the trial name (the face name when it has none), alt 'now: <face name>' (or null).
-     BOOK          the eleven card ids in book order; GROUPS ['Army', 'Boosts', 'Defence'].
-     cards(R?) -> [{ id, name, trial, group, cost, rarity, does, when }]   the eleven cards in book order: Army (brute, giant,
-                   chargers), Boosts (rally, march, overclock, upgrade, spark), Defence (garrison "Guard", gshield "Gate shield",
+     BOOK          the twelve card ids in book order; GROUPS ['Army', 'Boosts', 'Defence'].
+     cards(R?) -> [{ id, name, trial, group, cost, rarity, does, when }]   the twelve cards in book order: Army (brute, giant,
+                   chargers), Boosts (rally, march, overclock, upgrade, spark, bombard), Defence (garrison "Guard", gshield "Gate shield",
                    barricade). R: a match's rules (m.R); default the Round four rules (rulesOf()). name is the face name, trial the
                    trial name or null, group one of GROUPS, cost and rarity from R.cards[id]. does and when are one or two short
-                   plain sentences each, at most 110 characters, every number read from R.
+                   plain sentences each, at most 115 characters, every number read from R.
      rulesOf(system?) -> R   a fresh copy of a system's rules (default SYSTEM), made on call.
      ruleNumbers(R) -> number[]  every finite number anywhere in R, sorted, no repeats.
      strayNumbers(text, R) -> number[]  the numbers written in text (digits, "3.5", "+6", "x2") that are NOT in ruleNumbers(R).
      AUTO_WAIT     1.4: director seconds a waiting beat waits before it presses itself in self-play (cfg.autoWait's default).
      AUTO_WAIT_MIN 0.3: the least cfg.autoWait may be (above the continue beat's 0.25 s tap guard, so a self-play press always lands).
      FLOW_CUE, FLOW_FREEZE   1.5 and 6: a flowing beat's default cue and freeze (THE BEATS, flow).
-     RESULT_SETTLE 2.0: seconds from the match's end until the result card has settled (its buttons count from 1.8).
+     RESULT_SETTLE 2.6: seconds from the match's end until the result card has settled (its buttons count from 2.4).
      director(cfg) -> runnable    see THE DIRECTOR. Validates cfg at once (throws on a bad beat or deck), makes nothing until create.
      run(cfgOrRunnable, opts?) -> summary   see PLAYING IN MEMORY.
      tapPoint(st) -> { x, y } | null   where a tap presses the waiting beat now: the allowed dock control's touch point for an action
@@ -121,7 +121,10 @@
      point     what the hand points at (a pulsing ring and the pointing hand): a dock control or a place on the field.
                Strings: 'reroll', 'energy' (your energy row), 'line' (the line marker), 'gate0' / 'gate1' (your / their gate),
                'tower0' / 'tower1', 'posts0' / 'posts1' (the guard posts), 'zone0' / 'zone1' (your / their zone), 'rival' (the
-               Rival readout), 'clock', 'dock'. Objects: { card: id } (that card in your dock), { lock: id } (that card's padlock
+               Rival readout), 'clock', 'dock'. 'line', 'zone0' / 'zone1' and 'posts0' / 'posts1' follow the session's own board
+               (the lane's edges and the post rects of st.s.view.board, so a wider lane is pointed at in full, and the bubble keeps
+               clear of the same line band); a view with no board there reads TWC.slotsView.layout, today's lane and posts, and
+               on today's board the numbers are the same. Objects: { card: id } (that card in your dock), { lock: id } (that card's padlock
                tab), { x, y } (a point) or { x, y, w, h } (a rect, top-left). Or a function point(ctx) -> any of those. Default:
                an action beat points at its control; any other beat at nothing. A point that cannot be found now (a card not
                held) draws no ring and no hand.
@@ -268,9 +271,10 @@
   const TRIAL = Object.freeze({ rally: 'Push harder', giant: 'King', overclock: 'Double energy', spark: 'Lightning' });
   const TRIAL_BY = Object.freeze({ rally: 'Baz\'s words', giant: 'Baz\'s idea', overclock: 'Claude\'s pick', spark: 'Claude\'s pick' });
   const GROUPS = Object.freeze(['Army', 'Boosts', 'Defence']);
-  const BOOK = Object.freeze(['brute', 'giant', 'chargers', 'rally', 'march', 'overclock', 'upgrade', 'spark', 'garrison', 'gshield', 'barricade']);
+  // twelve cards since 2026-12-09 (plan ltw-bombard-no-climbing-damage, step 4): Bombard, the attack boost, joins Boosts after Spark
+  const BOOK = Object.freeze(['brute', 'giant', 'chargers', 'rally', 'march', 'overclock', 'upgrade', 'spark', 'bombard', 'garrison', 'gshield', 'barricade']);
   const GROUP_OF = { brute: 'Army', giant: 'Army', chargers: 'Army', rally: 'Boosts', march: 'Boosts', overclock: 'Boosts', upgrade: 'Boosts', spark: 'Boosts',
-    garrison: 'Defence', gshield: 'Defence', barricade: 'Defence' };
+    bombard: 'Boosts', garrison: 'Defence', gshield: 'Defence', barricade: 'Defence' };
 
   const AUTO_WAIT = 1.4;          // self-play: seconds a waiting beat waits before it presses itself (cfg.autoWait's default)
   const AUTO_WAIT_MIN = 0.3;      // cfg.autoWait's floor: above TAP_GUARD, so a self-play press on a continue beat always lands
@@ -278,7 +282,7 @@
   const FLOW_FREEZE = 6;          // a flowing beat: the match is held from this long after it began, until the tap
   const PRESS = 0.35;             // the hand's press, at the end of the self-play wait
   const TAP_GUARD = 0.25;         // a continue beat ignores taps this soon after it began
-  const RESULT_SETTLE = 2.0;      // the result card has settled (its buttons count from 1.8 s)
+  const RESULT_SETTLE = 2.6;      // the result card has settled (its buttons count from 2.4 s)
   const LOOP_WAIT = 3;            // cfg.loop true
   const LOOP_FADE = 0.5;
   const MARK_LEAD = 0.6;          // a beat's still: this long after it began
@@ -410,12 +414,20 @@
         'In a long match. It keeps paying until the end.'],
       spark: ['Lightning hits up to ' + fmt(C.spark.chain) + ' of the biggest enemies near the line for ' + fmt(C.spark.dmg) + ' damage each.',
         'When a Giant or Brutes are at the line.' + (num(C.spark.dmg, 0) >= num(U.grunt.hp, 1e9) ? ' It also kills a grunt in one hit.' : '')],
+      // Bombard (2026-12-09): the multiplier and the seconds are read from the rules; "Save it for a raid." is the plan's own wording
+      bombard: ['Your towers hit their gate ' + (num(C.bombard.mult, 2) === 2 ? 'twice' : fmt(C.bombard.mult) + ' times') + ' as hard for ' + fmt(C.bombard.time) + ' s.',
+        'Save it for a raid.'],
       garrison: ['Adds a guard at your gate for good, up to ' + fmt(R.post.max) + '. Guards rush out ' + (num(R.post.dps, 0) > 0 ? 'and fight ' : '') + 'when you are raided.',
         'Early. More guards make every raid on you weaker.'],
       gshield: ['Adds ' + fmt(C.gshield.hp) + ' to a shield over your gate. It takes their tower\'s fire before your gate does. Shields stack.',
-        'When your gate is under fire. A shield ' + (R.capBy === 'hp' ? 'does not count' : 'still counts') + ' at time up.'],
-      barricade: [(C.barricade.raid ? 'Only while you are raided: for ' : 'For ') + fmt(C.barricade.time) + ' s the line cannot move toward your gate.',
-        C.barricade.raid ? 'In a raid on you. Lock it to keep it for the next raid.' : 'When the line is about to reach your zone.'],
+        // open (Round four, 2026-12-08): no time limit, so there is no "time up" to talk about
+        R.open === true ? 'When your gate is under fire.'
+          : 'When your gate is under fire. A shield ' + (R.capBy === 'hp' ? 'does not count' : 'still counts') + ' at time up.'],
+      // shove (Round four, 2026-12-08): a wall at the zone's edge that shoves a raid back to it; raid: the older raid-only hold
+      barricade: C.barricade.shove ? ['A wall stands at the edge of your zone for ' + fmt(C.barricade.time) + ' s. A raid on you is shoved back to it, and the line cannot pass it.',
+        'When you are raided, or just before a big push reaches you.']
+        : [(C.barricade.raid ? 'Only while you are raided: for ' : 'For ') + fmt(C.barricade.time) + ' s the line cannot move toward your gate.',
+          C.barricade.raid ? 'In a raid on you. Lock it to keep it for the next raid.' : 'When the line is about to reach your zone.'],
     };
     return BOOK.map((id) => ({
       id, name: cardName(id), trial: TRIAL[id] || null, group: GROUP_OF[id], cost: num(C[id].cost, 0), rarity: C[id].rarity,
@@ -951,7 +963,7 @@
     }
     function pickRow(st, keepRow, h, ring) {
       const BB = BUBBLE, L = TWC.slotsView.layout;
-      const ky = L.knot(st.s.view), knot = { x: L.lane.x0, y: ky - 16, w: L.lane.w, h: 32 };
+      const lane = boardGeom(st).lane, ky = L.knot(st.s.view), knot = { x: lane.x0, y: ky - 16, w: lane.w, h: 32 };
       const soft = [[knot, 40], [L.gateRect(0), 8], [L.gateRect(1), 8], [L.rivalBox, 4]];
       const cost = (i) => {
         const r = { x: BB.x, y: BB.rows[i], w: BB.w, h };
@@ -990,12 +1002,24 @@
   /* ------------------------------------------------------------------ the coach: points and drawing */
   const BUBBLE = Object.freeze({ x: 12, w: 336, pad: 11, r: 14, size: 15, min: 11, lh: 1.22, subSize: 12, subMin: 10, subGap: 2,
     tapGap: 5, tapH: 22, tapSize: 11, tailReach: 40, rows: Object.freeze([44, 124, 204, 284, 364]) });
+  // The lane and the guard posts the coach points at, read from the session's own view (st.s.view.board: x0, x1, postRects), so a
+  // board other than today's (a view made with a board, or under TWC.slotsView.boardLive.base) is followed. A view with no such board
+  // falls back to TWC.slotsView.layout, today's. On today's board both sources give the same numbers.
+  function boardGeom(st) {
+    const L = TWC.slotsView.layout, v = st && st.s ? st.s.view : null, b = v && v.board;
+    const lane = b && Number.isFinite(b.x0) && Number.isFinite(b.x1) ? { x0: b.x0, w: b.x1 - b.x0 } : { x0: L.lane.x0, w: L.lane.w };
+    const posts = (side) => {
+      const rs = b && b.postRects ? b.postRects[side] : null;
+      return Array.isArray(rs) ? rs.map(copyR) : L.postsRect(side);
+    };
+    return { lane, posts };
+  }
   function pointRect(st, p, ctx) {
     if (isFn(p)) p = p(ctx);
     if (p == null || p === false || !st || !st.s) return null;
     const L = TWC.slotsView.layout, s = st.s, mode = st.mode;
     if (typeof p === 'string') {
-      const lane = L.lane;
+      const G = boardGeom(st), lane = G.lane;
       switch (p) {
         case 'reroll': return copyR(mode.parts(s).reroll.rect);
         case 'energy': { const e = mode.parts(s).energy; return union(e.number, e.pips); }
@@ -1003,7 +1027,7 @@
         case 'gate0': return L.gateRect(0);
         case 'gate1': return L.gateRect(1);
         case 'tower0': case 'tower1': { const tw = L.tower(s.view, st.m, p === 'tower1' ? 1 : 0); return { x: tw.x - 22, y: Math.min(tw.top, tw.y) - 4, w: 44, h: Math.abs(tw.y - tw.top) + 10 }; }
-        case 'posts0': case 'posts1': { const rs = L.postsRect(p === 'posts1' ? 1 : 0); return rs.reduce((a, r) => union(a, r), null); }
+        case 'posts0': case 'posts1': { const rs = G.posts(p === 'posts1' ? 1 : 0); return rs.reduce((a, r) => union(a, r), null); }
         case 'zone0': return { x: lane.x0, y: L.zones.you.y0, w: lane.w, h: L.zones.you.y1 - L.zones.you.y0 };
         case 'zone1': return { x: lane.x0, y: L.zones.them.y0, w: lane.w, h: L.zones.them.y1 - L.zones.them.y0 };
         case 'rival': return copyR(L.rivalBox);

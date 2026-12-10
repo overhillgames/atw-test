@@ -13,7 +13,7 @@
    ===== TWC.menuBattle =====
    PAUSE      frozen { x 4, y 4, w 44, h 44 }: the corner control's square, top left (the top right holds "Damage x2").
    RESULT     frozen { card { x 30, y 150, w 300, h 340 }, again { x 72, y 356, w 216, h 56 }, menu { x 72, y 424, w 216, h 48 },
-              delay 1.4, in 0.4 }: the result card and its two buttons; delay and in are the session's CARD_DELAY and CARD_IN, restated.
+              delay 2.0, in 0.4 }: the result card and its two buttons; delay and in are the session's CARD_DELAY and CARD_IN, restated.
    wrap(runnable, opts) -> runnable   opts { top, onQuit(), onLeave(), buttons, onResult(id), session(st) }, all optional. A new object
               with the same id, title and length as the runnable, carrying over every other own property of it that it does not replace
               (caption, events, status, send, ...), so code that calls them with the state still works. It replaces create, step, draw,
@@ -160,7 +160,7 @@
     card: Object.freeze({ x: 30, y: 150, w: 300, h: 340 }),
     again: Object.freeze({ x: 72, y: 356, w: 216, h: 56 }),
     menu: Object.freeze({ x: 72, y: 424, w: 216, h: 48 }),
-    delay: 1.4,
+    delay: 2.0,
     in: 0.4,
   });
   const RESULT_TEXT = Object.freeze({ title: 26, how: 104, hp: 152, time: 176, titleSize: 40, titleW: 252, howSize: 17, howW: 252, howGap: 20, hpSize: 14, hpW: 260 });

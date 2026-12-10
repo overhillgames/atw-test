@@ -40,7 +40,7 @@
    slots-learn.js, slots-music.js, slots-look.js, then TWC.slotsApp.boot(document). A screen file that is missing simply leaves
    its screens unregistered (the menu's button for it does nothing); a missing slots-net.js makes Play Online show the "not
    available" screen; a missing slots-packs.js wears nothing; a missing slots-roster.js leaves Neon listed and Orcs out; missing
-   Orcs scripts (or a page that cannot make a canvas) leave Humans alone; missing learn scripts leave the menu's Learn falling through
+   Orcs scripts (or a page that cannot make a canvas) leave Blobbins alone; missing learn scripts leave the menu's Learn falling through
    to the slides ('howto') and its Cards doing nothing (SCREENS OF THIS FILE, menu); a missing
    menu-trans.js changes screens at once with no cover; a missing menu-battle.js gives the match the session's own result card
    (the host then carries buttons and onButton, as before contract D) and no pause button.
@@ -97,7 +97,11 @@
    THE APP (app = TWC.slotsApp; the same object is passed to make(app))
    ============================================================================================================
      boot(doc)       first applies the roster, once: TWC.slotsRoster.apply() when it is a function, inside try/catch (a throw is
-                     logged and boot goes on; THE LOOKS), then reads the query, sets TWC.capture, TWC.rival and (capture mode or ?trans=off) TWC.menuTrans.off = true, puts a
+                     logged and boot goes on; THE LOOKS), then reads the query, puts the house board in force (TWC.slotsView.boardLive.base:
+                     the board of concept sheet 10, phone 3, lane BOARD_LANE over TWC.slotsView.BOARD_NEW, unless the query says ?board=old
+                     or BOARD_LANE is null, then null, today's board; read by every match view when it is made, so solo, Gauntlet, online and
+                     the guided first match all follow it, on Play again too; it never touches the rules, so an old-board page and a
+                     new-board page still play the same online match), sets TWC.capture, TWC.rival and (capture mode or ?trans=off) TWC.menuTrans.off = true, puts a
                      UI in force, the toy look, resolves the store, applies the stored music choice (TWC.slotsMusic.apply(), which
                      sets the music and the effects and starts nothing), listens for the first pointer (MUSIC below) and shows the
                      first screen with no entrance. A second call does nothing.
@@ -123,6 +127,8 @@
      busy            (getter) true from a change's request to its swap (CHANGING SCREENS)
      screen          (getter) the screen shown (before boot the one recorded; 'menu' by default). It changes at the swap
      params          (getter) a copy of the current screen's params. It changes at the swap
+     board           (getter) the house board in force, TWC.slotsView.boardLive.base (frozen { laneW, ...BOARD_NEW }), or null for
+                     today's board (also null before boot sets it, with ?board=old, or when TWC.slotsView has no boardLive)
      play(opts)      asks for a hosted match on the 'match' screen (see THE HOSTED MATCH)
      last            (getter) a copy of the latest match shown by play: { kind, stage, rival, seed, level, result } (result
                      null until it ends), or null
@@ -187,7 +193,8 @@
    found it); ?rival=<id> (one of the nine style ids; anything else is ignored) is set as TWC.rival before every mount and is
    the Rival of every solo match started without opts.rival (overriding the difficulty); ?ui=<id> (an id of
    TWC.slotsPacks.uiList()) puts that UI in force, ?ui=look puts none (the UI follows the look you wear), ?ui=pack puts 'pack',
-   anything else (an unknown or empty value) the first of uiList(); with no ?ui= at all the UI is always 'tower' (THE LOOKS).
+   anything else (an unknown or empty value) the first of uiList(); with no ?ui= at all the UI is always 'tower' (THE LOOKS);
+   ?board=old gives today's narrow board for that page load (see boot under THE APP; any other value, or none, gives the house board).
    <html data-screen="<id>"> follows the screen shown.
 
    ============================================================================================================
@@ -311,7 +318,7 @@
               { id 'back', icon 'back', onTap app.back() (to the menu, the net layer reset at the swap as Cancel does) },
               shown while the phase is connecting, searching or unavailable, hidden from "Opponent found" on and on the end
               screens. Reaching it from any other screen starts a search. back 'menu'.
-     match    TWC.slotsModes.round4.runnable exactly as the sheet runs it, hosted (solo, Gauntlet) or driven (online), inside
+     match    TWC.slotsModes.round4.runnable exactly as the sheet runs it, on the house board (see boot), hosted (solo, Gauntlet) or driven (online), inside
               TWC.menuBattle. back: the quit target (online: the leave card).
 
    ============================================================================================================
@@ -319,7 +326,7 @@
    ============================================================================================================
      THE ROSTER (plan .plans/ltw-slots-humans-orcs.md, contract E, "Roster at boot"): boot first calls TWC.slotsRoster.apply()
      (slots-roster.js) once, when it is a function, inside try/catch (a throw is logged, boot goes on). It retires Neon and installs
-     Orcs (drawn into a canvas from TWC.makeCanvas), so TWC.slotsPacks.list() is Humans and Orcs from then on (Humans alone when
+     Orcs (drawn into a canvas from TWC.makeCanvas), so TWC.slotsPacks.list() is Blobbins and Orcs from then on (Blobbins alone when
      the Orcs scripts are missing or no canvas can be made). Nothing else here calls it.
      LOOKS OPEN (plan .plans/ltw-slots-humans-orcs.md, contract E): SOON no longer holds 'looks', so the menu's brush opens the
      Looks screen and a match wears your stored pick. Solo and Gauntlet always fight a pack that is not yours; online you fight the other player's own pick.
@@ -330,7 +337,7 @@
                 the look file is missing)
        others   the ids of TWC.slotsPacks.list() but mine, in list order
        theirs   online, when the opponent's pick as the room carried it (run.opponentLook) is any pack of the list: that pick, also
-                when it equals mine (Humans against Humans, Orcs against Orcs; S.enemy is not read or written; plan
+                when it equals mine (Blobbins against Blobbins, Orcs against Orcs; S.enemy is not read or written; plan
                 .plans/ltw-slots-online-mirror.md). Else (solo, Gauntlet, an unknown or missing pick): the kept enemy S.enemy when it
                 is one of others; else a new pick from others, kept in S.enemy. With others empty (no second pack: the Orcs
                 scripts missing, no canvas): TWC.slotsPacks.RIVAL, the Rival's red copy of the first pack
@@ -395,6 +402,9 @@
   // The rules system the game plays: Round four (Round three with no big versions; plan
   // .plans/ltw-slots-run-1-sound-no-big-pack-page.md, step 8). slots-ui.js, slots-net.js and slots-lockstep.js name it too.
   const SYSTEM = 'round4';
+  // The lane width of the board the game plays on: the new board of concept sheet 10 (phone 3), lane 240 over
+  // TWC.slotsView.BOARD_NEW. null means the old board. boot sets it as TWC.slotsView.boardLive.base (THE APP, boot).
+  const BOARD_LANE = 240;
   const STORE_NAME = 'slots:v1';
   const LEVELS = ['armyOnly', 'buffsOnly', 'planner', 'mix', 'adaptive'];
   const DEFAULT_LEVEL = 2;
@@ -1538,6 +1548,16 @@
     } catch (e) { log('roster', e); }
   }
 
+  // The house board (G1): the board every match view follows when it is made with no board of its own. ?board=old, or a null
+  // BOARD_LANE, or a slots-view.js without the board pieces gives null (today's board). Never throws.
+  function putBoard(query) {
+    const V = TWC.slotsView;
+    const live = V && typeof V === 'object' && V.boardLive && typeof V.boardLive === 'object' ? V.boardLive : null;
+    if (!live) return;
+    const want = typeof BOARD_LANE === 'number' && isFinite(BOARD_LANE) && isObj(V.BOARD_NEW) && query.board !== 'old';
+    live.base = want ? Object.freeze(Object.assign({ laneW: BOARD_LANE }, V.BOARD_NEW)) : null;
+  }
+
   function boot(doc) {
     if (!doc || S.booted) return;
     S.booted = true;
@@ -1545,6 +1565,7 @@
     S.doc = doc;
     S.win = doc.defaultView || g;
     const query = parseQuery(S.win.location ? S.win.location.search : '');
+    putBoard(query);
 
     // capture mode first: before anything mounts
     if (query.capture === '1' || query.capture === 'true' || S.win.TWC_CAPTURE === true) {
@@ -1602,6 +1623,10 @@
     },
     get screen() { return S.screen; },
     get params() { return Object.assign({}, S.params); },
+    get board() {
+      const V = TWC.slotsView;
+      return V && V.boardLive && V.boardLive.base ? V.boardLive.base : null;
+    },
     get busy() { return !!S.change; },
     get soon() { return SOON.slice(); },
     get paused() { return pausedNow(); },

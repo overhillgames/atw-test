@@ -51,8 +51,10 @@
              THE CARDS' BACKGROUND. Every time the Cards are made, TWC.learn.backdrop is set afresh: when TWC.menuKit has backdrop and
              panel, to a function backdrop(ctx, th, t, layout) that draws TWC.menuKit.backdrop(ctx, th, t) (the menu's scene) and then
              one cream TWC.menuKit.panel (radius 18) behind the list: x 6, w 348, from 8 above the title's top (LIST.titleY less half
-             LIST.titleSize, sheet 9's learn-cards.js) to 8 below the last card's bottom (layout.bottom), clamped inside 0 to 640
-             (cardsPanel). Without the kit (or without backdrop or panel on it) it is set to null and the list fills as the sheet
+             LIST.titleSize, sheet 9's learn-cards.js) to 16 below the last card's bottom (layout.bottom), clamped inside 0 to 640
+             (cardsPanel). 16 and not 8 because TWC.menuKit.panel draws a 6 px lip along the bottom of its rectangle: with 8 the
+             cream face ended 2 px under the cards and its ink edge ran through their bottom rims; with 16 the face ends 10 px
+             under them, the same as the 10 px at the sides. Without the kit (or without backdrop or panel on it) it is set to null and the list fills as the sheet
              does. The sheet calls the hook in place of its own full-screen fill, inside its own save and restore; the opened card's
              panel never uses it. Nothing else sets or clears the hook.
      guided  "Tutorial match", back: null the first time (app.params.first === true), else 'learn'; match: true; doors: true (it is
@@ -160,11 +162,13 @@
     return K && isFn(K.backdrop) && isFn(K.panel) ? K : null;
   }
   // The cream panel behind the Cards' list (logical px), from the layout the sheet hands the hook and the sheet's own title numbers:
-  // x 6, w 348, from 8 above the title's top to 8 below the last card's bottom, clamped inside 0 to 640.
+  // x 6, w 348, from 8 above the title's top to 16 below the last card's bottom, clamped inside 0 to 640. 16, not 8: the kit's
+  // panel draws a 6 px lip along the bottom of its rectangle, so the cream face ends 10 px under the cards (as at the sides)
+  // instead of 2 px, where its ink edge ran through the cards' bottom rims.
   function cardsPanel(layout, LIST) {
     const titleY = num(LIST && LIST.titleY, 30), titleSize = num(LIST && LIST.titleSize, 28);
     const top = clamp(titleY - titleSize / 2 - 8, 0, H);
-    const bottom = clamp(num(layout && layout.bottom, H - 8) + 8, top, H);
+    const bottom = clamp(num(layout && layout.bottom, H - 8) + 16, top, H);
     return { x: 6, y: top, w: 348, h: bottom - top };
   }
   // The hook for TWC.learn.backdrop: the menu's scene, then the cream panel; null without the kit (the sheet then fills as before).

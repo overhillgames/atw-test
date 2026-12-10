@@ -51,7 +51,7 @@
                         each watch idea; the 'line' hold also ends (until) once the line is in their zone and it has been up
                         LINE_MIN s, so the 'tower' tip still finds the line there.
                 Any other style throws. Both carry the same triggers:
-                  every beat after the first waits GAP (3.2) director seconds after the one before ended (always at least 3.0 match
+                  every beat after the first waits GAP (3.2; the flowing style's Guard tip waits GAP_FLOW_DEFEND, 5) director seconds after the one before ended (always at least 3.0 match
                   seconds of play between them; the match runs between beats);
                   'line'   when the line has moved toward their gate (m.line > start + LINE_MOVED);
                   'tower'  when the line is in their zone (ctx.zone === 1);
@@ -85,7 +85,7 @@
    at about 0:28 (the raid ends within a second), Giant at about 0:31, their gate breaks at about 0:55. The stop style holds the match
    at every tip, so every wait gives this same match. flow: the same order, later, because the match runs while you wait: the line at
    about 0:11, their zone 0:17, the raid 0:32, a second Brute walks out once the first raid is over, the Guard during that second raid
-   at about 0:49, the Giant 0:54, the end at about 1:15. Your gate never drops under 47 HP at any tested wait. */
+   at about 0:50, the Giant 0:54, the end at about 1:20 (guards push 1.5, 2026-12-09). Your gate never drops under 42 HP at any tested wait. */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
@@ -99,6 +99,7 @@
   const NAME = 'Training';
   const GAP = 3.2;                 // director seconds between one beat's end and the next beat's trigger (the breather; >= 3.0 match s)
   const HOLD = 3.5;                // the flowing style's watch tips: seconds the words sit while the match runs
+  const GAP_FLOW_DEFEND = 5;       // the flowing style's Guard tip waits this long (not GAP): with guards pushing 1.5 the first raid lasts longer, and at GAP the tip came as it ended (2026-12-09)
   const LINE_MIN = 2.5;            // the flowing 'line' tip ends early (once the line is in their zone) only after this long
   const LINE_MOVED = 1;            // lanes the line must have moved toward their gate before the 'line' tip
 
@@ -185,7 +186,7 @@
     return IDEAS.map((I, i) => {
       const b = { id: I.id, label: LABEL[I.id], say: I.say, point: I.point && typeof I.point === 'object' ? Object.assign({}, I.point) : I.point };
       if (I.sub) b.sub = I.sub;
-      if (i > 0) b.delay = GAP;
+      if (i > 0) b.delay = flow && I.id === 'defend' ? GAP_FLOW_DEFEND : GAP;
       if (WHEN[I.id]) b.when = WHEN[I.id];
       if (I.kind === 'press') {
         b.allow = { type: 'play', card: I.card };

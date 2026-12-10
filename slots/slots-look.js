@@ -8,7 +8,7 @@
    no system random, no wall clock, no network. Every use of TWC.slotsPacks is behind a guard, so a page without it shows the
    screen with no rows and wears nothing.
 
-   WORDS (slots-packs.js). A pack is three pictures and a few facts about them (Humans is made in code; Orcs is drawn in code into
+   WORDS (slots-packs.js). A pack is three pictures and a few facts about them (Blobbins is made in code; Orcs is drawn in code into
    a sheet at boot by the roster, slots-roster.js, which also retires Neon). A look is a pack made ready to draw. A match wears the
    look you picked here, and you always fight a pack that is not yours: online the opponent's pick when it differs from yours,
    otherwise a pack the app picks from the others (with two packs, the other one). The Rival's red copy is worn only when there is
@@ -40,7 +40,7 @@
    THE SCREEN 'look' (title "Looks", back 'menu'; the menu's brush opens it): a
    TWC.menuList.listScreen spec (menu-list.js: the menu's look, centred labels, a touch that counts when it goes down and comes up
    on the same button). One row per TWC.slotsPacks.list() entry (id 'look:<pack id>', the pack's name, size mid; its colour by pack
-   id, Humans ('toy') blue and Orcs ('orcs') green, and any other pack by its place in the list, blue first and purple second, as
+   id, Blobbins ('toy') blue and Orcs ('orcs') green, and any other pack by its place in the list, blue first and purple second, as
    the practice page's Looks screen has them), the stored one drawn selected (a gold ring) and
    carrying the icon check; a tap stores that pack (and prepares its look). Under the rows: the chosen pack's icon (ICON px square,
    TWC.slotsPacks.draw.icon, centred, on a plain tile so the place never sits empty while the icon is not ready). The tile has no
@@ -63,7 +63,7 @@
   const ICON = 96;                 // the icon's size, px square
   const ICON_GAP = 18;             // from the last pack row to the icon
   const TILE_PAD = 4;              // the tile drawn round the icon
-  // the pack rows' menuKit colours: by pack id (Humans blue, Orcs green; plan .plans/ltw-slots-humans-orcs.md, contract E, "The
+  // the pack rows' menuKit colours: by pack id (Blobbins blue, Orcs green; plan .plans/ltw-slots-humans-orcs.md, contract E, "The
   // Looks screen"), and any other pack by its place in the list, as before (the practice page's Looks)
   const ID_COLOURS = Object.freeze({ toy: 'blue', orcs: 'green' });
   const PACK_COLOURS = ['blue', 'purple'];

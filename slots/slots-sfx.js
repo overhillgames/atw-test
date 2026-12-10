@@ -3,9 +3,9 @@
    document and no audio object until a function is called, so it loads in a bare node:vm context. It defines nothing global but TWC.
 
    WHAT IT OWNS
-   The one audio context of the page, two buses (sfx and music), and 29 sound effects made live in code: oscillators and one seeded noise
+   The one audio context of the page, two buses (sfx and music), and 30 sound effects made live in code: oscillators and one seeded noise
    buffer through gain envelopes. There are no audio files and no network. The effects are shaped as a pack: SLOTS is the fixed list of
-   29 named slots a pack must fill, PACK is the one pack made in code that fills them.
+   30 named slots a pack must fill, PACK is the one pack made in code that fills them.
 
    Chain: each bus (a gain node) -> master gain -> one gentle compressor -> destination. A context with no createDynamicsCompressor
    skips the compressor (master -> destination). The effects bus starts at 0.5, the music bus at 0.5. The music script (slots-tune.js)
@@ -81,7 +81,7 @@
   // A gentle compressor: only the loudest pile-ups are touched.
   const COMP = { threshold: -14, knee: 10, ratio: 3, attack: 0.004, release: 0.25 };
 
-  // ------------------------------------------------------------------ the 29 slots (the pack contract)
+  // ------------------------------------------------------------------ the 30 slots (the pack contract)
   function slot(id, name, when, max) { return Object.freeze({ id: id, name: name, when: when, max: max }); }
   const SLOTS = Object.freeze([
     slot('tap', 'Tap', 'a menu button or Rival chip is pressed', 0.12),
@@ -104,6 +104,7 @@
     slot('shield', 'Shield lands', 'a Gate shield lands', 0.45),
     slot('shieldBreak', 'Shield used up', 'a Gate shield is used up', 0.4),
     slot('wall', 'Barricade', 'a Barricade rises, or a yank bounces off one', 0.3),
+    slot('bombard', 'Bombard', 'a Bombard starts (the towers fire twice as hard for a while)', 0.5),
     slot('hit', 'Blow', 'a unit or a guard lands a blow', 0.1),
     slot('death', 'Unit falls', 'a unit falls (step 0 grunt, 1 Brute, 2 Giant)', 0.4),
     slot('dart', 'Dart', 'a tower throws a dart', 0.12),
@@ -305,6 +306,15 @@
       N({ type: 'bandpass', f0: 650, q: 1.2, d: 0.06, g: 0.15, at: 0.07 }),
       T({ wave: 'triangle', f0: 165, d: 0.1, g: 0.1, at: 0.07, lp: 800 }),
       N({ type: 'bandpass', f0: 1500, q: 3, d: 0.03, g: 0.06, at: 0.15 }),
+    ] },
+    // a cannon: a whistle up, a crack, a low thud and a rolling boom (BOMBARD, 2026-12-09; made like the wall's: a thud and noise bursts)
+    bombard: { minGap: 0.2, voices: [
+      T({ wave: 'sine', f0: 500, f1: 1100, glide: 0.1, d: 0.12, g: 0.05 }),
+      N({ type: 'highpass', f0: 1800, d: 0.04, g: 0.16, at: 0.08 }),
+      T({ wave: 'sine', f0: 170, f1: 55, glide: 0.2, d: 0.3, g: 0.3, at: 0.08 }),
+      N({ type: 'lowpass', f0: 1200, f1: 150, d: 0.3, g: 0.2, at: 0.08 }),
+      T({ wave: 'triangle', f0: 330, d: 0.1, g: 0.1, at: 0.08, lp: 1800 }),
+      N({ type: 'bandpass', f0: 900, q: 1.5, d: 0.05, g: 0.1, at: 0.2 }),
     ] },
     // a tiny wooden knock
     hit: { minGap: 0.045, voices: [

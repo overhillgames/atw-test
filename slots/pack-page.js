@@ -28,7 +28,9 @@
                        swoosh, the ground crack and the lunge. The Guard has no weapon: his strike is a jab of his whole figure.
                        The gate is five pictures: whole, under 75%, under 50%, under 25% (of its health) and destroyed.
                        The blank template shows each cell's name, its feet line (red), its centre mark (blue), the hand and grip marks
-                       (green), the box a figure should fill and the way it faces; the filled sheet is the Toybox art from the engine.
+                       (green), the box a figure should fill and the way it faces; the three tower cells add the circle the tower
+                       stands on (purple, dashed, "ground", its front edge on the red feet line: the tower's lowest point is on the
+                       red line and the tower stands on the circle). The filled sheet is the Toybox art from the engine.
      The background    1080 x 1920: the board with no units, no gates, no zones and no words (the engine's field with the slots lane,
                        drawn in the 360 x 640 game box at 3 times). The guides add the lane edges, both gates, both raid lines, the
                        top strip and the card area.
@@ -67,12 +69,21 @@
      Gate                   TWC.draw.gate with part 'back' (no health bar); under 75%, 50% and 25% add TWC.slotsView.kit.gateDamage
                             stage 1, 2 and 3 at the gate's scale (the same drawing the match puts on its gates); destroyed is
                             broken: true.
-     Tower                  TWC.draw.tower 'cannon' on wheels, recoil 0, 1 and 0.5.
+     Tower                  TWC.draw.tower 'cannon' on wheels, recoil 0, 1 and 0.5, its lowest point on the feet line (the game draws
+                            it on a circle, see THE GROUND CIRCLE below; the filled sheet has no circle, marks are on the template only).
      Dart                   TWC.draw.shot 'bolt' pointing up.
    The figures are drawn with a shallow copy of the theme in use (the toy theme unless draw() is given opts.theme) whose shadow is
    switched off (shadow 'none', and a clear 'shade' colour for the gate's wall shadow), so no ground shadow is in the sheet: the
    game draws its own. The background is drawn in the theme as it is, and the five colour squares and the icon's tile take their
    colours from it.
+
+   THE GROUND CIRCLE (plan .plans/ltw-board-round-2.md, step 4, contract C5 to C7)
+     On the board a tower stands on a circle: an ellipse rx 15 and ry 5.5 game px, the tower's picture drawn with its feet line 5.5 px
+     (one ry) below the circle's middle at the tower scale 0.8, from a sheet drawn at 2.7 sheet px a unit. One game px is therefore
+     2.7 / 0.8 sheet px, so on the sheet the circle is an ellipse rx 50.6 and ry 18.6 whose front (lower) edge is on the feet line:
+     layout() gives each tower cell ground { x, y, rx, ry } (x the cell's centre, y the feet line minus ry; null on every other cell).
+     The template draws it dashed and purple with the word "ground"; the preview's Tower tile draws the game's solid plate under the
+     tower (the side's light colour at 0.85, an ink edge 1.6 wide) and one empty dashed marker beside it, at the game's proportions.
 
    THE HAND AND THE GRIP
      The hand mark of a pose cell is the engine's grip point for that figure, relative to its body centre (the Grunt 7 right and 2
@@ -101,15 +112,17 @@
      layout()         the cell table, a fresh copy every call: { sheet, cells, unused, background, icon, preview, fps, turn }. cells are 35
                       { name, label, row, col, x, y, w, h, kind ('art' | 'colour'), figure, anim ('walk' | 'run' | 'stand' | 'pose'
                       | 'weapon' | 'idle' | 'fire' | null), frame, frames, order, loop, fps, feet, centre, hand, pivot, swing,
-                      weapon, stage, recoil, colour }: row and col count from 1, x, y, w, h are pixels on the sheet, feet is the
+                      weapon, stage, ground, recoil, colour }: row and col count from 1, x, y, w, h are pixels on the sheet, feet is the
                       feet line's y on the sheet (null where a picture has none, the weapons included), centre the centre mark
                       { x, y }; order [1, 2, 3, 2] on walk, run and stand cells; hand { x, y } on an attack pose cell; pivot
                       { x, y }, swing 'sweep' | 'slam' and weapon 'sword' | 'club' on a weapon cell; stage 0 to 4 on a gate cell
-                      (0 whole, 1 under 75%, 2 under 50%, 3 under 25%, 4 destroyed); null where a field does not apply. Points are
+                      (0 whole, 1 under 75%, 2 under 50%, 3 under 25%, 4 destroyed); ground { x, y, rx, ry } on a tower cell (the circle it stands on, sheet
+                      pixels); null where a field does not apply. Points are
                       sheet pixels. Names: <fig>_walk_1..3, <fig>_pose, <fig>_weapon (fig grunt, brute, giant), charger_run_1..3,
                       guard_stand_1..3, gate_whole, gate_75, gate_50, gate_25, gate_broken, tower_idle, tower_fire_1,
                       tower_fire_2, dart, colour_you, colour_light, colour_dark, colour_lane, colour_ground. unused are the 3
-                      cells not used. preview: { w, h, tiles, swing, jab, stageEvery }. turn is how the game turns each figure for
+                      cells not used. preview: { w, h, tiles, swing, jab, stageEvery } (a tile is { row, word, kind, x, y, w, h, cells, ... } and the
+                      Tower tile also k, dx, unit, plate and marker, the circles it draws, in preview pixels; null on the others). turn is how the game turns each figure for
                       the player at the top: { grunt, brute, giant, guard, gate, tower: 'none' (drawn the same way up), charger:
                       'flip', dart: 'aim' (turned to the way it flies) }. The page, tools/check-packs.mjs and a future pack loader
                       read this one table.
@@ -137,8 +150,8 @@
    }
 
    THE PACKS ON THE PAGE (plan .plans/ltw-slots-run-2-packs.md, step 5; the UI sheet added by step 4 of .plans/ltw-slots-ui-pack.md). All of this needs TWC.slotsPacks (slots-packs.js, loaded after this
-   file, so it is touched only at boot and later, never at load); without it the page is as it was: Humans (the first pack, drawn in the Toybox style) only, no pack buttons.
-     Pack buttons   one #pack-pick-<id> a pack in TWC.slotsPacks.list() (Humans first), the chosen one aria-pressed. A choice calls
+   file, so it is touched only at boot and later, never at load); without it the page is as it was: Blobbins (the first pack, drawn in the Toybox style) only, no pack buttons.
+     Pack buttons   one #pack-pick-<id> a pack in TWC.slotsPacks.list() (Blobbins first), the chosen one aria-pressed. A choice calls
                     wear(id, other(id)), then redraws the filled sheet, the background (both, with and without guides), the icon and the
                     preview from that pack's look. A code pack's pictures are drawn with TWC.packPage's own drawing in the pack's theme;
                     a pack made from files shows the pictures it was given. The save buttons' names carry the id:
@@ -192,7 +205,7 @@
   const FPS = 6;
   const FILL = 0.8;                     // a figure fills about this much of its cell (the dotted box in the template)
   const INK = '#2b2238';
-  const MARK = { feet: '#d0553f', centre: '#2f7fbf', hand: '#1e9a55' };   // the template's marks: red, blue, and green for hand and grip
+  const MARK = { feet: '#d0553f', centre: '#2f7fbf', hand: '#1e9a55', ground: '#8e4fc0' };   // the template's marks: red, blue, green for hand and grip, purple for a tower's ground circle
 
   // Each figure's size and feet line, in sheet pixels, chosen so every frame of it fits inside the dotted box (10% to 90% of its
   // cell) and the figure's frames together are centred on the centre mark. s: the drawing's scale; feet: the feet line, px from the
@@ -208,6 +221,12 @@
     tower: { s: 2.7, feet: 219 },
     dart: { s: 4.4, feet: 62 },
   };
+  // The circle a tower stands on, as the game's board draws it (slots-view.js BOARD_TOWER rx 15 and ry 5.5 game px, the tower picture at
+  // the tower scale TS 0.8; tools/check-packs.mjs reads those numbers from that file and fails on a mismatch). One game px is
+  // FIG.tower.s / TOWER_GAME.scale sheet px, so on the sheet the circle is an ellipse rx 50.6 and ry 18.6. Its front (lower) edge is
+  // on the feet line: the game draws the tower's picture 5.5 px (one ry) below the circle's middle.
+  const TOWER_GAME = { rx: 15, ry: 5.5, scale: 0.8 };
+  const GROUND = { rx: TOWER_GAME.rx / TOWER_GAME.scale * FIG.tower.s, ry: TOWER_GAME.ry / TOWER_GAME.scale * FIG.tower.s };
   // The engine's numbers this file matches: a unit's body centre sits this far above its feet (x scale), the field's values.
   const BODY = { grunt: 11, brute: 15, giant: 15, charger: 9, guard: 11 };
   const WALK_FREQ = { grunt: 8, brute: 5, giant: 5, charger: 14 };   // the engine's stride: sin(phase x freq)
@@ -296,6 +315,7 @@
         swing: o.anim === 'weapon' ? WEAPON[o.figure].swing : null,
         weapon: o.anim === 'weapon' ? WEAPON[o.figure].kind : null,
         stage: typeof o.stage === 'number' ? o.stage : null,
+        ground: o.figure === 'tower' ? { x: x + w / 2, y: y + f.feet - GROUND.ry, rx: GROUND.rx, ry: GROUND.ry } : null,
         recoil: typeof o.recoil === 'number' ? o.recoil : null,
         colour: o.colour || null,
       });
@@ -343,7 +363,7 @@
 
   // The live preview: one row a figure, one tile a move. kind 'frames' (cells in frame order, played by `order` at FPS), 'swing'
   // (a pose and its weapon on the swing clock), 'jab' (one cell pushed forward and back) or 'stages' (the gate's five cells in turn).
-  const PREVIEW = { w: 344, h: 948, tile: 128, rowH: 140, labelW: 70, wideW: 264, wideH: 88 };
+  const PREVIEW = { w: 344, h: 948, tile: 128, rowH: 140, labelW: 70, wideW: 264, wideH: 88, stand: { dx: 38, gap: 60 } };
   const walkCells = (p) => [1, 2, 3].map((k) => p + k);
   const PREVIEW_ROWS = [
     { label: 'Grunt', tiles: [{ word: 'Walk', kind: 'frames', cells: walkCells('grunt_walk_') }, { word: 'Attack', kind: 'swing', fig: 'grunt' }] },
@@ -351,19 +371,31 @@
     { label: 'Giant', tiles: [{ word: 'Walk', kind: 'frames', cells: walkCells('giant_walk_') }, { word: 'Attack', kind: 'swing', fig: 'giant' }] },
     { label: 'Charger', tiles: [{ word: 'Run', kind: 'frames', cells: walkCells('charger_run_') }] },
     { label: 'Guard', tiles: [{ word: 'Stand', kind: 'frames', cells: walkCells('guard_stand_') }, { word: 'Strike', kind: 'jab', cell: 'guard_stand_2' }] },
-    { label: 'Tower', tiles: [{ word: 'Fire', kind: 'frames', cells: ['tower_idle', 'tower_fire_1', 'tower_fire_2'], order: [1, 2, 3] }] },
+    { label: 'Tower', tiles: [{ word: 'Fire', kind: 'frames', cells: ['tower_idle', 'tower_fire_1', 'tower_fire_2'], order: [1, 2, 3], stand: true }] },
     { label: 'Gate', tiles: [{ word: 'Damage', kind: 'stages', cells: GATES.map((gt) => gt[0]), wide: true }] },
   ];
-  function previewTiles() {
+  function previewTiles(cells) {
     const out = [];
     PREVIEW_ROWS.forEach((r, i) => {
       r.tiles.forEach((tl, j) => {
-        const wide = !!tl.wide;
+        const wide = !!tl.wide || !!tl.stand;
         const t = {
           row: r.label, word: tl.word, kind: tl.kind,
-          x: PREVIEW.labelW + j * (PREVIEW.tile + 8), y: 8 + i * PREVIEW.rowH, w: wide ? PREVIEW.wideW : PREVIEW.tile, h: wide ? PREVIEW.wideH : PREVIEW.tile,
+          x: PREVIEW.labelW + j * (PREVIEW.tile + 8), y: 8 + i * PREVIEW.rowH, w: wide ? PREVIEW.wideW : PREVIEW.tile, h: tl.stand ? PREVIEW.tile : wide ? PREVIEW.wideH : PREVIEW.tile,
           cells: [], order: null, fps: null, pose: null, weapon: null, swing: null, extra: null, every: null, view: null,
+          k: null, dx: 0, unit: null, plate: null, marker: null,
         };
+        // A tile that stands its figure on the game's circles (the Tower tile): the cell is copied k preview px to a sheet px, dx px right
+        // of the tile's left edge; plate is the solid circle under the tower and marker the empty dashed one beside it (preview px, middle
+        // and radii), unit the preview px to a game px (for line widths). The picture's feet line is one ry below the circles' middle.
+        if (tl.stand) {
+          const g = (cells || []).find((c) => c.name === tl.cells[0]), k = PREVIEW.tile / CELL;
+          if (g && g.ground) {
+            t.k = k; t.dx = PREVIEW.stand.dx; t.unit = k * FIG.tower.s / TOWER_GAME.scale;
+            t.plate = { x: t.x + t.dx + (g.ground.x - g.x) * k, y: t.y + (g.ground.y - g.y) * k, rx: g.ground.rx * k, ry: g.ground.ry * k };
+            t.marker = { x: t.plate.x + PREVIEW.stand.gap, y: t.plate.y, rx: t.plate.rx, ry: t.plate.ry };
+          }
+        }
         if (tl.kind === 'frames') { t.cells = tl.cells.slice(); t.order = (tl.order || ORDER).slice(); t.fps = FPS; }
         else if (tl.kind === 'swing') {
           t.pose = tl.fig + '_pose'; t.weapon = tl.fig + '_weapon'; t.cells = [t.pose, t.weapon];
@@ -390,7 +422,7 @@
       cells, unused,
       background: { w: BG.w, h: BG.h, box: { w: BG.box.w, h: BG.box.h }, scale: BG.scale, guides: guideBox() },
       icon: { w: ICON.w, h: ICON.h },
-      preview: { w: PREVIEW.w, h: PREVIEW.h, tiles: previewTiles(), swing: Object.assign({}, SWING), jab: Object.assign({}, JAB), stageEvery: STAGE_EVERY },
+      preview: { w: PREVIEW.w, h: PREVIEW.h, tiles: previewTiles(cells),swing: Object.assign({}, SWING), jab: Object.assign({}, JAB), stageEvery: STAGE_EVERY },
       fps: FPS,
       turn: turnTable(),
     };
@@ -586,6 +618,15 @@
       label(ctx, 'up', p.x + 16, c.y + 104, 13, false, '#6b604f', 'left');
       ring(ctx, p.x, p.y, 'grip', p.x + 18, p.y, 'left');
     } else {
+      // a tower's ground circle: dashed, in its own colour, its front edge on the feet line (drawn first, so the red line is over it)
+      if (c.ground) {
+        const g = c.ground;
+        ctx.setLineDash([10, 7]);
+        ctx.strokeStyle = MARK.ground; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(g.x, g.y, g.rx, g.ry, 0, 0, PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        label(ctx, 'ground', g.x, g.y + g.ry + 17, 15, true, MARK.ground, 'center');
+      }
       // the feet line
       if (c.feet != null) {
         ctx.setLineDash([16, 9]);
@@ -1000,6 +1041,25 @@
     return false;
   }
 
+  // The Tower tile's circles, drawn before the picture (so under it), as the game's board draws them (slots-view.js drawTowerPlate and
+  // drawTowerMarker, sizes in game px times tile.unit): a solid plate in the side's light colour at 0.85 with an ink edge 1.6 wide under
+  // the standing tower, and beside it one empty marker, dashed in the side's dark colour over a faint light fill, at 0.55.
+  function drawGround(ctx, th, tile) {
+    const P = tile.plate, M = tile.marker, u = tile.unit;
+    if (!P || !M || !(u > 0)) return;
+    const light = colourOf(th, 'youLight', '#a6e1ff'), dark = colourOf(th, 'youDark', '#1f6f99'), ink = colourOf(th, 'ink', INK);
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.ellipse(P.x, P.y, P.rx, P.ry, 0, 0, PI * 2);
+    ctx.globalAlpha = 0.85; ctx.fillStyle = light; ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = ink; ctx.lineWidth = 1.6 * u; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(M.x, M.y, M.rx, M.ry, 0, 0, PI * 2);
+    ctx.globalAlpha = 0.55 * 0.3; ctx.fillStyle = light; ctx.fill();
+    ctx.globalAlpha = 0.55; ctx.setLineDash([4 * u, 3 * u]); ctx.strokeStyle = dark; ctx.lineWidth = 1.8 * u; ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
   // Each tile copies the sheet's cells: frames in their order at 6 a second, an attack as its pose and its weapon on the swing clock,
   // the Guard's jab, the gate's stages. Only the extras marked "game adds" are drawn here. With a ready look of TWC.slotsPacks (the
   // look argument) the figures are drawn by that script's helpers, the way the match draws them, from the look's own sheet; a tile
@@ -1026,7 +1086,9 @@
       ctx.beginPath(); ctx.rect(tile.x, tile.y, tile.w, tile.h); ctx.clip();
       if (tile.kind === 'frames') {
         const n = tile.order.length, i = Math.floor(t * tile.fps + 1e-9) % n, fr = tile.order[i], name = tile.cells[fr - 1];
-        if (!(SPK && viaHelper(ctx, SPK, look, byName[name], tile.x, tile.y, tile.w / CELL))) copyCell(ctx, src, lc[name], tile.x, tile.y, tile.w / CELL, ks);
+        const kf = tile.k || tile.w / CELL, xf = tile.x + (tile.dx || 0);        // the Tower tile stands its picture on the game's circles
+        if (tile.plate) drawGround(ctx, th, tile);
+        if (!(SPK && viaHelper(ctx, SPK, look, byName[name], xf, tile.y, kf))) copyCell(ctx, src, lc[name], xf, tile.y, kf, ks);
         note = 'frame ' + fr + ' of ' + tile.cells.length;
       } else if (tile.kind === 'swing') {
         const pose = byName[tile.pose], wc = byName[tile.weapon], lpose = lc[tile.pose], lwc = lc[tile.weapon];
@@ -1724,7 +1786,7 @@
       paint(E.icon, 'icon');
       paint(E.uiFilled, 'ui', { filled: true });
       PAGE.uiShown = { id: 'base', source: 'base' };
-      setText(E.uiNote, 'Humans has no UI sheet, so the game uses the base UI. This is the base UI as a sheet.');
+      setText(E.uiNote, 'Blobbins has no UI sheet, so the game uses the base UI. This is the base UI as a sheet.');
     }
     // the switches and the save buttons
     on(E.showBlank, 'click', () => draw({ sheet: 'blank' }));

@@ -12,8 +12,8 @@
                       RETIRED when retire is a function; TWC.orcsPack.install() when it is a function (its return is kept as orcs;
                       null when it is missing or threw); then list() and retired() are read. Never throws. A second call changes
                       nothing and returns the same values.
-   After apply() on a page with the Orcs scripts and a canvas, list() is Humans then Orcs, other('toy') is 'orcs' and
-   other('orcs') is 'toy'. With no Orcs scripts or no canvas, list() is Humans alone. */
+   After apply() on a page with the Orcs scripts and a canvas, list() is Blobbins then Orcs, other('toy') is 'orcs' and
+   other('orcs') is 'toy'. With no Orcs scripts or no canvas, list() is Blobbins alone. */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
