@@ -18,7 +18,7 @@
    wrapper round a match). All are written only by tools/sync-slots.mjs and proved by its --check against SYNC.json. They are
    never edited here.
    This file uses them only through TWC.mount, TWC.setCurrentLook, TWC.slots.create, TWC.slotsView (styles, picker), TWC.slotsModes
-   .round4.runnable (the system is the one constant SYSTEM below), TWC.slotsSfx.unlock (the first tap), TWC.slotsPacks (THE LOOKS
+   .round5.runnable (the system is the one constant SYSTEM below), TWC.slotsSfx.unlock (the first tap), TWC.slotsPacks (THE LOOKS
    below), TWC.slotsRoster.apply (once, at boot), TWC.menuScreen.make, TWC.menuList.listScreen, TWC.menuKit.title, TWC.menuTrans.wrap and off, TWC.slotsField.on and
    TWC.menuBattle (wrap, pause, resume, paused, ask, asking). It never reads the Rival's dock.
 
@@ -136,7 +136,7 @@
      storage         the backing storage, an object with getItem and setItem (removeItem optional). Set it before boot to inject
                      one (a test's memory object); left null, boot uses the window's localStorage, and memory when that is
                      missing or throws
-     rules()         the Round four rules object (TWC.slots.create({ system: 'round4', seed: 1 }).R, made once and cached).
+     rules()         the Round five rules object (TWC.slots.create({ system: 'round5', seed: 1 }).R, made once and cached).
                      Read it; never write it
      styles()        the nine Rival styles, copies of TWC.slotsView.styles: [{ id, name, group, how }] in the picker's order
      levels          the five difficulty levels' Rival style ids, easiest first: ['armyOnly', 'buffsOnly', 'planner', 'mix',
@@ -172,8 +172,13 @@
                      last net state, 'over' after a normal end), phase (the online screen's: connecting | searching | found |
                      starting | playing | over | end | unavailable), end (null | 'left' | 'gone' | 'desync'), backend, role,
                      me, opponentName, opponentLook, tick, target, waiting, lockState, late, hashes, lastHashTick, away, note
-                     (the pill the match shows now, '' for none) }; the session fields are null before 'found' and after an
-                     'opponent-left' search. It stays readable on the end screens until the flow is left
+                     (the pill the match shows now, '' for none), lead (the match driver's lead() now, in seconds: the time
+                     from now until a tap sent now shows its effect; null when no online match is shown or the driver has none),
+                     ahead (the number of taps the shown match is showing ahead, the length of its s.ahead.list; 0 when the view
+                     has no s.ahead), link (the session's link() readout, { samples, typical, slow, worst } in ms, or null under
+                     20 samples), waitedMs (whole ms the engine has waited for the opponent in this flow's match, 0 before one) };
+                     the session fields are null before 'found' and after an 'opponent-left' search. It stays readable on the end
+                     screens until the flow is left
      ready           false until the first screen has been shown
      version()       the build's version text { short, full }, read from the page's window.ATW_BUILD (the booted page's window,
                      else the global) on every call, with no clock object (the date is read from the string). full:
@@ -232,7 +237,7 @@
        rival     a Rival style id. Solo default: ?rival when given, else app.levels[app.level()]. Gauntlet default 'mix'
        seed      the match seed (a finite number, rounded, at least 1). Default: the store's seedNext, taken at the swap and
                  then raised by one (so each new match is a new seed without any system random)
-       mods      optional rules override, passed to TWC.slots.create({ system: 'round4', seed, mods }) (mods.R overrides rules)
+       mods      optional rules override, passed to TWC.slots.create({ system: 'round5', seed, mods }) (mods.R overrides rules)
        stage     optional (a Gauntlet stage number); kept in app.last and app.params
        title     optional, a non-empty string: the doors card's title (default "Get ready!"); a Gauntlet stage passes "Stage n"
        enter     optional: 'gate' (the default: the doors, the card and 3, 2, 1), 'again' (the doors shut and open, no card) or
@@ -248,10 +253,10 @@
                  from it
      At the swap it sets TWC.host = { rival, seed, mods (when given), card: false, onEnd } (slots-view.js, "The hosted mode";
      card false: the session draws no result card and the result carries lines { how, hp }) and shows 'match' (params { kind,
-     stage, rival, seed }), mounting TWC.menuTrans.wrap(TWC.menuBattle.wrap(TWC.slotsModes.round4.runnable, { top: 'pause',
+     stage, rival, seed }), mounting TWC.menuTrans.wrap(TWC.menuBattle.wrap(TWC.slotsModes.round5.runnable, { top: 'pause',
      buttons, onResult(id) (the default handling or onButton), onQuit() (app.quit()) }), enter). The wrapper draws the pause
      button, the paused card and the result card ("VICTORY", "DEFEAT" or "DRAW", the result's lines and the buttons). result =
-     { won: true | false | null (a draw), hp: [yours, theirs], time (seconds), rival, seed, system: 'round4', lines }. On the end
+     { won: true | false | null (a draw), hp: [yours, theirs], time (seconds), rival, seed, system: 'round5', lines }. On the end
      the app records the result in the store (records) once per match, remembers it in app.last, then calls opts.onEnd. A match
      quit before its end records nothing.
 
@@ -268,8 +273,11 @@
        difficulty  0..4, an index into app.levels; default 2. Owner: the difficulty screen
        seedNext    integer >= 1, the next default match seed; default 1. Owner: the app
        records     { played, won, lost, drawn, byLevel: [{ played, won }] x 5 (by difficulty index), fastestWin: seconds |
-                   null, online: { played, won } }; default all 0 and null. A stored object without online reads as online 0
-                   of 0. Owner: the app (every hosted match's end adds to played and won / lost / drawn; a solo match also adds
+                   null, online: { played, won, link? } }; default all 0 and null. A stored object without online reads as
+                   online 0 of 0. online.link is the last online match's link readout, { typical, slow, worst, samples, waited
+                   (ms the engine waited for the opponent), delay (ms a tap waits: the lockstep delay times the tick) }, stored
+                   when the match is counted and its session's link() gave an object; the reader keeps it only when all six are
+                   finite numbers of 0 or more, else drops it (a stored object without it reads as today). Owner: the app (every hosted match's end adds to played and won / lost / drawn; a solo match also adds
                    to byLevel[the level when it started] and, on a win, lowers fastestWin to its time; an online result adds to
                    played and won / lost / drawn and to online.played and, on a win, online.won, never to byLevel or
                    fastestWin; see THE ONLINE FLOW for what counts)
@@ -318,7 +326,7 @@
               { id 'back', icon 'back', onTap app.back() (to the menu, the net layer reset at the swap as Cancel does) },
               shown while the phase is connecting, searching or unavailable, hidden from "Opponent found" on and on the end
               screens. Reaching it from any other screen starts a search. back 'menu'.
-     match    TWC.slotsModes.round4.runnable exactly as the sheet runs it, on the house board (see boot), hosted (solo, Gauntlet) or driven (online), inside
+     match    TWC.slotsModes.round5.runnable exactly as the sheet runs it, on the house board (see boot), hosted (solo, Gauntlet) or driven (online), inside
               TWC.menuBattle. back: the quit target (online: the leave card).
 
    ============================================================================================================
@@ -381,7 +389,12 @@
                                startAt held between the rules' time t and t + one tick, still while the engine waits and t once
                                over; send(a) is session.lock.queue(TWC.slotsMirror.flipAction(a)); note() is "Waiting for
                                opponent" once the engine has been waiting, or session.opponentAway has been true, for NOTE_AFTER_MS
-                               (1000 ms) without a break, else ''. No bot is made.
+                               (1000 ms) without a break, else ''. lead() is 0 when the flow moved on, the lock's state is not
+                               'run' or the match is over, else the seconds from now to the end of the tick a tap sent now would
+                               apply on, (targetTick + delay + 1) ticks after the start minus the server's seconds since the start,
+                               held between one tick and (delay + 2) ticks (the view reads it to show a tap ahead; a view without
+                               that never calls it). advance() also adds, while the match is live and the engine is waiting, the
+                               server time since its last call (at most 250 ms a call) to the flow's waitedMs. No bot is made.
        a normal end            (no net state) the wrapper's result card: the result is recorded, "Play again" searches again
                                (back to the online screen, a new find), "Menu" calls reset() and goes to 'menu'
        left, gone, desync      the end screen (the match unmounted when it is up or on its way; it works before the match too)
@@ -399,9 +412,10 @@
   TWC.slotsScreens = TWC.slotsScreens || {};
 
   const LOOK = 'toy';
-  // The rules system the game plays: Round four (Round three with no big versions; plan
-  // .plans/ltw-slots-run-1-sound-no-big-pack-page.md, step 8). slots-ui.js, slots-net.js and slots-lockstep.js name it too.
-  const SYSTEM = 'round4';
+  // The rules system the game plays: Round five (Round four with the Meteor dealt, Spark as a storm cloud and buffs that start their
+  // time again; plan .plans/ltw-flags-meteor-cloud-into-game.md, step 2; Round four was the game's system from plan
+  // .plans/ltw-slots-run-1-sound-no-big-pack-page.md, step 8, and the guided first match in learn-core.js still plays it). slots-ui.js, slots-net.js and slots-lockstep.js name it too.
+  const SYSTEM = 'round5';
   // The lane width of the board the game plays on: the new board of concept sheet 10 (phone 3), lane 240 over
   // TWC.slotsView.BOARD_NEW. null means the old board. boot sets it as TWC.slotsView.boardLive.base (THE APP, boot).
   const BOARD_LANE = 240;
@@ -637,6 +651,32 @@
     store.set('seedNext', n + 1);
     return n;
   }
+  // A stored link readout: all six fields finite numbers of 0 or more, else null (the reader drops it).
+  const LINK_KEYS = ['typical', 'slow', 'worst', 'samples', 'waited', 'delay'];
+  function linkRead(v) {
+    if (!isObj(v)) return null;
+    const out = {};
+    for (const k of LINK_KEYS) {
+      if (typeof v[k] !== 'number' || !Number.isFinite(v[k]) || v[k] < 0) return null;
+      out[k] = v[k];
+    }
+    return out;
+  }
+  // The readout of an online flow's session, as the store keeps it, or null (no session, no link() or under 20 samples).
+  function linkOfFlow(on) {
+    const sess = on && on.sess;
+    if (!sess || !isFn(sess.link)) return null;
+    let l = null;
+    try { l = sess.link(); } catch (e) { log('link', e); }
+    if (!isObj(l)) return null;
+    const real = sess.lock && sess.lock.real;
+    const dt = real && real.R ? num(real.R.dt, 0) : 0;
+    const delay = sess.lock ? num(sess.lock.delay, 0) : 0;
+    return linkRead({
+      typical: l.typical, slow: l.slow, worst: l.worst, samples: l.samples,
+      waited: Math.round(num(on.waitedMs, 0)), delay: Math.round(delay * (dt > 0 ? dt * 1000 : 100)),
+    });
+  }
   function recordsOf(v) {
     const r = blankRecords();
     if (!isObj(v)) return r;
@@ -649,16 +689,23 @@
     }
     r.fastestWin = typeof v.fastestWin === 'number' && Number.isFinite(v.fastestWin) && v.fastestWin >= 0 ? v.fastestWin : null;
     // an object stored before online play has no online key: it reads as 0 of 0
-    if (isObj(v.online)) r.online = { played: int(v.online.played, 0, 0, 1e9), won: int(v.online.won, 0, 0, 1e9) };
+    if (isObj(v.online)) {
+      r.online = { played: int(v.online.played, 0, 0, 1e9), won: int(v.online.won, 0, 0, 1e9) };
+      const lk = linkRead(v.online.link);
+      if (lk) r.online.link = lk;
+    }
     return r;
   }
-  function record(run, res) {
+  // on: the online flow (its session's link readout is stored with the count; a match with no readout keeps the last one)
+  function record(run, res, on) {
     const r = recordsOf(store.get('records'));
     r.played++;
     if (res.won === true) r.won++; else if (res.won === false) r.lost++; else r.drawn++;
     if (run.kind === 'online') {
       r.online.played++;
       if (res.won === true) r.online.won++;
+      const lk = linkOfFlow(on);
+      if (lk) r.online.link = lk;
     }
     if (run.kind === 'solo') {
       const b = r.byLevel[run.level];
@@ -729,7 +776,7 @@
     // an online match counts once: not again when its flow already counted it
     const counted = run.kind === 'online' && run.on && run.on.counted;
     if (run.kind === 'online' && run.on) run.on.counted = true;
-    if (!counted) { try { record(run, run.result); } catch (e) { log('record', e); } }
+    if (!counted) { try { record(run, run.result, run.on); } catch (e) { log('record', e); } }
     if (run.onEnd) { try { run.onEnd(clone(run.result)); } catch (e) { log('onEnd', e); } }
   }
   // A result button (the wrapper's onResult, or the session's onButton without the wrapper).
@@ -745,7 +792,7 @@
     } else if (id === 'menu') go('menu');
     else if (id === 'map') go('gauntlet');
   }
-  // The match's runnable at the swap: the round4 runnable inside TWC.menuBattle (pause or leave in the corner, the result card).
+  // The match's runnable at the swap: the round5 runnable inside TWC.menuBattle (pause or leave in the corner, the result card).
   function matchMount(run) {
     const m = matchRunnable();
     if (!m || !run) return null;
@@ -903,7 +950,7 @@
   function abandon(on) {
     if (!on || on.counted || on.phase !== 'playing') return;
     on.counted = true;
-    try { record({ kind: 'online' }, { won: false }); } catch (e) { log('record', e); }
+    try { record({ kind: 'online' }, { won: false }, on); } catch (e) { log('record', e); }
   }
   // Starts a new flow: 'connecting' at once, then the net layer's states. Ends whatever flow ran before.
   function onlineFind() {
@@ -976,7 +1023,7 @@
     if (sess) on.sess = sess;
     if (!on.counted) {
       if (st === 'desync') on.counted = true;                // nothing is counted, now or later
-      else if (reached) { on.counted = true; try { record({ kind: 'online' }, { won: true }); } catch (e) { log('record', e); } }
+      else if (reached) { on.counted = true; try { record({ kind: 'online' }, { won: true }, on); } catch (e) { log('record', e); } }
     }
     const t = headed();
     if ((t ? t.id : S.screen) !== 'online') showOnline();
@@ -1000,8 +1047,9 @@
     const L = sess.lock;
     const M = TWC.slotsMirror;
     const mir = sess.me === 1 && M && isFn(M.make) ? M.make() : null;
-    const d = { clock: 0, note: '', waitSince: null, awaySince: null };
+    const d = { clock: 0, note: '', waitSince: null, awaySince: null, lastNow: null };
     const shown = () => (mir ? mir.update(L.real) : L.real);
+    if (typeof on.waitedMs !== 'number') on.waitedMs = 0;       // the time the engine waited for the opponent (ms), kept on the flow
     return {
       match: shown,
       advance() {
@@ -1018,6 +1066,9 @@
           d.clock = Math.max(Math.min(d.clock, t + dt), Math.min(Math.max(el, t), t + dt));
         }
         const live = !real.over && L.state === 'run';
+        // the time the engine waited, from the server clock: since the last call, at most 250 ms a call
+        if (live && L.waiting && d.lastNow != null) on.waitedMs += Math.min(250, Math.max(0, now - d.lastNow));
+        d.lastNow = now;
         d.waitSince = live && L.waiting ? (d.waitSince == null ? now : d.waitSince) : null;
         d.awaySince = live && sess.opponentAway ? (d.awaySince == null ? now : d.awaySince) : null;
         const long = (since) => since != null && now - since >= NOTE_AFTER_MS;
@@ -1029,6 +1080,21 @@
         return L.queue(f) === true;
       },
       note() { return d.note; },
+      // the seconds from now until a tap sent now shows its effect (the end of the tick it applies on); 0 when there is no such time
+      lead() {
+        try {
+          if (S.on !== on) return 0;
+          const real = L.real;
+          if (!real || real.over || L.state !== 'run') return 0;
+          const dt = real.R && num(real.R.dt, 0) > 0 ? real.R.dt : 0.1;
+          const delay = num(L.delay, NaN);
+          const elapsed = (Number(sess.serverNow()) - Number(sess.startAt)) / 1000;
+          const due = (Number(sess.targetTick()) + delay + 1) * dt;
+          const v = due - elapsed;
+          if (!Number.isFinite(v)) return 0;
+          return Math.min(Math.max(v, dt), (delay + 2) * dt);
+        } catch (e) { return 0; }
+      },
     };
   }
   // 'playing': a change to the match screen, driven by the session (made at the swap, onlineMatch). It enters with the fade, which
@@ -1097,11 +1163,16 @@
     const sess = on.sess, L = sess && sess.lock ? sess.lock : null, st = L && L.stats ? L.stats : null;
     let target = null;
     if (sess) { try { target = sess.targetTick(); } catch (e) { target = null; } }
-    let note = '';
+    let note = '', lead = null, ahead = 0, link = null;
     if (S.screen === 'match' && onlineRun()) {
       const s = stateNow();
       note = s && s.host && typeof s.host.note === 'string' ? s.host.note : '';
+      const drv = s && s.host ? s.host.driver : null;
+      if (drv && isFn(drv.lead)) { try { const v = drv.lead(); lead = typeof v === 'number' && Number.isFinite(v) ? v : null; } catch (e) { lead = null; } }
+      // the view's list of taps shown ahead (the sheet's s.ahead); a copy of the view without it reads 0
+      ahead = s && isObj(s.ahead) && Array.isArray(s.ahead.list) ? s.ahead.list.length : 0;
     }
+    if (sess && isFn(sess.link)) { try { link = sess.link() || null; } catch (e) { link = null; } }
     return {
       state: on.state, phase: on.phase, end: on.end, backend: on.backend,
       role: sess ? sess.role : null, me: sess ? sess.me : null, opponentName: sess ? sess.opponentName : null,
@@ -1109,6 +1180,7 @@
       tick: L ? L.tick : null, target, waiting: L ? !!L.waiting : null, lockState: L ? L.state : null,
       late: st ? st.late : null, hashes: st ? st.hashes : null, lastHashTick: st ? st.lastHashTick : null,
       away: sess ? !!sess.opponentAway : null, note,
+      lead, ahead, link, waitedMs: Math.round(num(on.waitedMs, 0)),
     };
   }
 
@@ -1558,6 +1630,16 @@
     live.base = want ? Object.freeze(Object.assign({ laneW: BOARD_LANE }, V.BOARD_NEW)) : null;
   }
 
+  // The Rally flags: on exactly when the wide board is in force (the same condition as putBoard), off with ?board=old. A
+  // slots-view.js without FEEL.flags is left alone. Never throws.
+  function putFlags(query) {
+    const V = TWC.slotsView;
+    const feel = V && typeof V === 'object' && V.FEEL && typeof V.FEEL === 'object' ? V.FEEL : null;
+    const flags = feel && feel.flags && typeof feel.flags === 'object' ? feel.flags : null;
+    if (!flags) return;
+    flags.on = typeof BOARD_LANE === 'number' && isFinite(BOARD_LANE) && isObj(V.BOARD_NEW) && query.board !== 'old';
+  }
+
   function boot(doc) {
     if (!doc || S.booted) return;
     S.booted = true;
@@ -1566,6 +1648,7 @@
     S.win = doc.defaultView || g;
     const query = parseQuery(S.win.location ? S.win.location.search : '');
     putBoard(query);
+    putFlags(query);
 
     // capture mode first: before anything mounts
     if (query.capture === '1' || query.capture === 'true' || S.win.TWC_CAPTURE === true) {

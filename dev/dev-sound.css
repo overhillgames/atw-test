@@ -1,0 +1,139 @@
+/* dev-sound.css: the Sound tab's own layout (plan .plans/ltw-dev-page.md, step 4). The shared look is dev.css; this file only
+   places the list and the moment card, draws the "fired in the last moment" mark, and lays out "Your sounds" (the card, the
+   row lines, the "yours" badge; plan .plans/ltw-dev-sound-drop-in.md). No long dashes in this file. */
+
+/* two columns: the list, and the moment card kept in view while the list scrolls */
+.dev-sound-split { grid-template-columns: minmax(0, 1fr) minmax(0, 540px); }
+.dev-sound-list { min-width: 0; }
+.dev-sound-side { position: sticky; top: 100px; align-self: start; min-width: 0; }
+.dev-sound-moment { max-height: calc(100vh - 116px); overflow-y: auto; }
+
+/* the effects: one flat block per effect, its versions as chips */
+.dev-sound-effect + .dev-sound-effect { margin-top: 14px; }
+.dev-sound-effect > * + * { margin-top: 10px; }
+.dev-sound-version { display: inline-flex; align-items: center; gap: 6px; }
+
+/* the "fired in the last moment" mark: a gold dot before the row's name */
+.dev-sound-dot, .dev-row.is-fired .dev-row-name::before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 7px;
+  vertical-align: 1px;
+  background: var(--dev-gold);
+  border: 2px solid var(--dev-ink);
+  border-radius: 50%;
+}
+.dev-row.is-fired { background: linear-gradient(to right, var(--dev-gold-light), transparent 60%); border-radius: var(--dev-r-s); }
+.dev-sound-legend { display: flex; align-items: center; }
+
+/* the moment picker: smaller chips, so all of them fit in a few rows */
+.dev-sound-picks { gap: 6px; }
+.dev-sound-picks .dev-chip { min-height: 28px; padding: 2px 11px; font-size: 13px; }
+.dev-sound-status { min-width: 0; }
+.dev-sound-title { font-size: 16px; font-weight: 900; }
+.dev-sound-moment > .dev-sound-title + .dev-note { margin-top: 2px; }
+
+/* the match beside what fired */
+.dev-sound-stage { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 14px; align-items: start; }
+.dev-sound-screen { position: relative; width: 220px; }
+.dev-sound-holder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 9 / 16;
+  padding: 12px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--dev-soft);
+  background: var(--dev-well);
+  border: var(--dev-line) dashed var(--dev-ink);
+  border-radius: var(--dev-r-m);
+}
+.dev-sound-log { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.dev-sound-log h4 { margin: 0; }
+.dev-sound-fired {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 300px;
+  overflow-y: auto;
+  background: var(--dev-cream);
+  border: 2px solid var(--dev-well);
+  border-radius: var(--dev-r-s);
+}
+.dev-sound-fired:empty { display: none; }
+.dev-sound-fired-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 3px 6px;
+  font: 13px/1.3 var(--dev-font);
+  color: var(--dev-ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.dev-sound-fired-line:hover { background: var(--dev-gold-light); }
+.dev-sound-at { flex: none; min-width: 58px; font: 700 12px/1.3 var(--dev-mono); color: var(--dev-soft); font-variant-numeric: tabular-nums; }
+.dev-sound-what { min-width: 0; overflow-wrap: anywhere; }
+
+/* "Your sounds" (plan .plans/ltw-dev-sound-drop-in.md, Contract F2). The row lines stay hidden until the section has is-mine
+   ("Replace one by one" or a file set); the grid gains its mine area only then, so the rows look as before until asked. */
+.dev-sound .dev-mine { display: none; }
+.dev-sound.is-mine .dev-row.has-mine { grid-template-areas: "main len" "play play" "mine mine"; }
+.dev-sound.is-mine .dev-mine {
+  grid-area: mine;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.dev-sound .dev-mine-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  padding: 3px 6px;
+  border-radius: var(--dev-r-s);
+  transition: background 120ms;
+}
+.dev-sound .dev-mine-item.is-over, .dev-sound .dev-row.has-mine.is-over { background: var(--dev-gold-light); }
+.dev-sound .dev-mine-tag { font: 800 12.5px/1.3 var(--dev-font); color: var(--dev-ink); }
+.dev-sound .dev-mine-name {
+  padding: 1px 7px;
+  font: 700 12.5px/1.4 var(--dev-mono);
+  color: var(--dev-ink);
+  background: var(--dev-well);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.dev-sound .dev-mine-file { min-width: 0; font-size: 13px; font-weight: 700; color: var(--dev-ink); overflow-wrap: anywhere; }
+.dev-sound .dev-mine-item .dev-note { font-size: 12.5px; }
+.dev-sound .dev-mine-count { font-size: 13.5px; font-weight: 800; }
+.dev-sound .dev-mine-result { font-weight: 700; color: var(--dev-ink); }
+.dev-sound .dev-mine-card .dev-bar { flex-wrap: wrap; align-items: center; }
+/* the "yours" badge on a line of What fired that played the reader's file */
+.dev-sound .dev-mine-badge { flex: none; padding: 0 6px; font-size: 10px; background: var(--dev-purple-light); border-width: 1.5px; }
+@media (min-width: 1100px) {
+  .dev-sound.is-mine .dev-row.has-mine { grid-template-areas: "main len play" "mine mine mine"; }
+}
+
+/* narrower windows: one column, the moment card no longer sticky, the strip under the match */
+@media (max-width: 1100px) {
+  .dev-sound-split { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); }
+  .dev-sound-stage { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .dev-sound-log { width: 100%; }
+}
+@media (max-width: 900px) {
+  .dev-sound-split { grid-template-columns: minmax(0, 1fr); }
+  .dev-sound-side { position: static; }
+  .dev-sound-moment { max-height: none; overflow: visible; }
+}

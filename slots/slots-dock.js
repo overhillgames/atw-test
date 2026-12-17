@@ -47,6 +47,16 @@
    (2026-12-10)" (raw file tools\out-screen-shield15-round4.txt) for every figure it measured; what it did not measure again is marked
    through `was` (round4 shield 20 and Quick march 3, round4b Quick march 3), and wasOf names Quick march's cost as it names the shield's.
 
+   ROUND FIVE (2026-12-14, step 3 of .plans/ltw-flags-meteor-cloud-into-game.md; step 1 made the rules): a seventh tab, round5 "Round
+   five", last, with round4's verb and start line. Its rules are round4's with the Meteor dealt (thirteen cards), Spark a storm cloud
+   (cards.spark.cloud) and buffs that start their time again (buffs.mode 'refresh'). Every word below is read from the rules in force, so
+   only round5 says any of it: the Meteor's face "10 to their gate", its "The cards" sentence (the damage and the flight time), Spark's face
+   "<dmg> to all under the cloud" (or "Cloud: <dmg> to all" where that would go under 9 px) and its storm cloud sentence (the delay and the
+   damage), and the tail's "starts its time again". The Meteor joins POOL, SHORT and TINT (Spark's), and the Rival's last-card chip falls
+   back to kit.cardName for a card with no short name. FACTS.round5 is FACTS.round4, figure for figure (nothing was measured on round5), with
+   a was naming the three changes and one more wasNote sentence: the figures were measured on Round four and not again on Round five.
+   This page does not draw the Meteor's streak, the cloud or the flags: the view's stand-ins show (a plain gate hit, the old Spark bolts).
+
    The match, the Rival, the start screen with the Rival picker, the hint bubble, the refusal ring, the result card and capture
    auto-play belong to the shared session (TWC.slotsView.session). This file supplies, once for all four tabs:
      FACTS        the measured lines each tab shows (top of the file; source: the lab header, tools\slots-sim.mjs, as round three's
@@ -95,7 +105,7 @@
 
    TWC.slotsModes[id] = { id, name, verb, runnable, make(opts) -> runnable, status, targets(state) -> { card(id), option(i), lock(i),
                           reroll, again, play, style(id) }, text: { rule, thumb, win, found, weak }, parts(state) } for round4,
-                          round4b, round3, round3b, round2 and base.
+                          round4b, round3, round3b, round2, base and round5.
    make(opts) (THE BOARD, slots-view.js): a new session runnable identical to runnable except board: opts.board and seed: opts.seed
    (default 1); runnable itself is untouched. THE GATE STOP (2026-12-09, .plans\ltw-gate-stop-board-cleanups.md V4): the card faces
    read the session's board (s.view.board): on a board with towers 'row' (BOARD_NEW) the Tower upgrade's face reads "Add a tower",
@@ -183,6 +193,8 @@
                    the time cap) at the time, and barricade { cost, raid, shove } (the Barricade's cost, raid-only, wall; 2026-12-08)
                    and time { cap, at, mult, every, open? } (R.timeCap, R.late.at, .mult, .every and R.open; NO TIME LIMIT, 2026-12-08)
                    and bombard (false: the figures were read with no Bombard in the pool; 2026-12-09)
+                   and meteor (false: no Meteor in the pool), cloud (false: a Spark without cards.spark.cloud) and buffs (R.buffs.mode
+                   at the time; round5, 2026-12-14)
                    (any key may be left out). foundOf compares them with the tab's rules at load and, where any
                    differs, its first line says the figures are from the older rules and names each change (only the ones that
                    differ, numbers through fmt); with no was, or no difference, the line is as before. Update was (or drop it)
@@ -322,32 +334,45 @@
       styles: { mix: 46.3, reactor: 49, planner: 66, rareHunter: 100, coinFlip: 50, armyOnly: 88, buffsOnly: 78, firstCard: 51, adaptive: 12.8 },
     },
   };
+  // ROUND FIVE (2026-12-14, step 3 of .plans\ltw-flags-meteor-cloud-into-game.md; the lab header's block "ROUND FIVE (2026-12-14): NOT
+  // MEASURED"): round5 is round4 with the Meteor dealt, Spark a storm cloud and buffs that start their time again. Nothing was measured on
+  // it, so its figures are round4's, every one, taken from FACTS.round4 as they stand. Its was is round4's plus the three changes (no Meteor
+  // in the pool, no cloud, buffs that added their time), so wasOf names them in the first "What the bots found" line, and its wasNote adds
+  // one sentence saying the figures were measured on Round four and not again on this tab.
+  FACTS.round5 = Object.assign({}, FACTS.round4, {
+    was: Object.assign({}, FACTS.round4.was, { meteor: false, cloud: false, buffs: 'topup' }),
+    wasNote: FACTS.round4.wasNote + ' Every figure on this tab, the ones measured again included, was measured on Round four and not again on Round five: the Meteor, the Spark cloud and buffs that start their time again were never measured.',
+  });
 
   if (!TWC.slotsView || !TWC.slots) return;
   const V = TWC.slotsView, K = V.kit, L = V.layout, SL = TWC.slots;
 
-  /* ------------------------------------------------------------------ the six tabs, in the page's order */
-  const SYSTEM_IDS = ['round4', 'round4b', 'round3', 'round3b', 'round2', 'base'];
-  const TAB = { round4: 'Round four', round4b: 'Lighter wall', round3: 'Round three', round3b: 'Softer wall', round2: 'Round two', base: 'Base' };
+  /* ------------------------------------------------------------------ the seven tabs, in the page's order */
+  // ROUND FIVE (2026-12-14, step 3 of .plans\ltw-flags-meteor-cloud-into-game.md): round5 "Round five" is the seventh tab, last; its verb
+  // and start line are round4's. The Meteor joins POOL, SHORT and TINT (Spark's tint).
+  const SYSTEM_IDS = ['round4', 'round4b', 'round3', 'round3b', 'round2', 'base', 'round5'];
+  const TAB = { round4: 'Round four', round4b: 'Lighter wall', round3: 'Round three', round3b: 'Softer wall', round2: 'Round two', base: 'Base', round5: 'Round five' };
   const VERB = {
     round4: 'Hold a Barricade for the next raid', round4b: 'Hold a Barricade for the next raid',
     round3: 'Hold a Barricade for the next raid', round3b: 'Hold a Barricade for the next raid',
     round2: 'Wait for a card to turn big', base: 'Lock a card and re-roll the rest',
+    round5: 'Hold a Barricade for the next raid',
   };
   const START_SUB = {
     round4: 'No big versions: every card plays at its size', round4b: 'A lighter wall, and no big versions',
     round3: 'Barricade only works when you are raided', round3b: 'Barricade only works when you are raided',
     round2: 'Wait, and a card turns big', base: 'Tap a padlock to keep that card',
+    round5: 'No big versions: every card plays at its size',
   };
   const STYLE_IDS = ['mix', 'reactor', 'planner', 'rareHunter', 'coinFlip', 'armyOnly', 'buffsOnly', 'firstCard', 'adaptive'];
-  const POOL = ['brute', 'chargers', 'rally', 'march', 'upgrade', 'overclock', 'giant', 'spark', 'garrison', 'gshield', 'barricade', 'bombard'];
+  const POOL = ['brute', 'chargers', 'rally', 'march', 'upgrade', 'overclock', 'giant', 'spark', 'garrison', 'gshield', 'barricade', 'bombard', 'meteor'];
   const SHORT = {
     brute: 'Brute', chargers: 'Chargers', rally: 'Rally', march: 'March', upgrade: 'Upgrade', overclock: 'Overclock', giant: 'Giant', spark: 'Spark',
-    garrison: 'Guard', gshield: 'Shield', barricade: 'Barricade', bombard: 'Bombard',
+    garrison: 'Guard', gshield: 'Shield', barricade: 'Barricade', bombard: 'Bombard', meteor: 'Meteor',
   };
   const TINT = {
     brute: 'bone', giant: 'bone', chargers: 'youLight', rally: 'cardArt', march: 'cardArt', upgrade: 'stone', overclock: 'ice', spark: 'youDark',
-    garrison: 'youLight', gshield: 'frost', barricade: 'cardArt', bombard: 'cardArt',
+    garrison: 'youLight', gshield: 'frost', barricade: 'cardArt', bombard: 'cardArt', meteor: 'youDark',
   };
   const ARROW = '→', TIMES = '×';
 
@@ -395,7 +420,9 @@
   function fmt(v) { return K.fmtN(v); }
   function fmt2(v) { return String(Math.round(num(v, 0) * 100) / 100); }
   function pub(s) { return SL.publicView(s.m); }
-  function dockOf(s) { return SL.dockOf(s.m, 0); }
+  // your dock as shown (SHOWN AHEAD, 2026-12-16, slots-view.js's header): the taps on their way applied (V.ahead gives the rules'
+  // dock itself when nothing is on its way or the session has no s.ahead)
+  function dockOf(s) { return typeof V.ahead === 'function' ? V.ahead(s, SL.dockOf(s.m, 0)) : SL.dockOf(s.m, 0); }
   function padR(r, px, py) { return { x: r.x - px, y: r.y - py, w: r.w + 2 * px, h: r.h + 2 * py }; }
   function clockOf(secs) { const n = Math.round(num(secs, 0)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); }
   function ease(k) { return TWC.ease.outCubic(K.c01(k)); }
@@ -436,6 +463,12 @@
       case 'chargers':
         return [{ id: 'yank', text: arrow(C.count, B ? num(B.count, C.count) : undefined) + ' ' + TIMES + ' yank ' + arrow(C.yank, B ? num(B.yank, C.yank) : undefined) }];
       case 'spark': {
+        // SPARK CLOUD (2026-12-14, round5: cards.spark.cloud): "<dmg> to all under the cloud", or "Cloud: <dmg> to all" where that would
+        // be laid out under 9 px on the band; without the cloud as before
+        if (C.cloud) {
+          const long = fmt(C.dmg) + ' to all under the cloud';
+          return [{ id: 'zap', text: WORDS_PX * (BAND.x1 - BAND.x0) / Math.max(1, estW(long, WORDS_PX)) >= MIN_PX ? long : 'Cloud: ' + fmt(C.dmg) + ' to all' }];
+        }
         if (!B) return [{ id: 'zap', text: 'Zap ' + fmt(C.chain) + ' biggest' }];
         const dmg = num(B.dmg, C.dmg);
         return [{ id: 'zap', text: 'Zap ' + arrow(C.chain, num(B.chain, C.chain)) + (dmg !== C.dmg ? ' for ' + arrow(C.dmg, dmg) : ' biggest') }];
@@ -453,6 +486,8 @@
       case 'barricade': return [{ id: 'words', text: (C.shove ? 'Wall holds ' : 'Line holds ') + fmt(C.time) + ' s' }];
       // BOMBARD (2026-12-09, V1; round four's two tabs): "Tower fire x2 for 6 s", the multiplier and seconds from the rules
       case 'bombard': return [{ id: 'words', text: 'Tower fire x' + fmt(C.mult) + ' for ' + fmt(C.time) + ' s' }];
+      // METEOR (2026-12-14, round5): "10 to their gate", the damage from the rules
+      case 'meteor': return [{ id: 'words', text: fmt(C.dmg) + ' to their gate' }];
       default: return [{ id: 'words', text: '' }];
     }
   }
@@ -479,8 +514,17 @@
     const v = num(o && o.running, 0);
     return v > 0 ? 'On ' + Math.ceil(v - 1e-6) + ' s' : '';
   }
-  function reasonOf(s, c) {
+  // Why a card cannot be played now: SL.whyNot, and (SHOWN AHEAD, 2026-12-16) for a card the rules would take now but the shown dock
+  // cannot pay for (energy held by a tap on its way) 'energy', or 'notOffered' when the shown dock no longer holds it. With no s.ahead
+  // exactly SL.whyNot. dk: the shown dock when the caller has it (else read here).
+  function whyOf(s, c, dk) {
     const why = SL.whyNot(s.m, 0, c);
+    if (why !== null || !s.ahead) return why;
+    const o = ((dk || dockOf(s)).options || []).find((x) => x && x.card === c);
+    return !o ? 'notOffered' : o.playable ? null : 'energy';
+  }
+  function reasonOf(s, c) {
+    const why = whyOf(s, c);
     if (why === 'energy') { const o = (dockOf(s).options || []).find((x) => x.card === c); return 'Need ' + fmt(o ? o.cost : s.m.R.cards[c].cost); }
     if (why === 'full') return 'Army full';
     if (why === 'raid') return 'Only when raided';      // round three: a Barricade outside a raid (reported before 'energy')
@@ -501,7 +545,7 @@
       const c = slots[i], r = SLOT_R[i];
       if (!c) { cards.push({ slot: i, card: null, rect: r, play: null, lockHit: null, tab: null, locked: false, big: false, fill: 0, fill2: 0, tag: null, face: null, flame: null, needs: null, dim: 0 }); continue; }
       const o = optAt(dk, i), cost = o ? num(o.cost, 0) : num(R.cards[c].cost, 0);
-      const short = !!o && !o.playable && SL.whyNot(m, 0, c) === 'energy';
+      const short = !!o && !o.playable && whyOf(s, c, dk) === 'energy';
       const hasBig = !!o && o.bigAt !== undefined, big = hasBig && !!o.big;
       // round three: a Barricade outside a raid (needs: 'raid') is dimmed with no gold fill and tagged "When raided"
       const needs = o && typeof o.needs === 'string' ? o.needs : null, raid = needs === 'raid';
@@ -574,11 +618,12 @@
       if (!e) continue;
       if (e.side === 0) {
         if (e.type === 'cardPlayed') {
-          const card = typeof e.card === 'string' ? e.card : null;
-          const slot = card ? U.prev.indexOf(card) : -1, r = SLOT_R[slot];
-          U.gone = card ? { card, slot, t: s.t, big: !!e.big } : null;
+          // SHOWN AHEAD: a play whose look came on the tap (V.aheadShown) is not played again; it still counts
+          if (!(V.aheadShown && V.aheadShown(s, e))) {
+            const card = typeof e.card === 'string' ? e.card : null;
+            lookPlay(s, card, card ? U.prev.indexOf(card) : -1, !!e.big);
+          }
           U.plays += 1;
-          if (r) { TWC.fx.ring(s.fx, r.x + r.w / 2, r.y + r.h / 2, 50, e.big ? 'crystal' : 'gold'); TWC.fx.burst(s.fx, r.x + r.w / 2, r.y + r.h / 2 - 6, 'star', 6); }
         } else if (e.type === 'deal' && Array.isArray(e.cards)) {
           // a Re-roll or a free deal: only the unlocked cards flip in, one after another; the locked card (kept) stays still. The start
           // deal pops. Purely a look: the cards are in your hand (and playable) on this tick.
@@ -591,11 +636,9 @@
             flourish(s, i, c);
           });
         } else if (e.type === 'reroll') {
-          U.rerollT = s.t; TWC.fx.ring(s.fx, REROLL.x + REROLL.w / 2, REROLL.y + REROLL.h / 2, 40, 'gold');
+          if (!(V.aheadShown && V.aheadShown(s, e))) lookReroll(s);
         } else if (e.type === 'lock') {
-          U.lockT = s.t; U.lockSlot = num(e.slot, -1);
-          const t = TAB_R[U.lockSlot];
-          if (t) TWC.fx.ring(s.fx, t.x + t.w / 2, t.y + t.h / 2, 28, 'gold');
+          if (!(V.aheadShown && V.aheadShown(s, e))) lookLock(s, num(e.slot, -1));
         } else if (e.type === 'buff' && e.card === 'overclock') {
           U.ocT = s.t;
           TWC.fx.ring(s.fx, FLY_TO.x, FLY_TO.y, 60, 'gold');
@@ -615,13 +658,45 @@
     const now = shown(dk);
     for (let i = 0; i < 3; i++) {
       const c = now[i], o = c ? optAt(dk, i) : null, was = U.shortPrev[i];
-      const short = !!o && !o.playable && SL.whyNot(s.m, 0, c) === 'energy';
+      const short = !!o && !o.playable && whyOf(s, c, dk) === 'energy';
       // short before, the same card and payable now, and not a card that arrived this step: its energy has just reached its cost
       if (!s.m.over && was && was.short && was.card === c && o && o.playable && U.fillT[i] < s.t) U.hopT[i] = s.t;
       U.shortPrev[i] = { card: c || null, short };
     }
     U.prev = shown(dk);
+    // SHOWN AHEAD (B4): a tap the rules refused after its look was shown comes back with the shake and the reason
+    if (V.aheadDone) for (const d of V.aheadDone(s)) {
+      if (!d || d.ok !== false) continue;
+      if (d.type === 'play' && SLOT_R[d.slot]) { U.nopeSlot = d.slot; V.nope(s, SLOT_R[d.slot], reasonOf(s, d.card)); }
+      else if (d.type === 'reroll') { U.nopeBtn = 'reroll'; V.nope(s, REROLL, 'Not now'); }
+      else if (d.type === 'lock' && TAB_R[d.slot]) { U.nopeLock = d.slot; V.nope(s, TAB_R[d.slot], 'Not now'); }
+    }
     if (s.started && !s.m.over && ruleWanted(s, dk)) U.ruleT += dt;
+  }
+  // The looks of your own play, Re-roll and lock (the cardPlayed, reroll and lock events above; SHOWN AHEAD: onPointer plays them on
+  // the tap instead, and the event then plays nothing). Each call is the old handler's lines, in the same order with the same arguments.
+  function lookPlay(s, card, slot, big) {
+    const r = SLOT_R[slot];
+    s.ui.gone = card ? { card, slot, t: s.t, big } : null;
+    if (r) { TWC.fx.ring(s.fx, r.x + r.w / 2, r.y + r.h / 2, 50, big ? 'crystal' : 'gold'); TWC.fx.burst(s.fx, r.x + r.w / 2, r.y + r.h / 2 - 6, 'star', 6); }
+  }
+  function lookReroll(s) {
+    s.ui.rerollT = s.t; TWC.fx.ring(s.fx, REROLL.x + REROLL.w / 2, REROLL.y + REROLL.h / 2, 40, 'gold');
+  }
+  function lookLock(s, slot) {
+    const U = s.ui;
+    U.lockT = s.t; U.lockSlot = slot;
+    const t = TAB_R[U.lockSlot];
+    if (t) TWC.fx.ring(s.fx, t.x + t.w / 2, t.y + t.h / 2, 28, 'gold');
+  }
+  // SHOWN AHEAD (B2): after a send that returned true, the tap's look now when the view kept it as a tap on its way (V.aheadTap); a
+  // session with no s.ahead has no item, so nothing happens here
+  function lookAhead(s) {
+    const it = V.aheadTap ? V.aheadTap(s) : null;
+    if (!it) return;
+    if (it.type === 'play') lookPlay(s, it.card, it.slot, !!it.big);
+    else if (it.type === 'reroll') lookReroll(s);
+    else if (it.type === 'lock') lookLock(s, num(dockOf(s).lock, -1));   // the slot locked now as shown (-1 on a release)
   }
 
   /* ------------------------------------------------------------------ input (on 'down' only: one tap, one input) */
@@ -649,13 +724,16 @@
       if (h.id === 'reroll') {
         const dk = dockOf(s);
         if (!V.send(s, { type: 'reroll' })) { U.nopeBtn = 'reroll'; V.nope(s, REROLL, 'Need ' + fmt(dk.rerollCost)); }
+        else lookAhead(s);
         return;
       }
       if (h.lock !== undefined) {
         if (!V.send(s, { type: 'lock', slot: h.lock })) { U.nopeLock = h.lock; V.nope(s, h.rect, 'Not now'); }
+        else lookAhead(s);
         return;
       }
       if (!V.send(s, { type: 'play', card: h.card })) { U.nopeSlot = h.slot; V.nope(s, h.rect, reasonOf(s, h.card)); }
+      else lookAhead(s);
     } else if (type === 'move') {
       if (s.ptr.down && s.ptr.id) { const h = hitAt(s, x, y); if (!h || h.id !== s.ptr.id) s.ptr.id = null; }   // slid off: let go
     } else if (type === 'up') {
@@ -1008,8 +1086,9 @@
       ctx.fillStyle = TWC.col(th, 'plate'); ctx.fill();
     }
     K.cardIcon(ctx, last, chip.x + 13, ccy, isz, th, 'foe', big);
-    // the name from x + 25 to 3 px inside the rim (60 wide), so the longest, "Big Chargers", keeps at least 9 px
-    DR.text(ctx, th, (big ? 'Big ' : '') + SHORT[last], chip.x + 25, ccy + 0.5, { size: 11, weight: 900, colourKey: 'ink', role: 'head', align: 'left', maxW: chip.w - 28, glow: false });
+    // the name from x + 25 to 3 px inside the rim (60 wide), so the longest, "Big Chargers", keeps at least 9 px; a card with no short
+    // name falls back to its page name (kit.cardName), so the chip never reads "undefined" (2026-12-14)
+    DR.text(ctx, th, (big ? 'Big ' : '') + (SHORT[last] || K.cardName(last) || String(last)), chip.x + 25, ccy + 0.5, { size: 11, weight: 900, colourKey: 'ink', role: 'head', align: 'left', maxW: chip.w - 28, glow: false });
     K.rim(ctx, chip, K.rarity(last, s.m), s.t, th, 8);
     if (pk > 0) {
       TWC.path.begin(ctx); TWC.path.rrect(ctx, chip.x, chip.y, chip.w, chip.h, 8);
@@ -1169,8 +1248,13 @@
         ? ' doubles your energy for ' + fmt(C.overclock.time) + ' s'
         : ' brings your next ' + fmt(C.overclock.next) + ' cards ' + fmt2(C.overclock.sooner) + ' s sooner'),
       giant: 'Giant' + cost('giant') + ' sends a slow Giant that pushes ' + fmt(U.giant.push) + ' with ' + fmt(U.giant.hp) + ' HP',
-      spark: 'Spark' + cost('spark') + ' hits up to ' + fmt(C.spark.chain) + ' of the biggest enemies within ' + fmt(C.spark.reach) + ' of the line for ' + fmt(C.spark.dmg) +
+      // SPARK CLOUD (2026-12-14, round5: cards.spark.cloud): the storm cloud's sentence, its delay and damage from the rules; without it as before
+      spark: C.spark.cloud ? 'Spark' + cost('spark') + ': a storm cloud strikes ' + fmt(C.spark.cloud.delay) + ' s after you play it and hits every enemy fighter under its shadow for ' +
+        fmt(C.spark.dmg) + ', Chargers included. Guards are not hit'
+        : 'Spark' + cost('spark') + ' hits up to ' + fmt(C.spark.chain) + ' of the biggest enemies within ' + fmt(C.spark.reach) + ' of the line for ' + fmt(C.spark.dmg) +
         ' each (a grunt has ' + fmt(U.grunt.hp) + ' HP)',
+      // METEOR (2026-12-14, round5): the damage and the flight time from the rules
+      meteor: C.meteor ? 'Meteor' + cost('meteor') + ': a rock from the sky hits their gate for ' + fmt(C.meteor.dmg) + ', ' + fmt(C.meteor.fly) + ' s after you play it. A Gate shield soaks it' : '',
       garrison: 'Guard' + cost('garrison') + ' puts one more guard at your gate, up to ' + fmt(R.post.max) + '; each guard pushes ' + fmt(R.post.push) + ' at the line' +
         (num(R.post.dps, 0) > 0 ? ' and, while out, hits the Rival\'s biggest unit there for ' + fmt(R.post.dps) + ' damage a second' : '') + ', and the Guard card is not dealt once every post is filled',
       gshield: 'Gate shield' + cost('gshield') + ' adds ' + fmt(C.gshield.hp) + ' to a shield over your gate that takes fire before its HP; shields stack, and the more your gate is hurt the more often it is dealt (weight ' +
@@ -1264,6 +1348,14 @@
     }
     // BOMBARD (2026-12-09): round four's two tabs were read with no Bombard in the pool (was.bombard false)
     if (W.bombard === false && R.pool && R.pool.includes('bombard')) ch.push('Bombard is now in the deal (the older figures were read with no Bombard)');
+    // ROUND FIVE (2026-12-14): round5's figures are round4's, read with no Meteor in the pool (was.meteor false), a Spark that zapped the
+    // biggest enemies (was.cloud false) and buffs that added their time (was.buffs 'topup')
+    if (W.meteor === false && R.pool && R.pool.includes('meteor')) ch.push('the Meteor is now in the deal (the older figures were read with no Meteor)');
+    if (W.cloud === false && R.cards && R.cards.spark && R.cards.spark.cloud) ch.push('Spark is now a storm cloud (a Spark that zapped the biggest enemies when this was measured)');
+    if (typeof W.buffs === 'string' && R.buffs && W.buffs !== R.buffs.mode) {
+      ch.push(R.buffs.mode === 'topup' ? 'a Rally, Quick march or Overclock played while it runs now adds its time (it started its time again when this was measured)'
+        : 'a Rally, Quick march or Overclock played while it runs now starts its time again (it added its time when this was measured)');
+    }
     return ch;
   }
   function foundOf(F, LAB, R) {
@@ -1293,7 +1385,7 @@
   }
   function stylesOf(F) { return STYLE_IDS.filter((id) => typeof F.styles[id] === 'number').map((id) => ({ id, score: F.styles[id] })); }
 
-  /* ------------------------------------------------------------------ the six modes */
+  /* ------------------------------------------------------------------ the seven modes */
   TWC.slotsModes = TWC.slotsModes || {};
   const RULES_OF = {};
   for (const id of SYSTEM_IDS) RULES_OF[id] = SL.create({ system: id, seed: 1 }).R;    // each tab's rules merged over RULES (SYSTEMS), read once at load

@@ -96,7 +96,7 @@
   const TWC = (g.TWC = g.TWC || {});
 
   const W = 360, H = 640, CX = 180;
-  const SYSTEM = 'round4';      // the backdrop's rules: the system the game plays (slots-app.js SYSTEM)
+  const SYSTEM = 'round5';      // the backdrop's rules: the system the game plays (slots-app.js SYSTEM)
   const MIN_H = 44, GAP = 12;
   const SIZES = {
     big: { w: 256, h: 56, font: 22 },

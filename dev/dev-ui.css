@@ -1,0 +1,46 @@
+/* dev-ui.css: layout of the UI tab only (dev-ui.js). Everything shared (cards, buttons, tiles, drop zone, lists) is in dev.css. */
+
+/* card 1: the sheet on the left, the drop zone and one honest line on the right */
+.ui-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 18px 22px;
+  align-items: start;
+}
+.ui-sheet-pic { min-width: 0; }
+.ui-sheet-pic .dev-pic { width: 100%; }
+.ui-side { min-width: 0; }
+
+/* card 2: one row a piece, its name and slicing first, then the four sizes side by side */
+.ui-whose { font-size: 15px; font-weight: 800; }
+.ui-pieces { display: flex; flex-direction: column; gap: 14px; }
+.ui-piece {
+  padding: 12px 14px 14px;
+  background: var(--dev-cream);
+  border: 2px solid var(--dev-ink);
+  border-radius: var(--dev-r-m);
+}
+.ui-piece-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 10px; }
+.ui-piece-head h3 { font-size: 17px; font-weight: 900; }
+.ui-what { font-size: 13px; }
+.ui-slice { background: var(--dev-blue-light); }
+.ui-figs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 22px; }
+.ui-fig { margin: 0; min-width: 0; max-width: 100%; }
+.ui-cap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 6px; line-height: 1.25; font-size: 13px; }
+.ui-fig.is-missing .dev-pic { opacity: 0.45; }
+
+/* pictures shown at their game size (one game unit is one screen pixel), never wider than their box */
+.dev-pic.ui-pic { display: inline-block; vertical-align: bottom; max-width: 100%; }
+.dev-pic.ui-pic > canvas { width: var(--ui-w, 100%); max-width: 100%; height: auto; margin: 0 auto; }
+.ui-fig .dev-pic.ui-pic { display: block; width: fit-content; }
+
+/* card 3: the game's own menu pieces, centred in their tiles */
+.ui-menu-grid { --dev-grid-min: 290px; }
+.ui-menu-grid .dev-pic.ui-pic { display: block; text-align: center; }
+
+@media (max-width: 1100px) {
+  .ui-stage { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .ui-figs { gap: 12px 14px; }
+}

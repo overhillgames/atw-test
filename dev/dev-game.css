@@ -1,0 +1,24 @@
+/* dev-game.css: layout for the "Game art" tab only (plan .plans/ltw-dev-page.md, step 3). Everything shared lives in dev.css. */
+
+/* a tile's picture is shown at its game size (the canvas is drawn at twice that); it shrinks to fit a narrow column */
+#dev-tab-game .dev-pic.is-fit { width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; }
+#dev-tab-game .dev-pic.is-fit > canvas { height: auto; }
+
+/* the effects are shown small, so four fit across a wide window */
+#dev-tab-game .game-fx-grid { --dev-grid-min: 210px; }
+
+/* tiles of one group line up at the top; the text under a picture never pushes the Save button off the tile */
+#dev-tab-game .dev-tile-about a { white-space: nowrap; }
+#dev-tab-game .dev-tile-text { min-height: 1.25em; }
+
+/* the small groups sit close together */
+#dev-tab-game .game-icons .dev-tile,
+#dev-tab-game .game-cards .dev-tile { padding: 8px; }
+#dev-tab-game .game-icons .dev-tile-foot,
+#dev-tab-game .game-cards .dev-tile-foot { justify-content: center; }
+
+/* room for the badge and the Save button side by side */
+#dev-tab-game .game-icons .dev-grid,
+#dev-tab-game .game-cards .dev-grid { --dev-grid-min: 150px; }
+#dev-tab-game .game-icons .dev-badge,
+#dev-tab-game .game-cards .dev-badge { white-space: normal; text-align: center; font-size: 10.5px; }

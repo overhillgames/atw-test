@@ -67,6 +67,13 @@
 //   targetTick()    the tick the match should be at now from the server clock: 0 before startAt, then whole ticks since startAt
 //                   (a tick is the rules' R.dt, 0.1 s, so floor((serverNow - startAt) / 100)).
 //   serverNow()     my clock plus the backend's server offset, in ms.
+//   link()          the link readout (plan .plans/ltw-online-tap-feel.md, step 4): how old the opponent's fronts are when they arrive.
+//                   A front n is published when the sender's clock reaches tick n - DELAY + 1, so on the server clock it is born at
+//                   startAt + (n - DELAY + 1) * tick, and its age on arrival is serverNow - that, at least 0. Only a front higher than
+//                   every front counted before counts, only when n >= DELAY and serverNow is at or past startAt. The ages go into a
+//                   histogram of 201 bins of 10 ms (the last holds 2 s and more). link() is null under 20 samples, else
+//                   { samples, typical, slow, worst } in whole ms: the 50th and 95th percentile (the upper edge of the bin, never above
+//                   worst) and the largest. Nothing is written to the room and no message changes.
 //   state           the latest state given to onState ('over' after a normal end, 'quit' after my own leave).
 //   end             null while live; 'over' | 'left' | 'gone' | 'desync' | 'quit' once it ended.
 //   opponentAway    true while the opponent's gone mark is set (inside the grace; for a "Waiting for opponent" note).
@@ -183,7 +190,7 @@
   const TWC = (g.TWC = g.TWC || {});
 
   const C = Object.freeze({
-    SYSTEM: 'round4',             // the rules system played online (Round four: Round three with no big versions)
+    SYSTEM: 'round5',             // the rules system played online (Round five: Round four with the Meteor, the Spark cloud and restarting buffs)
     DELAY: 6,                     // a tap applies this many ticks later on both clients (0.6 s)
     HASH_EVERY: 20,               // the engine hashes every 20 ticks (2 s)
     HEARTBEAT_MS: 100,            // the session's heartbeat (tug's): the playing switch, the end checks, the keep-alive
@@ -204,6 +211,9 @@
     LOCAL_POLL_MS: 250,           // local: listened paths re-read this often (besides the channel's notices)
     LOCAL_ROOM_TTL_MS: 600000     // local: rooms older than this are deleted
   });
+
+  // The link readout's histogram (makeSession): bins of LAG_BIN_MS, the last one open-ended, and the samples needed before it speaks.
+  const LAG_BINS = 201, LAG_BIN_MS = 10, LAG_MIN_SAMPLES = 20;
 
   const isFn = (f) => typeof f === 'function';
   const str = (v) => (typeof v === 'string' ? v : '');
@@ -667,6 +677,30 @@
     sess.lock = lock;
     const dt = lock.real && lock.real.R ? Number(lock.real.R.dt) : NaN;
     sess.tickMs = dt > 0 ? Math.round(dt * 1000) : 100;
+    // The link readout (header, THE SESSION, link()): the age of each new opponent front on arrival, binned.
+    const lag = { bins: new Array(LAG_BINS).fill(0), count: 0, worst: 0, top: -1 };
+    function noteFront(n, nowMs) {
+      const ms = Math.max(0, nowMs - (sess.pub.startAt + (n - C.DELAY + 1) * sess.tickMs));
+      if (!Number.isFinite(ms)) return;
+      lag.top = n;
+      lag.bins[Math.min(LAG_BINS - 1, Math.floor(ms / LAG_BIN_MS))] += 1;
+      lag.count += 1;
+      if (ms > lag.worst) lag.worst = ms;
+    }
+    function linkOf() {
+      if (lag.count < LAG_MIN_SAMPLES) return null;
+      const worst = Math.round(lag.worst);
+      const at = (q) => {
+        const need = Math.ceil(lag.count * q);
+        let sum = 0;
+        for (let i = 0; i < LAG_BINS; i++) {
+          sum += lag.bins[i];
+          if (sum >= need) return Math.min((i + 1) * LAG_BIN_MS, worst);
+        }
+        return worst;
+      };
+      return { samples: lag.count, typical: at(0.5), slow: at(0.95), worst };
+    }
     sess.rawAdvance = lock.advance;
     lock.advance = function (targetTick) {
       sess.lastAdvanceAt = clock().now();
@@ -678,7 +712,7 @@
     sess.pub = {
       role, me: o.me, seed: o.seed, startAt: o.startAt, opponentName: o.opponentName, opponentLook: o.opponentLook, myName: run.me.name,
       roomId: run.roomId, backend: backendName(), lock, state: 'found', end: null, opponentAway: false,
-      targetTick: () => targetTick(sess), serverNow: () => serverNow(ad)
+      targetTick: () => targetTick(sess), serverNow: () => serverNow(ad), link: () => linkOf()
     };
     const on = (path, kind, cb) => {
       let off = null;
@@ -696,6 +730,10 @@
     on(base + '/front/' + opp, 'value', (v) => {
       if (!v || typeof v !== 'object') return;
       sess.heard = true;
+      try {
+        const n = Number(v.n), now = serverNow(ad);
+        if (n > lag.top && n >= C.DELAY && now >= sess.pub.startAt) noteFront(n, now);
+      } catch (e) { warn('link readout failed', e && e.message); }
       lock.remoteFront(Number(v.n), Number(v.s));
     });
     on(base + '/hash/' + opp, 'child', (key, h) => { sess.heard = true; lock.remoteHash(parseInt(key, 10), h); });

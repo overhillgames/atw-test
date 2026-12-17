@@ -1,0 +1,25 @@
+// The game's scripts the dev page loads, in the game's own order (www/slots/index.html), as paths relative to DEV_GAME
+// (dev/base.js). index.html writes one <script src> per entry. Never slots-app.js, Firebase or multiplayer.js.
+window.DEV_SCRIPTS = [
+  'build-info.js',
+  'slots/engine.js',
+  'slots/rules-slots.js',
+  'slots/slots-sfx.js',
+  'slots/slots-tune.js',
+  'slots/slots-view.js',
+  'slots/slots-dock.js',
+  'slots/fx-takes.js',
+  'slots/spark-takes.js',
+  'slots/rally-takes.js',
+  'slots/pack-page.js',
+  'slots/slots-packs.js',
+  'slots/slots-orcs.js',
+  'slots/slots-orcs-fighters.js',
+  'slots/slots-orcs-riders.js',
+  'slots/slots-orcs-works.js',
+  'slots/slots-roster.js',
+  'slots/menu-art.js',
+  'slots/menu-kit.js',
+  'slots/menu-screen.js',
+  'slots/slots-field.js',
+];

@@ -87,6 +87,7 @@
       i: SIDE, hp: C, units: 'list:unit', gruntT: C, tower: 'kind:tower', inputs: C, refused: C, dealt: C, yanks: C, towerTime: C,
       last: C, played: C, level: C, buff: C, ocNext: C, ocEnergy: C, garrison: C, guardOut: C, guardHomeAt: C, shield: C, trap: C,
       sprung: C, guardAtk: C, dealSeed: C, dealN: C,
+      casts: C, storms: C,                         // the Meteors and the Spark clouds in flight (round5: copied, never drawn from the mirror)
       lab: C,                                      // the lab's counters about this side only (seen, took, pairs, counts); no positions
       energy: C, slots: C, fillT: C, lock: C, surgeUntil: C
     },
@@ -115,7 +116,7 @@
       zoneEnter: { zone: SIDE, line: POS },
       zoneExit: { zone: SIDE, line: POS },
       gateShot: { from: POS, gate: SIDE },
-      gateHit: { gate: SIDE, amount: C, hp: C, depth: C, blocked: C, soaked: C, shield: C },
+      gateHit: { gate: SIDE, amount: C, hp: C, depth: C, blocked: C, soaked: C, shield: C, cast: C },   // cast: a Meteor landing
       dart: { from: POS, target: C, x: POS, dmg: C, extra: C },
       death: { id: C, kind: C, x: POS, by: SIDE },
       gateBroken: { gate: SIDE },
@@ -131,7 +132,9 @@
       shield: { amount: C, shield: C },
       trapSet: {},
       trap: { kills: 'list:kill', push: C, line: POS },   // push = [owner, theirs before, theirs after]: owner-relative, not a pair
-      spark: { hits: 'list:hit', big: C, dmg: C }
+      spark: { hits: 'list:hit', big: C, dmg: C, cloud: C, a: POS, b: POS },   // cloud: the storm cloud strike; a and b: the band (the view takes the smaller as its start)
+      meteor: { at: C, dmg: C },                    // a Meteor cast: at = the time it lands, dmg = its damage
+      storm: { at: C, dmg: C, back: C, fwd: C }     // a Spark cloud played: at = the strike time, back and fwd = lanes behind and ahead of the line
     },
     kill: { id: C, kind: C, x: POS },              // trap.kills[]
     hit: { id: C, x: POS }                         // spark.hits[]

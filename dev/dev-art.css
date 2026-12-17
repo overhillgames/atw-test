@@ -1,0 +1,130 @@
+/* dev-art.css: the Art pack tab's layout only (plan .plans/ltw-dev-page.md, step 2). The shared look is in dev.css.
+   The stage (sheet, preview and side column) fits a 1280 x 800 window without scrolling: --art-h is the height of both
+   pictures, taken from the window's height and width. Under 1100 px the side column goes under the two pictures; under 900 px
+   everything is one column. No long dashes in this file. */
+
+.art-tab {
+  --art-h: max(360px, min(calc(100vh - 240px), calc((min(100vw, 1480px) - 330px) / 1.12), 1000px));
+}
+
+/* ------------------------------------------------------------------ the slim bar */
+.art-bar {
+  padding: 8px 12px;
+  background: var(--dev-card);
+  border: 2px solid var(--dev-ink);
+  border-radius: var(--dev-r-l);
+  box-shadow: 0 4px 0 var(--dev-panel-lip);
+}
+.art-bar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.art-bar-group + .art-bar-group { padding-left: 12px; border-left: 2px dashed var(--dev-well); }
+.art-bar-word {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dev-soft);
+}
+
+/* ------------------------------------------------------------------ the stage */
+.art-stage {
+  display: grid;
+  grid-template-columns: auto auto minmax(220px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.art-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.art-cap {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dev-soft);
+}
+
+/* both pictures: the canvas fills the box exactly, so the highlight's percentages land on the picture */
+.art-pic { box-sizing: content-box; position: relative; cursor: pointer; touch-action: manipulation; }
+.art-sheet {
+  height: var(--art-h);
+  width: calc(var(--art-h) * 0.75);
+  background:
+    linear-gradient(to right, rgba(43, 34, 56, 0.22) 1px, transparent 1px) 0 0 / calc(100% / 6) 100%,
+    linear-gradient(to bottom, rgba(43, 34, 56, 0.22) 1px, transparent 1px) 0 0 / 100% calc(100% / 8),
+    repeating-conic-gradient(var(--dev-check-a) 0% 25%, var(--dev-check-b) 0% 50%) 0 0 / 16px 16px;
+}
+.art-prev {
+  height: var(--art-h);
+  width: calc(var(--art-h) * 344 / 948);
+  background: var(--dev-cream);
+}
+.art-fill { position: absolute; inset: 0; }
+.art-fill > canvas { display: block; width: 100%; height: 100%; }
+
+/* the highlight */
+.art-hl { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.art-hl-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 3px solid var(--dev-gold);
+  border-radius: 6px;
+  background: rgba(255, 200, 58, 0.16);
+  box-shadow: 0 0 0 2px var(--dev-ink), inset 0 0 0 1.5px var(--dev-ink);
+}
+.art-hl.is-pinned .art-hl-box { border-color: var(--dev-purple); background: rgba(169, 131, 255, 0.18); }
+
+/* the side column */
+.art-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.art-spec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.art-spec-head h4 { margin: 0; }
+.art-spec .art-spec-line { margin-top: 6px; }
+.art-spec-line { min-height: 4.4em; font-size: 15px; line-height: 1.45; color: var(--dev-soft); }
+.art-spec-line.is-on { color: var(--dev-ink); font-weight: 600; }
+.art-pin { background: var(--dev-purple-light); }
+.art-file-note { overflow-wrap: anywhere; }
+
+/* ------------------------------------------------------------------ the pack icon */
+.art-icon-row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 18px 22px; align-items: start; }
+.art-pic-save { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.art-pic-save > .dev-pic { width: 100%; }
+.art-icon-text { min-width: 0; }
+.art-icon-text h3 { font-size: 16px; font-weight: 800; }
+
+/* ------------------------------------------------------------------ what goes in each row */
+.art-more-h { margin-top: 14px !important; }
+
+/* ------------------------------------------------------------------ the match overlay */
+#dev-tab-art > .art-match { margin: 0; }
+.art-match {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(43, 34, 56, 0.6);
+}
+.art-match-panel {
+  width: min(440px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  margin-bottom: 0;
+}
+.art-phone { width: min(100%, max(200px, calc((100vh - 250px) * 9 / 16))); margin-left: auto; margin-right: auto; }
+.art-match-bar { flex-wrap: nowrap; }
+.art-match-note { flex: 1 1 auto; min-width: 0; }
+
+/* ------------------------------------------------------------------ narrower windows */
+@media (max-width: 1100px) {
+  .art-tab { --art-h: max(320px, min(calc(100vh - 240px), calc((100vw - 110px) / 1.12), 1000px)); }
+  .art-stage { grid-template-columns: auto auto; justify-content: center; }
+  .art-side { grid-column: 1 / -1; }
+}
+@media (max-width: 900px) {
+  .art-bar-group + .art-bar-group { padding-left: 0; border-left: 0; }
+  .art-stage { grid-template-columns: minmax(0, 1fr); }
+  .art-col { align-items: stretch; }
+  .art-sheet { width: calc(100% - 4px); height: auto; aspect-ratio: 3 / 4; }
+  .art-prev { width: min(calc(100% - 4px), 344px); height: auto; aspect-ratio: 344 / 948; align-self: center; }
+  .art-icon-row { grid-template-columns: 120px minmax(0, 1fr); }
+  .art-match-bar { flex-wrap: wrap; }
+}

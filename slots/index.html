@@ -15,7 +15,9 @@
      rules-slots, the sound effects slots-sfx.js, the code-made music slots-tune.js, view, dock, the pack page's drawing
      pack-page.js, the packs and looks slots-packs.js, the Orcs pack slots-orcs.js, slots-orcs-fighters.js, slots-orcs-riders.js
      and slots-orcs-works.js, and the roster slots-roster.js, which boot applies once: Neon retired, Orcs installed; plan
-     .plans/ltw-slots-humans-orcs.md, step 5), from concept sheet 9 (learn-core, learn-story, learn-press,
+     .plans/ltw-slots-humans-orcs.md, step 5), the three effect scripts fx-takes.js (concept sheet 11, the Meteor), spark-takes.js
+     (sheet 12, the Spark cloud) and rally-takes.js (sheet 13, the Rally flags), loaded right after the dock (plan
+     .plans/ltw-flags-meteor-cloud-into-game.md, step 2), from concept sheet 9 (learn-core, learn-story, learn-press,
      learn-cards: the tutorial match and the Cards) and from concept sheet 8 (menu-art, menu-kit, menu-screen, menu-list,
      menu-trans, slots-field, menu-battle: the menu, the list screen, the transitions, the field's scenery and the wrapper round
      a match), all written only by tools/sync-slots.mjs; the older toy UI kit slots-ui.js; the game's three Firebase compat SDK
@@ -63,12 +65,16 @@
   <div class="stage" data-slot="screen"></div>
   <noscript><p class="slots-note">Tower slots needs JavaScript.</p></noscript>
 <script src="../build-info.js"></script>
+<script src="../keep-awake.js"></script>
 <script src="engine.js"></script>
 <script src="rules-slots.js"></script>
 <script src="slots-sfx.js"></script>
 <script src="slots-tune.js"></script>
 <script src="slots-view.js"></script>
 <script src="slots-dock.js"></script>
+<script src="fx-takes.js"></script>
+<script src="spark-takes.js"></script>
+<script src="rally-takes.js"></script>
 <script src="pack-page.js"></script>
 <script src="slots-packs.js"></script>
 <script src="slots-orcs.js"></script>

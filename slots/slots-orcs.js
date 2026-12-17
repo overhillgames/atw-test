@@ -7,7 +7,7 @@
    colour squares and makes the background from them. Nothing here is part of the game's sync list.
 
    TWC.orcsPack = {
-     ID 'orcs', NAME 'Orcs'
+     ID 'orcs', NAME "D'Orks"  (the shown name is D'Orks, set 2026-12-14; the id and every code name stay orcs)
      C                the frozen palette (THE PALETTE below)
      LINE             12: the outline width of the figures, in sheet pixels (Toybox's weight on the Brute: the toy theme's lw 3 x 4.3)
      kit              the shared drawing helpers (THE KIT below)
@@ -25,7 +25,7 @@
                       background stay clear (no shadows, no ground, no words). The icon: save, beginPath, rect(0, 0, 256, 256), clip,
                       the drawer 'icon', restore.
      install()        makes a 1536 x 2048 and a 256 x 256 canvas with TWC.makeCanvas, draws 'sheet' and 'icon' into them and calls
-                      TWC.slotsPacks.add({ id: 'orcs', name: 'Orcs', sheet, icon }). Returns 'orcs', or null when TWC.slotsPacks, the
+                      TWC.slotsPacks.add({ id: 'orcs', name: "D'Orks", sheet, icon }). Returns 'orcs', or null when TWC.slotsPacks, the
                       pack page script or a canvas is missing (or add refuses). When the list already has 'orcs' it adds nothing and
                       returns 'orcs'.
    }
@@ -156,7 +156,7 @@
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
   const PI = Math.PI, TAU = PI * 2;
-  const ID = 'orcs', NAME = 'Orcs';
+  const ID = 'orcs', NAME = 'D\'Orks';
   const SHEET = { w: 1536, h: 2048 }, ICON = { w: 256, h: 256 };
   const LINE = 12;
   const MISSING = '#ff00ff';

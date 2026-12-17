@@ -1,0 +1,596 @@
+/* dev.css: the look of the whole dev page (plan .plans/ltw-dev-page.md, contract D). A tab stylesheet holds only that tab's
+   layout; everything below is shared. The game's family: cream page, pale cream cards, deeper cream wells, ink #2b2238 text
+   and 3 px outlines, round corners, a darker lip under every button. Accent colours are TWC.menuKit.COLOURS (menu-kit.js).
+
+   TOKENS (custom properties on :root)
+     --dev-page --dev-card --dev-well --dev-ink --dev-soft (muted text) --dev-line (3px outline) --dev-r-s/-m/-l (10/14/18px)
+     --dev-panel-lip --dev-shadow --dev-font, and per accent (gold purple blue grey red green): --dev-<c>, --dev-<c>-shade,
+     --dev-<c>-lip, --dev-<c>-text (the darker label shadow), --dev-<c>-light (a pale tint for backgrounds).
+
+   SHARED CLASSES (markup shapes in brackets)
+     .dev-card        one idea per card. [div.dev-card > h2 (+ .dev-badge) , p.dev-note, content]
+                      .dev-card-head: a row for the h2, badges and buttons at the right. .is-error: the error card.
+                      .is-flat: a card with no lip (for cards inside cards). .dev-empty: the "Not built yet" card.
+     .dev-btn         a raised game button with a lip. Blue (secondary) by default. .is-main gold (the one main action on a
+                      card), .is-on or [aria-pressed="true"] purple (a switch that is on), .is-plain cream with ink text,
+                      .is-small (Save buttons, tiles), .is-stop red, [disabled] grey. Put text straight in the button.
+     .dev-chip        a small pill to pick one of several (versions, moments, tracks). On: .is-on or [aria-pressed="true"].
+     .dev-badge       a tag: .by-game "Drawn by the game", .by-pack "From the pack", .in-game "In the game". Left empty, it
+                      writes those words itself; with text, it shows the text.
+     .dev-drop        a drop zone around a file input (wire it with DEV.drop). .is-over while files are dragged over.
+                      [label.dev-drop > strong "Try your own sheet", input[type=file], p.dev-note "Nothing is uploaded: ..."]
+     .dev-tile        a picture with its facts. [div.dev-tile > div.dev-pic > canvas ; div.dev-tile-text > strong.dev-tile-name
+                      + span.dev-tile-size ; p.dev-tile-about ; div.dev-tile-foot > span.dev-badge + button.dev-btn.is-small]
+                      .dev-tile-text, .dev-tile-about and .dev-tile-foot are all optional. .dev-tile-err: an error line.
+     .dev-row         a list row with play buttons. [ul.dev-rows > li.dev-row > div.dev-row-main > strong.dev-row-name +
+                      span.dev-row-when ; span.dev-row-len "0.4 s" ; div.dev-row-play > button.dev-play "Play"]
+     .dev-play        a small blue play button with a triangle; its text is the label ("Play", "Cost 3", "Lock").
+     .dev-note        one short line of help (about 90 characters at most). .is-warn: a line that needs attention.
+     .dev-grid        a grid of tiles that wraps. .is-small (min 120px), default (min 200px), .is-wide (min 300px); or set
+                      --dev-grid-min on it.
+     .dev-pic         a checkerboard behind a canvas or img (clear parts show the check). The canvas fills its width.
+
+   HELPERS
+     .dev-bar (a row of controls that wraps; .dev-bar-end pushes the rest to the right), .dev-switch (a group of buttons or
+     chips), .dev-stack (a column with gaps), .dev-split (two columns, one under 900px), .dev-more (a closed <details> for
+     longer text; plain <details> inside a tab looks the same), .dev-list (a list of <li><strong>..</strong>text</li>),
+     .dev-table (a plain table; any <table> inside a tab looks the same), .dev-slider (label > span + input[type=range]),
+     .dev-code (a monospace line), .dev-muted (soft text), .dev-sr (visually hidden).
+
+   THE PACK PAGE'S OWN CLASSES (pack-page.js and TWC.mount write these): .ctl (looks like .dev-chip, pressed state
+   [aria-pressed="true"]), .play (looks like .dev-play), .chip-colour (the colour dot), .twc-mount, canvas.screen, .err.
+
+   [hidden] always hides, sections and boxes included. No long dashes in this file. */
+
+:root {
+  --dev-page: #f3e6c8;
+  --dev-card: #f8eed8;
+  --dev-well: #e2d2ad;
+  --dev-cream: #fff7e6;
+  --dev-ink: #2b2238;
+  --dev-soft: #6a5c70;
+  --dev-line: 3px;
+  --dev-r-s: 10px;
+  --dev-r-m: 14px;
+  --dev-r-l: 18px;
+  --dev-panel-lip: #d9c29a;
+  --dev-shadow: rgba(43, 30, 20, 0.18);
+  --dev-check-a: #e8dbbb;
+  --dev-check-b: #fbf5e6;
+  --dev-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --dev-mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+
+  /* TWC.menuKit.COLOURS: face, shade, lip, text, light */
+  --dev-gold: #ffc83a;   --dev-gold-shade: #f6a922;   --dev-gold-lip: #c97a0c;   --dev-gold-text: #b8680a;   --dev-gold-light: #ffe68f;
+  --dev-purple: #a983ff; --dev-purple-shade: #9369f0; --dev-purple-lip: #6644c4; --dev-purple-text: #5a3aa8; --dev-purple-light: #d9c7ff;
+  --dev-blue: #2fa3dc;   --dev-blue-shade: #2287c1;   --dev-blue-lip: #1a6290;   --dev-blue-text: #155a85;   --dev-blue-light: #a6e1ff;
+  --dev-grey: #aab5c1;   --dev-grey-shade: #97a3b0;   --dev-grey-lip: #6b7684;   --dev-grey-text: #56606c;   --dev-grey-light: #e3e8ec;
+  --dev-red: #f2685a;    --dev-red-shade: #df5547;    --dev-red-lip: #a9443a;    --dev-red-text: #8e3229;    --dev-red-light: #ffbdb3;
+  --dev-green: #5ccf61;  --dev-green-shade: #47b84d;  --dev-green-lip: #2f8a36;  --dev-green-text: #2a7230;  --dev-green-light: #c4f5b8;
+}
+
+/* ------------------------------------------------------------------ base */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--dev-page); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--dev-ink);
+  font: 16px/1.45 var(--dev-font);
+  background: var(--dev-page);
+}
+a { color: var(--dev-blue-lip); font-weight: 700; }
+a:hover { color: var(--dev-purple-lip); }
+h1, h2, h3, h4 { margin: 0; line-height: 1.2; }
+p { margin: 0; }
+button { font-family: var(--dev-font); }
+:focus-visible { outline: 3px solid var(--dev-blue); outline-offset: 3px; }
+html.capture *, html.capture *::before, html.capture *::after { transition: none !important; animation: none !important; }
+
+/* ------------------------------------------------------------------ the header */
+.dev-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--dev-page);
+  border-bottom: var(--dev-line) solid var(--dev-ink);
+  box-shadow: 0 4px 0 var(--dev-panel-lip);
+}
+.dev-head-in {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 10px 24px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 24px;
+}
+.dev-title { font-size: 26px; font-weight: 900; letter-spacing: -0.01em; white-space: nowrap; }
+.dev-title-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 10px 2px;
+  font-size: 18px;
+  vertical-align: 3px;
+  color: #fff;
+  background: var(--dev-gold);
+  border: var(--dev-line) solid var(--dev-ink);
+  border-radius: var(--dev-r-s);
+  box-shadow: 0 3px 0 var(--dev-ink);
+  text-shadow: 0 2px 0 var(--dev-gold-text), 1px 0 0 var(--dev-ink), -1px 0 0 var(--dev-ink), 0 1px 0 var(--dev-ink), 0 -1px 0 var(--dev-ink);
+}
+.dev-lead { margin-top: 3px; max-width: 38ch; font-size: 13.5px; line-height: 1.35; color: var(--dev-soft); }
+.dev-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.dev-head-end { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.dev-build { font-size: 12px; color: var(--dev-soft); min-height: 1em; }
+
+/* ------------------------------------------------------------------ the page */
+.dev-main { max-width: 1480px; margin: 0 auto; padding: 22px 24px 64px; }
+.dev-tab { display: block; }
+.dev-tab > * + * { margin-top: 22px; }
+
+/* ------------------------------------------------------------------ .dev-card */
+.dev-card {
+  position: relative;
+  background: var(--dev-card);
+  border: var(--dev-line) solid var(--dev-ink);
+  border-radius: var(--dev-r-l);
+  padding: 18px 20px 20px;
+  box-shadow: 0 6px 0 var(--dev-panel-lip), 2px 10px 0 var(--dev-shadow);
+  margin-bottom: 9px;
+}
+.dev-card.is-flat { box-shadow: none; margin-bottom: 0; background: var(--dev-cream); border-width: 2px; border-radius: var(--dev-r-m); }
+.dev-card > h2, .dev-card-head h2 { font-size: 20px; font-weight: 900; }
+.dev-card > h3, .dev-card-head h3 { font-size: 16px; font-weight: 800; }
+.dev-card > h2 + *, .dev-card > h3 + *, .dev-card-head + * { margin-top: 8px; }
+.dev-card > * + * { margin-top: 12px; }
+.dev-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.dev-card-head > .dev-bar-end, .dev-card-head > :last-child.dev-btn { margin-left: auto; }
+.dev-card.is-error { background: #fff1ee; box-shadow: 0 6px 0 var(--dev-red-light), 2px 10px 0 var(--dev-shadow); }
+.dev-card.is-error > h2 { color: var(--dev-red-text); }
+.dev-card.dev-empty { background: var(--dev-cream); border-style: dashed; box-shadow: none; text-align: center; padding: 40px 20px; }
+
+/* ------------------------------------------------------------------ .dev-btn: the game's raised button
+   The button's own box is the lip (colour and ink outline); ::before is the face, drawn over it and lifted by the lip;
+   ::after is the gloss. The label sits on the face. Pressing sinks the face onto the lip. */
+.dev-btn {
+  --b-face: var(--dev-blue); --b-shade: var(--dev-blue-shade); --b-lip: var(--dev-blue-lip); --b-under: var(--dev-blue-text);
+  --b-label: #fff; --b-lipw: 6px; --b-r: var(--dev-r-m);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 18px calc(6px + var(--b-lipw));
+  font: 900 15px/1.1 var(--dev-font);
+  letter-spacing: 0.01em;
+  color: var(--b-label);
+  text-shadow:
+    1.5px 0 0 var(--dev-ink), -1.5px 0 0 var(--dev-ink), 0 1.5px 0 var(--dev-ink), 0 -1.5px 0 var(--dev-ink),
+    1px 1px 0 var(--dev-ink), -1px 1px 0 var(--dev-ink), 1px -1px 0 var(--dev-ink), -1px -1px 0 var(--dev-ink),
+    0 3px 0 var(--b-under);
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--b-lip);
+  border: var(--dev-line) solid var(--dev-ink);
+  border-radius: var(--b-r);
+  box-shadow: 2px 4px 0 var(--dev-shadow);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.dev-btn::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: calc(-1 * var(--dev-line));
+  right: calc(-1 * var(--dev-line));
+  top: calc(-1 * var(--dev-line));
+  bottom: calc(var(--b-lipw) - var(--dev-line));
+  background: linear-gradient(to bottom, var(--b-face) 0 58%, var(--b-shade) 58% 100%);
+  border: var(--dev-line) solid var(--dev-ink);
+  border-radius: var(--b-r);
+  transition: transform 60ms ease-out;
+}
+.dev-btn::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 7px;
+  right: 7px;
+  top: 3px;
+  height: calc((100% - var(--b-lipw)) * 0.26);
+  background: rgba(255, 255, 255, 0.42);
+  border-radius: 999px;
+  pointer-events: none;
+  transition: transform 60ms ease-out;
+}
+.dev-btn:hover::before { filter: brightness(1.05); }
+.dev-btn:active:not(:disabled), .dev-btn.is-down {
+  padding-top: calc(6px + var(--b-lipw));
+  padding-bottom: 6px;
+  box-shadow: 1px 2px 0 var(--dev-shadow);
+}
+.dev-btn:active:not(:disabled)::before, .dev-btn:active:not(:disabled)::after,
+.dev-btn.is-down::before, .dev-btn.is-down::after { transform: translateY(var(--b-lipw)); }
+
+.dev-btn.is-main { --b-face: var(--dev-gold); --b-shade: var(--dev-gold-shade); --b-lip: var(--dev-gold-lip); --b-under: var(--dev-gold-text); }
+.dev-btn.is-on, .dev-btn[aria-pressed="true"] { --b-face: var(--dev-purple); --b-shade: var(--dev-purple-shade); --b-lip: var(--dev-purple-lip); --b-under: var(--dev-purple-text); }
+.dev-btn.is-stop { --b-face: var(--dev-red); --b-shade: var(--dev-red-shade); --b-lip: var(--dev-red-lip); --b-under: var(--dev-red-text); }
+.dev-btn.is-plain {
+  --b-face: var(--dev-cream); --b-shade: var(--dev-page); --b-lip: var(--dev-panel-lip); --b-label: var(--dev-ink);
+  text-shadow: none;
+}
+.dev-btn.is-plain.is-on, .dev-btn.is-plain[aria-pressed="true"] {
+  --b-face: var(--dev-purple); --b-shade: var(--dev-purple-shade); --b-lip: var(--dev-purple-lip); --b-under: var(--dev-purple-text); --b-label: #fff;
+  text-shadow:
+    1.5px 0 0 var(--dev-ink), -1.5px 0 0 var(--dev-ink), 0 1.5px 0 var(--dev-ink), 0 -1.5px 0 var(--dev-ink),
+    1px 1px 0 var(--dev-ink), -1px 1px 0 var(--dev-ink), 1px -1px 0 var(--dev-ink), -1px -1px 0 var(--dev-ink),
+    0 3px 0 var(--b-under);
+}
+.dev-btn.is-small {
+  --b-lipw: 5px; --b-r: var(--dev-r-s);
+  min-height: 34px;
+  padding: 4px 12px calc(4px + var(--b-lipw));
+  font-size: 13px;
+  text-shadow:
+    1px 0 0 var(--dev-ink), -1px 0 0 var(--dev-ink), 0 1px 0 var(--dev-ink), 0 -1px 0 var(--dev-ink), 0 2px 0 var(--b-under);
+}
+.dev-btn.is-small.is-plain { text-shadow: none; }
+.dev-btn.is-small:active:not(:disabled) { padding-top: calc(4px + var(--b-lipw)); padding-bottom: 4px; }
+.dev-btn:disabled, .dev-btn.is-dim {
+  --b-face: var(--dev-grey); --b-shade: var(--dev-grey-shade); --b-lip: var(--dev-grey-lip); --b-under: var(--dev-grey-text);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+/* the header's tab buttons: large, cream, the open one purple */
+.dev-tabbtn {
+  --b-face: var(--dev-cream); --b-shade: var(--dev-page); --b-lip: var(--dev-panel-lip); --b-label: var(--dev-ink);
+  --b-lipw: 7px; --b-r: 16px;
+  min-height: 52px;
+  min-width: 96px;
+  padding: 8px 20px calc(8px + var(--b-lipw));
+  font-size: 17px;
+  text-shadow: none;
+}
+.dev-tabbtn:active:not(:disabled) { padding-top: calc(8px + var(--b-lipw)); padding-bottom: 8px; }
+.dev-tabbtn[aria-selected="true"], .dev-tabbtn.is-on {
+  --b-face: var(--dev-purple); --b-shade: var(--dev-purple-shade); --b-lip: var(--dev-purple-lip); --b-under: var(--dev-purple-text); --b-label: #fff;
+  text-shadow:
+    1.5px 0 0 var(--dev-ink), -1.5px 0 0 var(--dev-ink), 0 1.5px 0 var(--dev-ink), 0 -1.5px 0 var(--dev-ink),
+    1px 1px 0 var(--dev-ink), -1px 1px 0 var(--dev-ink), 1px -1px 0 var(--dev-ink), -1px -1px 0 var(--dev-ink),
+    0 3px 0 var(--b-under);
+}
+
+/* ------------------------------------------------------------------ .dev-chip and the pack page's .ctl */
+.dev-chip, .ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  margin: 0;
+  padding: 4px 14px;
+  font: 700 14px/1.2 var(--dev-font);
+  color: var(--dev-ink);
+  background: var(--dev-cream);
+  border: 2.5px solid var(--dev-ink);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--dev-ink);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.dev-chip:hover, .ctl:hover { background: #fffdf6; }
+.dev-chip:active, .ctl:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--dev-ink); }
+.dev-chip.is-on, .dev-chip[aria-pressed="true"], .dev-chip[aria-selected="true"], .ctl[aria-pressed="true"] {
+  color: #fff;
+  background: var(--dev-purple);
+  text-shadow: 0 1px 0 var(--dev-purple-text);
+}
+.dev-chip:disabled, .ctl:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ------------------------------------------------------------------ .dev-play and the pack page's .play */
+.dev-play, .play {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  margin: 2px 6px 4px 0;
+  padding: 3px 12px 3px 10px;
+  font: 800 13px/1.15 var(--dev-font);
+  color: #fff;
+  text-shadow: 0 1px 0 var(--dev-blue-text);
+  background: linear-gradient(to bottom, var(--dev-blue) 0 58%, var(--dev-blue-shade) 58% 100%);
+  border: 2.5px solid var(--dev-ink);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--dev-blue-lip), 0 4px 0 var(--dev-ink);
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.dev-play::before, .play::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 9px solid #fff;
+  border-top: 5.5px solid transparent;
+  border-bottom: 5.5px solid transparent;
+  filter: drop-shadow(0 1px 0 var(--dev-blue-text));
+}
+.dev-play:hover, .play:hover { filter: brightness(1.06); }
+.dev-play:active, .play:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--dev-ink); }
+.dev-play.is-on, .dev-play[aria-pressed="true"] {
+  background: linear-gradient(to bottom, var(--dev-gold) 0 58%, var(--dev-gold-shade) 58% 100%);
+  box-shadow: 0 3px 0 var(--dev-gold-lip), 0 4px 0 var(--dev-ink);
+  text-shadow: 0 1px 0 var(--dev-gold-text);
+}
+.dev-play:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ------------------------------------------------------------------ .dev-badge */
+.dev-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  font: 800 11.5px/1.3 var(--dev-font);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--dev-ink);
+  background: var(--dev-well);
+  border: 2px solid var(--dev-ink);
+  border-radius: 999px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.dev-badge.by-game { background: var(--dev-green-light); }
+.dev-badge.by-pack { background: var(--dev-purple-light); }
+.dev-badge.in-game { background: var(--dev-gold-light); }
+.dev-badge.by-game:empty::before { content: "Drawn by the game"; }
+.dev-badge.by-pack:empty::before { content: "From the pack"; }
+.dev-badge.in-game:empty::before { content: "In the game"; }
+
+/* ------------------------------------------------------------------ .dev-drop */
+.dev-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 16px;
+  text-align: center;
+  background: var(--dev-well);
+  border: var(--dev-line) dashed var(--dev-ink);
+  border-radius: var(--dev-r-m);
+  transition: background 120ms, border-color 120ms;
+}
+.dev-drop > strong { font-size: 16px; font-weight: 900; }
+.dev-drop.is-over { background: var(--dev-gold-light); border-style: solid; border-color: var(--dev-gold-lip); }
+.dev-drop input[type="file"] { max-width: 100%; font: 13px var(--dev-font); color: var(--dev-soft); }
+.dev-drop input[type="file"]::file-selector-button,
+.dev-drop input[type="file"]::-webkit-file-upload-button {
+  margin-right: 10px;
+  padding: 6px 14px;
+  font: 800 13px var(--dev-font);
+  color: var(--dev-ink);
+  background: var(--dev-cream);
+  border: 2.5px solid var(--dev-ink);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--dev-ink);
+  cursor: pointer;
+}
+.dev-drop .dev-note { max-width: 46ch; }
+
+/* ------------------------------------------------------------------ .dev-pic: the checkerboard */
+.dev-pic {
+  position: relative;
+  display: block;
+  line-height: 0;
+  background: repeating-conic-gradient(var(--dev-check-a) 0% 25%, var(--dev-check-b) 0% 50%) 0 0 / 16px 16px;
+  border: 2px solid var(--dev-ink);
+  border-radius: var(--dev-r-s);
+  overflow: hidden;
+}
+.dev-pic > canvas, .dev-pic > img { display: block; width: 100%; height: auto; }
+.dev-pic.is-fit > canvas, .dev-pic.is-fit > img { width: auto; max-width: 100%; margin: 0 auto; }
+
+/* ------------------------------------------------------------------ .dev-grid and .dev-tile */
+.dev-grid {
+  --dev-grid-min: 200px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--dev-grid-min)), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.dev-grid.is-small { --dev-grid-min: 120px; gap: 12px; }
+.dev-grid.is-wide { --dev-grid-min: 300px; }
+.dev-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  background: var(--dev-cream);
+  border: 2px solid var(--dev-ink);
+  border-radius: var(--dev-r-m);
+  box-shadow: 0 3px 0 var(--dev-panel-lip);
+}
+.dev-tile-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; line-height: 1.25; }
+.dev-tile-name { font-size: 15px; font-weight: 800; }
+.dev-tile-size { font-size: 12.5px; font-weight: 700; color: var(--dev-soft); font-variant-numeric: tabular-nums; }
+.dev-tile-about { font-size: 13px; line-height: 1.35; color: var(--dev-soft); }
+.dev-tile-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; }
+.dev-tile-foot > .dev-btn:last-child { margin-left: auto; }
+.dev-tile-err { font: 12px/1.35 var(--dev-mono); color: var(--dev-red-text); background: #fff1ee; border-radius: 6px; padding: 6px 8px; }
+
+/* ------------------------------------------------------------------ .dev-rows and .dev-row */
+.dev-rows { list-style: none; margin: 0; padding: 0; }
+.dev-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "main len" "play play";
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 4px 8px;
+  border-bottom: 2px dashed var(--dev-well);
+}
+.dev-row:last-child { border-bottom: 0; }
+.dev-row-main { grid-area: main; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.dev-row-name { font-size: 15px; font-weight: 800; }
+.dev-row-when { font-size: 13px; color: var(--dev-soft); }
+.dev-row-len {
+  grid-area: len;
+  justify-self: end;
+  padding: 1px 8px;
+  font: 700 12px/1.4 var(--dev-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--dev-soft);
+  background: var(--dev-well);
+  border-radius: 999px;
+}
+.dev-row-play { grid-area: play; display: flex; flex-wrap: wrap; align-items: center; }
+@media (min-width: 1100px) {
+  .dev-row { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main len play"; }
+  .dev-row-play { justify-content: flex-end; }
+}
+
+/* ------------------------------------------------------------------ .dev-note and text helpers */
+.dev-note { font-size: 13.5px; line-height: 1.4; color: var(--dev-soft); }
+.dev-note.is-warn { color: var(--dev-red-text); font-weight: 700; }
+.dev-muted { color: var(--dev-soft); }
+.dev-code {
+  display: block;
+  padding: 8px 10px;
+  font: 12.5px/1.4 var(--dev-mono);
+  color: var(--dev-ink);
+  background: var(--dev-cream);
+  border: 2px solid var(--dev-well);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.dev-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ------------------------------------------------------------------ layout helpers */
+.dev-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.dev-bar-end { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.dev-switch { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dev-stack { display: flex; flex-direction: column; gap: 12px; }
+.dev-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+
+/* the slider: label.dev-slider > span (the word) + input[type=range] */
+.dev-slider { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 800; }
+.dev-slider input[type="range"] { width: 180px; accent-color: var(--dev-blue); cursor: pointer; }
+
+/* longer reference text: a closed <details> */
+.dev-more, .dev-tab details {
+  background: var(--dev-cream);
+  border: 2px solid var(--dev-ink);
+  border-radius: var(--dev-r-m);
+  padding: 0 14px;
+}
+.dev-more > summary, .dev-tab details > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+.dev-more > summary::-webkit-details-marker, .dev-tab details > summary::-webkit-details-marker { display: none; }
+.dev-more > summary::before, .dev-tab details > summary::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 7px solid var(--dev-ink);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  transition: transform 120ms;
+}
+.dev-more[open] > summary::before, .dev-tab details[open] > summary::before { transform: rotate(90deg); }
+.dev-more[open], .dev-tab details[open] { padding-bottom: 14px; }
+.dev-more[open] > summary, .dev-tab details[open] > summary { border-bottom: 2px dashed var(--dev-well); margin-bottom: 10px; }
+.dev-tab details details { background: var(--dev-card); }
+
+/* plain lists the pack page fills: <li><strong>..</strong>text</li> */
+.dev-list { list-style: none; margin: 0; padding: 0; font-size: 14px; line-height: 1.45; }
+.dev-list > li { padding: 7px 0; border-bottom: 2px dashed var(--dev-well); }
+.dev-list > li:last-child { border-bottom: 0; }
+.dev-list > li > strong { font-weight: 800; }
+.dev-tab h4 { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dev-soft); margin: 0 0 6px; }
+
+/* tables (the music parts table, any table in a tab) */
+.dev-table, .dev-tab table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dev-table th, .dev-tab table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dev-soft);
+  padding: 6px 10px;
+  border-bottom: 2px solid var(--dev-ink);
+}
+.dev-table td, .dev-tab table td { padding: 7px 10px; vertical-align: top; border-bottom: 2px dashed var(--dev-well); }
+.dev-table tr:last-child td, .dev-tab table tr:last-child td { border-bottom: 0; }
+
+/* ------------------------------------------------------------------ the pack page's and TWC.mount's classes */
+.chip-colour {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  vertical-align: -4px;
+  border: 2px solid var(--dev-ink);
+  border-radius: 5px;
+}
+.twc-mount { position: relative; line-height: 0; }
+.twc-mount canvas.screen, canvas.screen {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9 / 16;
+  touch-action: none;
+  background: #8ccf72;
+  border: var(--dev-line) solid var(--dev-ink);
+  border-radius: var(--dev-r-m);
+}
+.twc-mount .err, .err {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  padding: 10px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--dev-red-text);
+  background: #fff1ee;
+  border: 2px solid var(--dev-ink);
+  border-radius: var(--dev-r-s);
+}
+
+/* ------------------------------------------------------------------ narrower windows */
+@media (max-width: 1180px) {
+  .dev-head-in { grid-template-columns: minmax(0, 1fr) auto; }
+  .dev-tabs { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+}
+@media (max-width: 900px) {
+  .dev-head { position: static; }
+  .dev-head-in { padding: 10px 14px 8px; grid-template-columns: minmax(0, 1fr); }
+  .dev-head-end { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+  .dev-tabs { grid-row: auto; }
+  .dev-tabbtn { min-width: 0; flex: 1 1 auto; font-size: 15px; padding-left: 12px; padding-right: 12px; }
+  .dev-main { padding: 16px 14px 48px; }
+  .dev-split { grid-template-columns: minmax(0, 1fr); }
+  .dev-title { font-size: 22px; }
+  .dev-card { padding: 14px 14px 16px; }
+  .dev-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main len" "play play"; }
+  .dev-slider input[type="range"] { width: 140px; }
+}

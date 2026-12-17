@@ -25,7 +25,10 @@
                the five levels' text, so the panel never changes size when you choose. The ids of the buttons are level1 to level5.
    records     Title "Records", back 'settings'. Reads the store keys records and gauntlet and writes nothing. Lines: matches
                played, won, lost, drawn (online matches included); wins per level; the fastest solo win as m:ss; the furthest
-               Gauntlet stage; "Online: <won> won of <played>" (records.online, 0 of 0 when a stored object has none). One button,
+               Gauntlet stage; "Online: <won> won of <played>" (records.online, 0 of 0 when a stored object has none) and, only when
+               records.online.link is stored (six finite numbers of 0 or more; anything else is not shown), two lines at size 12 under
+               it: "Last online link: <typical> ms, slow <slow> ms, worst <worst> ms" and "Taps wait <delay> ms. The match waited
+               <waited / 1000, one decimal> s." (plan .plans/ltw-online-tap-feel.md, step 4). One button,
                "Reset records": the first tap arms it ("Tap again to reset", in the foe colour), the second tap calls
                app.store.reset() (which clears every store key: records, Gauntlet progress, difficulty, the music choice and the
                look). A tap anywhere but on that button, or leaving the screen, disarms it. Under it, in small type, "This also
@@ -181,9 +184,12 @@
         const o = isObj(r) ? r : {};
         const by = Array.isArray(o.byLevel) ? o.byLevel : [];
         const on = isObj(o.online) ? o.online : {};
+        // the last online match's link readout: shown only when all six numbers are there and are finite and 0 or more
+        const lk = isObj(on.link) ? on.link : null;
+        const link = lk && ['typical', 'slow', 'worst', 'samples', 'waited', 'delay'].every((k) => typeof lk[k] === 'number' && Number.isFinite(lk[k]) && lk[k] >= 0) ? lk : null;
         return {
           played: count(o.played), won: count(o.won), lost: count(o.lost), drawn: count(o.drawn),
-          online: { played: count(on.played), won: count(on.won) },
+          online: { played: count(on.played), won: count(on.won), link },
           byLevel: NAMES.map((n, i) => ({ played: count(by[i] && by[i].played), won: count(by[i] && by[i].won) })),
           fastest: typeof o.fastestWin === 'number' && Number.isFinite(o.fastestWin) && o.fastestWin >= 0 ? o.fastestWin : null,
         };
@@ -212,6 +218,11 @@
         lines.push({ text: 'Fastest solo win: ' + (r.fastest == null ? 'none yet' : clockOf(r.fastest)), size: 14, gap: 10 });
         lines.push({ text: gauntletLine(), size: 14, gap: 4 });
         lines.push({ text: 'Online: ' + r.online.won + ' won of ' + r.online.played, size: 14, gap: 4 });
+        const lk = r.online.link;
+        if (lk) {
+          lines.push({ text: 'Last online link: ' + Math.round(lk.typical) + ' ms, slow ' + Math.round(lk.slow) + ' ms, worst ' + Math.round(lk.worst) + ' ms', size: 12, gap: 2 });
+          lines.push({ text: 'Taps wait ' + Math.round(lk.delay) + ' ms. The match waited ' + (lk.waited / 1000).toFixed(1) + ' s.', size: 12, gap: 2 });
+        }
         return {
           title: 'Records',
           lines,

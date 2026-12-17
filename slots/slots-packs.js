@@ -90,6 +90,7 @@
                       { tray, well, plate, cardShadow, sheet, calm }, all six true. calm asks the view, the dock and the engine for
                       the quiet battle (they read it from th.skin only); no other style's skin has it.
      draw            the helpers below.
+     flagOf(look)    the Rally flag a look brings, or null (THE RALLY FLAG below).
    }
    A sheet of another size with the same shape (3072 x 4096, say) is accepted and its cells are scaled; any other shape fails with
    "This picture is W x H. A sheet is 1536 x 2048." A background that is not 9:16 and an icon that is not square are left out (that
@@ -160,6 +161,19 @@
      piece(ctx, th, name, x, y, w, h, o)  th.pieces.draw(ctx, name, x, y, w, h, o) when th has pieces, else false (draws nothing).
    The top player's figures: o.top and TURN[figure] 'flip' (or topDown) flip the picture about the figure's body centre (the gate
    about its wall centre, the tower about its middle); 'none' draws it as it is, and its attack lunges and swings down the field.
+
+   THE RALLY FLAG (plan .plans/ltw-pack-flag-and-check-cleanup.md, Contract F3). The pack page's cell "flag" (row 1, column 6) holds one
+   picture of a flag on its pole; the game's Rally flags are drawn by sheet 13's take, which can draw a picture it is given instead of its
+   own code flag. flagOf(look) is that picture: a fresh { image: look.sheet, x, y, w, h } (the flag cell's rectangle in the sheet's own
+   pixels, from look.cells.flag) when ART is not 'code', the look has a sheet (ready, with its sheet and cells), the look was not made in
+   code (made is not 'code'), its cells have a flag and look.flagSeen is not false; otherwise null, so the view keeps drawing the take's
+   own flag in the side's colour. A code pack (Blobbins, the red Rival, Neon) therefore never brings one, and neither does a file pack
+   whose flag cell is empty (a sheet made from the older template, where that cell was "not used"). Each call hands out a new object.
+   look.flagSeen is set by makeFiles' last step, before the look is ready: true when any of eight probe points of the flag cell has an alpha
+   above 0, false when none has, null when there is no canvas or the browser refuses the read (the same 1 x 1 canvas as the UI pieces'
+   read; null counts as drawn, as a refused read counts every UI piece present). The points, in cell pixels times the sheet's scale
+   (the cell's top left added): the pole's line x 128 at y 50, 100, 150, 200 and 240, and the cloth's middle y 86 at x 150, 180 and 210.
+   A code pack's look has no flagSeen (nothing is read).
 
    NUMBERS RESTATED HERE (private in pack-page.js or engine.js; tools/check-looks.mjs proves each against the drawing calls the pack
    page makes for its own sheet, or against the engine):
@@ -452,6 +466,7 @@
     look.background = got.background && b.w * BG.h === b.h * BG.w ? got.background : null;
     look.icon = got.icon && ic.w === ic.h ? got.icon : null;
     look.cells = cells;
+    look.flagSeen = readFlag(sheet, cells.flag, s.w / SHEET.w);   // THE RALLY FLAG: before ready, files looks only
     const read = readColours(sheet, cells);
     if (read && isTheme(look.th)) {
       look.colours = read;
@@ -460,6 +475,26 @@
     look.ready = true;
     settle(look);
     return look;
+  }
+  // THE RALLY FLAG: whether the flag cell has anything drawn, from eight points of it (the pole's line x 128 at y 50, 100, 150, 200 and
+  // 240, the cloth's middle y 86 at x 150, 180 and 210, in cell pixels times k, the cell's top left added), through a 1 x 1 canvas.
+  // true when any point has an alpha above 0, false when none has; null when there is no canvas, no flag cell or the browser refuses
+  // the read (the same way readPresent reads the UI pieces).
+  const FLAG_PROBES = [[128, 50], [128, 100], [128, 150], [128, 200], [128, 240], [150, 86], [180, 86], [210, 86]];
+  function readFlag(img, cell, k) {
+    if (!cell || !img) return null;
+    let cv = null;
+    try { cv = typeof TWC.makeCanvas === 'function' ? TWC.makeCanvas(1, 1) : null; } catch (e) { cv = null; }
+    const c = cv && typeof cv.getContext === 'function' ? cv.getContext('2d') : null;
+    if (!c || typeof c.getImageData !== 'function' || typeof c.drawImage !== 'function') return null;
+    try {
+      for (const [px, py] of FLAG_PROBES) {
+        if (typeof c.clearRect === 'function') c.clearRect(0, 0, 1, 1);
+        c.drawImage(img, Math.floor(cell.x + px * k), Math.floor(cell.y + py * k), 1, 1, 0, 0, 1, 1);
+        if (c.getImageData(0, 0, 1, 1).data[3] > 0) return true;
+      }
+      return false;
+    } catch (e) { return null; }
   }
   // The five colour squares, one pixel at each square's centre, through a 1 x 1 canvas; null when there is no canvas or the browser
   // refuses the read (a picture from a plain file address taints the canvas).
@@ -1079,6 +1114,15 @@
     return th && th.pieces && typeof th.pieces.draw === 'function' ? th.pieces.draw(ctx, name, x, y, w, h, o) : false;
   }
 
+  // THE RALLY FLAG: the flag picture a look brings, as { image, x, y, w, h } (a new object each call), or null (see the header).
+  function flagOf(look) {
+    if (API.ART === 'code' || !hasSheet(look) || look.made === 'code') return null;
+    const c = look.cells && typeof look.cells === 'object' ? look.cells.flag : null;
+    if (!c || look.flagSeen === false) return null;
+    if (!(Number.isFinite(c.x) && Number.isFinite(c.y) && Number.isFinite(c.w) && Number.isFinite(c.h) && c.w > 0 && c.h > 0)) return null;
+    return { image: look.sheet, x: c.x, y: c.y, w: c.w, h: c.h };
+  }
+
   const API = {
     PACKS,
     RIVAL,
@@ -1087,6 +1131,7 @@
     lastError: null,
     list, add, remove, retire, retired, other, prepare, get, wear, worn, clear,
     UIS, uiList, setUi, ui, uiSheet,
+    flagOf,
     draw: {
       unit: drawUnit, guard: drawGuard, gate: drawGate, tower: drawTower, dart: drawDart, ground: drawGround, ring: drawRing, icon: drawIcon,
       piece: drawPiece,

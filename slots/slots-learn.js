@@ -44,14 +44,19 @@
      cards   "Cards", back 'menu' (opened from the title screen), match: true (dressed like a solo match), corner { id: 'back', icon: 'back', onTap: app.back }
              (the round Back button top left, drawn and touched by TWC.menuBattle). TWC.learnModes.cards.runnable, wrapped: make
              sets TWC.learn.trials = false (no trial names: no "try:" or "now:" line), TWC.learn.open = { card } when
-             app.params.card is one of TWC.learn.BOOK, else null, and TWC.learn.backdrop (the sheet's hook for the list's
-             background, see below); touches are dropped in capture mode (TWC.capture true);
-             targets(st) = one { id: 'card:<id>', label: <the face name>, rect } per card in the list's order and, while a card
-             is open, { id: 'close', label: 'Close', rect } (the panel's Close button); the wrapper adds the corner's target.
+             app.params.card is one of the Cards' own book TWC.learnModes.cards.parts.BOOK (thirteen cards, the Meteor
+             included; not TWC.learn.BOOK, the tutorial's twelve), else null (the sheet then opens Brute, the first card of
+             tab 0, Army . Defence: one card is always open), and TWC.learn.backdrop (the sheet's hook for the list's background, see below); touches are
+             dropped in capture mode (TWC.capture true) (plan .plans/ltw-cards-two-tabs-elemental-into-game.md, step 4);
+             targets(st) = in this order, one { id: 'tab:<i>', label: <the tab's label>, rect } per tab (two: "Army . Defence"
+             and "Boosts . Elemental", the dot U+00B7), one { id: 'card:<id>', label: <the face name>, rect } per card of the
+             shown tab in the list's order (parts.listLayout(st.tab)); there is no Close target (the panel has no Close button, one card is
+             always open, plan .plans/ltw-cards-always-one-open.md, step 3); the wrapper adds the corner's target.
              THE CARDS' BACKGROUND. Every time the Cards are made, TWC.learn.backdrop is set afresh: when TWC.menuKit has backdrop and
              panel, to a function backdrop(ctx, th, t, layout) that draws TWC.menuKit.backdrop(ctx, th, t) (the menu's scene) and then
              one cream TWC.menuKit.panel (radius 18) behind the list: x 6, w 348, from 8 above the title's top (LIST.titleY less half
-             LIST.titleSize, sheet 9's learn-cards.js) to 16 below the last card's bottom (layout.bottom), clamped inside 0 to 640
+             LIST.titleSize, sheet 9's learn-cards.js) to 16 below the last card's bottom (layout.bottom: the lower of the two
+             tabs' last rows, the same on both tabs, so the panel keeps one size when the tab changes), clamped inside 0 to 640
              (cardsPanel). 16 and not 8 because TWC.menuKit.panel draws a 6 px lip along the bottom of its rectangle: with 8 the
              cream face ended 2 px under the cards and its ink edge ran through their bottom rims; with 16 the face ends 10 px
              under them, the same as the 10 px at the sides. Without the kit (or without backdrop or panel on it) it is set to null and the list fills as the sheet
@@ -165,6 +170,7 @@
   // x 6, w 348, from 8 above the title's top to 16 below the last card's bottom, clamped inside 0 to 640. 16, not 8: the kit's
   // panel draws a 6 px lip along the bottom of its rectangle, so the cream face ends 10 px under the cards (as at the sides)
   // instead of 2 px, where its ink edge ran through the cards' bottom rims.
+  // The sheet's description panel (learn-cards.js PANEL) starts 6 under this rectangle's bottom; tools/check-slots.mjs holds it.
   function cardsPanel(layout, LIST) {
     const titleY = num(LIST && LIST.titleY, 30), titleSize = num(LIST && LIST.titleSize, 28);
     const top = clamp(titleY - titleSize / 2 - 8, 0, H);
@@ -187,8 +193,9 @@
     const want = app.params && app.params.card;
     L.trials = false;                // the game hides the trial names
     L.backdrop = cardsBackdrop(C);   // the menu's scene and a cream panel behind the list (null without the kit)
-    L.open = typeof want === 'string' && Array.isArray(L.BOOK) && L.BOOK.indexOf(want) >= 0 ? { card: want } : null;
     const r = C.runnable, P = C.parts;
+    // the Cards' own book (thirteen cards, the Meteor included), not TWC.learn.BOOK (the tutorial's twelve)
+    L.open = typeof want === 'string' && Array.isArray(P.BOOK) && P.BOOK.indexOf(want) >= 0 ? { card: want } : null;
     return {
       id: 'slots-cards', title: 'Cards', length: 0,
       create(seed) { return r.create(seed); },
@@ -200,8 +207,9 @@
       },
       targets(st) {
         if (!st) return [];
-        const out = P.listLayout().cards.map((c) => ({ id: 'card:' + c.id, label: L.nameOf(c.id).main, rect: copyRect(c.rect) }));
-        if (st.card && P.PANEL && P.PANEL.close) out.push({ id: 'close', label: 'Close', rect: copyRect(P.PANEL.close) });
+        const lay = P.listLayout(st.tab);
+        const out = lay.tabs.map((q) => ({ id: 'tab:' + q.index, label: q.label, rect: copyRect(q.rect) }));
+        for (const c of lay.cards) out.push({ id: 'card:' + c.id, label: L.nameOf(c.id).main, rect: copyRect(c.rect) });
         return out;
       },
     };

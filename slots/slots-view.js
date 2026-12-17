@@ -25,9 +25,10 @@
    THE DOCK BUILDER'S SURFACE (read this, the plan and the rules header in rules-slots.js; nothing else needed)
    ============================================================================================================
    TWC.slotsView = { create, update, draw, layout, hitTest, session(cfg), preview, status, send, nope, kit, styles,
-                     picker, FEEL, board(spec), BOARD_NEW, boardLive, boardFlag, wallAt(match, side) }   (board, BOARD_NEW,
-                     boardLive and boardFlag: THE BOARD below; wallAt: the Barricade's wall on shove rules, see Barricade under
-                     WHAT THE VIEW ALREADY DRAWS)
+                     picker, FEEL, board(spec), BOARD_NEW, boardLive, boardFlag, wallAt(match, side), ahead(s, dk), aheadTap(s),
+                     aheadShown(s, e), aheadDone(s) }   (board, BOARD_NEW, boardLive and boardFlag: THE BOARD below; wallAt: the
+                     Barricade's wall on shove rules, see Barricade under WHAT THE VIEW ALREADY DRAWS; the four ahead names: SHOWN
+                     AHEAD under "The tick" below)
    A mode builds its runnable with TWC.slotsView.session(cfg) and registers
        TWC.slotsModes = TWC.slotsModes || {};
        TWC.slotsModes[id] = { id, name, verb, runnable, status: TWC.slotsView.status, targets(state), text }
@@ -201,7 +202,8 @@
    on the next 0.1 s tick) and returns what input returned (false = refused, nothing changed; the rules count every refusal in
    s.m.sides[0].refused, an unknown type included). It returns false, and reaches nothing, before the start, after the end and
    in capture mode (the auto player owns side 0 there). Driven: it returns driver.send(a) === true (a being that fresh copy of
-   the action with only its known fields) and does nothing else (no input, no publicView kept); a throw is false. The reason for a refused play is TWC.slots.whyNot(s.m, 0, card): null |
+   the action with only its known fields) and does nothing else (no input, no publicView kept); a throw is false (a session with
+   s.ahead, whose driver offers lead(), first checks the tap against the shown dock: SHOWN AHEAD under "The tick"). The reason for a refused play is TWC.slots.whyNot(s.m, 0, card): null |
    'over' | 'card' | 'notOffered' | 'full' | 'raid' | 'energy' (the page's words: 'energy' "Need <cost>" with the cost from
    dockOf(s.m, 0).options, which on round two and three is what a tap spends now, doubled for a big play, 'full' "Army full";
    'raid', round three's tabs only, a held Barricade outside a raid, its option carrying needs: 'raid', is the dock's "Only when
@@ -225,6 +227,46 @@
    for event. Driven: none of this. The session keeps no tick clock of its own and never ticks; each frame it calls
    driver.advance(dt) once (the driver steps what it may), then shows driver.match() and takes s.mt from driver.clock(). A new
    rules tick, for the view, is a change of the shown match's m.t.
+
+   SHOWN AHEAD (2026-12-16, plan .plans/ltw-online-tap-feel.md, Contract A): online a tap applies about 0.6 to 0.7 s after the
+   finger; a driven session can draw it at once. Opt-in three times over: a host, a driver, and a driver with lead().
+     lead()       optional driver function (driverOf does not require it, like note): the seconds from now until a tap sent now
+                  shows its effect
+     s.ahead      set by create only when driven and typeof driver.lead === 'function' (never in capture mode, never without a
+                  driver): { list, n, inputs, refused, done, shown, tap, at(slot) }, inputs and refused read from m.sides[0]. Every
+                  other session has no s.ahead key and runs exactly the code it ran before
+     send         with s.ahead, driven: tap = null; lead = driver.lead(). Not a finite number above 0 (a throw included): today's
+                  path, straight to driver.send (any type passed on as before); a tap the driver took pushes a hidden item { id,
+                  type, card, slot, hidden: true } (no tile, no look, tap stays null). Else a pre-check against ahead(s, dockOf(s.m,
+                  0)): play needs an option for that card with playable true; reroll needs canReroll; lock needs slot -1, or 0 to 2
+                  holding a card, and while a Re-roll that is not hidden is in the list only the locked slot or -1; any other type
+                  fails. A failed pre-check returns false
+                  and calls nothing on the driver. Then driver.send(a) === true, else false. Then the item { id, type, card, slot,
+                  big, cost, t0: s.t, lead } is pushed (play: the option's slot, big and cost; reroll: cost dockOf's rerollCost,
+                  slot -1; lock: cost 0) and kept as tap; a play (FEEL.fly on) puts its fly tile in view.flies now, the same tile
+                  the cardPlayed event makes, with dur max(FEEL.fly.dur, lead) and ahead: id. The tap's sound plays as before
+     step         right after driveFrame and before the new events are read: how far m.sides[0].inputs and .refused rose since the
+                  last frame (a fall: the match was replaced, the list is emptied) resolves that many items from the front, in
+                  order: accepted when nothing was refused, refused when nothing was accepted, else accepted only when an unclaimed
+                  new event of side 0 fits it (cardPlayed with that card, reroll, lock; each event claimed once). Accepted: its
+                  event goes into this frame's shown, done gets { id, type, card, slot, ok: true }, the tile stays. Refused: its
+                  tile is taken away, ok: false. A shown item older than lead + 2 s stops being shown: its tile is taken away, done
+                  gets ok: null (no shake: the real state simply shows again), and it stays in the list as hidden: true until its
+                  count arrives. Hidden items (A4b) keep the counts matched to the taps: taken off by count, a hidden item claims no
+                  event and makes no done entry, so that play, Re-roll or lock shows the ordinary way (the event's own tile and the
+                  dock's look). Once the match is over the list is emptied
+     feelEvent    your cardPlayed that is in shown starts no second tile
+     ahead(s, dk)       dk itself with no s.ahead or no item that is not hidden; else a new object: for each item that is not
+                        hidden, in order, play empties
+                        slots[slot], removes that slot's option, lowers energy by cost and frees the lock if it was there; reroll
+                        lowers energy by cost and removes every option outside the locked slot; lock sets lock to -1 (slot -1 or
+                        the locked slot) or to slot. Then energy is at least 0, an option costing more than the energy left is a
+                        copy with playable false, canReroll = energy >= rerollCost. Changed arrays and options are copies; the
+                        rules' own objects are never written; nothing is cached
+     aheadTap(s)        the item the last send pushed, or null      aheadShown(s, e)  true when e is in this frame's shown
+     aheadDone(s)       this frame's done ([] with no s.ahead)
+   The dock (slots-dock.js) reads its dock through ahead, plays a tap's look on the tap (aheadTap) and not again on the event
+   (aheadShown), and shakes a late refusal (aheadDone, ok false).
 
    Pointer routing (the session's onPointer):
      start screen   a 'down' on a style chip selects it (s.rival; nothing starts); a 'down' on Play (layout.play) starts the
@@ -952,7 +994,50 @@
      G1  the guards' walk-home timer bars are gone (GUARD_TIMER, guardTimer, drawGuardTimers, the kit's GUARD_TIMER); with post.half on
          or off no other draw call differs.
      P1  pinStarts: on a 'flags' board the "Pinned n s" pop is made through flagPop (same text, colour, size, life and y), so it sits
-         between the flags (popClear) and the calm battle's column (calmPlace) leaves it there; on any other board as before. */
+         between the flags (popClear) and the calm battle's column (calmPlace) leaves it there; on any other board as before.
+
+   ============================================================================================================
+   FLAGS, METEOR AND CLOUD (2026-12-14, .plans/ltw-flags-meteor-cloud-into-game.md step 4; look only, NOT MEASURED)
+   ============================================================================================================
+   Three effects picked on concept sheets 11, 12 and 13, drawn by those sheets' own takes scripts (TWC.fxTakes, TWC.sparkTakes,
+   TWC.rallyTakes), which this file never loads: every call goes through a guard (takesOf: an object with a draw function), a take
+   that throws is caught, the frame goes on and the first error's text is kept on the view as v.takeErr (null while clean). New view
+   state, made in reset: v.flagRun [side 0, side 1] (null or { plays, endC }), v.casts, v.storms, v.tkT (the takes' clock), v.tkShake
+   and v.takeErr. Nothing new touches the effects' seeded stream (v.fx) on an event older tabs have: new code runs only on meteor,
+   storm, a gateHit with cast, a spark with cloud, or behind FEEL.flags.on. Every clock advances in update (takeStep), never in draw.
+     Flags   FEEL.flags { on: false }. Drawn only with FEEL.flags.on, a 'flags' board and TWC.rallyTakes loaded, in drawIn right after
+             the ground (under the push flags, the units and the bars), by TWC.rallyTakes.draw(ctx, th, 'you' | 'them', shownT, { view,
+             match, caster, lane, pick: FLAG_PICK, rally: { on, left, full, until, plays, endC } }) at the shown match time (shownT),
+             inside a save and restore. One run per side, kept whether drawn or not: a Rally (buff, card rally) starts { plays: [e.t],
+             endC: null } when the side has none; a Rally while endC is null changes nothing (no second entrance); once that side's
+             Rally has run out endC is set once (the rules' end); the run is dropped at endC + TWC.rallyTakes.after(FLAG_PICK)
+             (FLAG_AFTER 0.65 without it); a Rally after endC is set starts a fresh run at once. No sound call (Rally's own sound).
+             With looks worn, a side whose look offers a flag picture (TWC.slotsPacks.flagOf(look), the pack sheet's Rally flag cell,
+             plan .plans/ltw-pack-flag-and-check-cleanup.md) has it passed to the take as opts.picture, so the pack's own flag is
+             planted, rocked and rippled; any other side draws the take's own flag, with no picture key in the opts.
+     Meteor  a meteor event starts a cast { side, t0, at, dmg, landed, shield }; its landing (gateHit with cast: true) never takes a
+             tower ball: it lands at once through landBall at the gate (the gate's flash, shake, "-n" and gateHit sound) and marks the
+             side's oldest cast not yet landed, shield true only when amount is 0. Until then shield reads true when the target's Gate
+             shield is at least the damage. Drawn by TWC.fxTakes.draw(ctx, th, 'mt-streak', 'cast' | 'hit', c, { view, caster, shield })
+             with c = v.tkT - t0, until the take's end (3.8).
+     Cloud   a storm event starts a storm { side, t0, delay (at - t), back, fwd, dmg, hits: null, band: null }. With TWC.sparkTakes
+             loaded and a storm of that side without hits, a spark with cloud: true fills it (band { a: min, b: max }, the victims, each
+             hit { t, c, id, kind, x, hp0, hp1, killed } read from the match and the view's records: killed when the unit is gone or at
+             0, hp1 0 when gone, hp0 = hp1 + the storm's damage) and none of the old Spark runs (no bolts, number, sound, burst, shake or
+             flash; the per-unit hit marks stay). Without the take, or with no storm to fill, the old Spark runs as before. Drawn by
+             TWC.sparkTakes.draw(ctx, th, 'drop', 'cast' | 'hit', c, { view, match, caster, shadow, delay, spread: 0, band, victims,
+             hits }) until TWC.sparkTakes.timeOf('drop', opts).end.
+     Where   the Meteors and the clouds are drawn at the end of the session's own frame (sframe, after its effects layer), over the
+             whole match screen, the dock included, translated by the field's shake; none once the result card shows (from the moment
+             drawCard starts drawing it, CARD_DELAY after s.overT). A view drawn alone (draw) never draws them.
+     Clock   v.tkT is shownT while the match runs; once it is over it runs on in screen time from there, so an impact under way plays
+             out. The flags use shownT.
+     Shake   each frame update sums TWC.fxTakes.shake('mt-streak', c) and TWC.sparkTakes.shake('drop', c, opts) over the casts and
+             storms on screen into v.tkShake; drawIn adds it to the effects' shake (only when it is not zero) and the takes are drawn
+             with the same sum.
+     Sound   in update only, on a view whose sound is on: per cast TWC.fxTakes.sound('mt-streak', 'cast', c0, c1, { speed: 1 }) and per
+             storm TWC.sparkTakes.sound('drop', 'cast', c0, c1, { delay, spread: 0, speed: 1 }) over the frame's span (the first span
+             from -1), so both players hear both sides' casts. */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
@@ -1198,6 +1283,9 @@
     // false draws the two halves as before
     ground: { home: true, whole: true },
     sweep: { on: true, dur: 0.9 },
+    // FLAGS, METEOR AND CLOUD (2026-12-14, see that block in the header): the Rally flags of sheet 13, drawn through TWC.rallyTakes on a
+    // 'flags' board only; off by default (the game turns it on for its wide board)
+    flags: { on: false },
   };
   // run 2: the ring's half width under each figure at scale 1 (about half the engine's ground shadow under it), times the figure's scale
   const RING_HW = { grunt: 12, brute: 18, giant: 18, charger: 9, guard: 14 };
@@ -1571,6 +1659,10 @@
     v.fightT = -9; v.lateT = -9; v.endT = -9; v.endWin = 0;
     v.edgeK = [0, 0, 0]; v.streakK = 0; v.lineSpd = 0; v.lineDir = 0; v.streakPh = 0;
     v.tickN = ok ? Math.ceil(capOf(m) - num(m.t, 0) - 1e-6) : 0;
+    // FLAGS, METEOR AND CLOUD (2026-12-14): each side's Rally flags run (null: none), the Meteors and the Spark clouds on screen, the
+    // takes' own clock (tkT), their shake now and the first error a take threw (null while clean). A view made on a match under way
+    // starts with none of them.
+    v.flagRun = [null, null]; v.casts = []; v.storms = []; v.tkT = ok ? num(m.t, 0) : 0; v.tkShake = { x: 0, y: 0 }; v.takeErr = null;
     if (ok) {
       for (const s of m.sides) s.units.forEach((u, i) => { const r = newRec(v, u, v.time - 1); r.ord = i; v.units.set(u.id, r); });
       stepPosts(v, m);
@@ -1711,6 +1803,7 @@
     if (pk !== v.pushKey) { v.pushKey = pk; v.pushT = v.time; }
     v.banners = v.banners.filter((b) => v.time - b.t0 < b.life);
     if (m.over && v.overAt == null) endShown(v, m);
+    takeStep(v, m, dt);   // FLAGS, METEOR AND CLOUD: their clocks, sounds and shake (nothing on a match without them)
     TWC.fx.step(v.fx, dt);
   }
   // THE END ON SCREEN (E1, E2; see the header): called from update while m.over is set and the end is not yet shown. The first call
@@ -1928,7 +2021,11 @@
         F.burst(v.fx, mz.x, mz.y, 'smoke', 2);
         break;
       }
+      case 'meteor': castStart(v, m, e, s); break;   // FLAGS, METEOR AND CLOUD: a Meteor cast (round5)
+      case 'storm': stormStart(v, m, e, s); break;   // FLAGS, METEOR AND CLOUD: a Spark cloud played (round5)
       case 'gateHit': {
+        // FLAGS, METEOR AND CLOUD: a Meteor's landing never takes a tower ball (castLands)
+        if (e.cast === true) { castLands(v, m, e, s); break; }
         let p = null;
         for (let i = v.proj.length - 1; i >= 0; i--) if (v.proj[i].kind === 'ball' && v.proj[i].side === s && v.proj[i].amount == null && !v.proj[i].echo) { p = v.proj[i]; break; }
         // sheet 7: soaked is what the Gate shield layer took, shield what is left of it (the ball carries both to its landing)
@@ -1951,7 +2048,8 @@
         v.lateT = t;   // run 1: FEEL.late's flash and the clock's pulse run from here
         sfx(v, 'late');
         break;
-      case 'spark': onSpark(v, m, e, s); break;
+      // FLAGS, METEOR AND CLOUD: a cloud's strike goes to its storm when the cloud's take is loaded (stormStrikes), else as before
+      case 'spark': if (!(e.cloud === true && stormStrikes(v, m, e, s))) onSpark(v, m, e, s); break;
       case 'yank': {
         const r = v.units.get(e.id), ky = yOf(num(e.from, v.lineShown));
         const x = r ? r.sx : edgeX(1);
@@ -1967,7 +2065,7 @@
         if (amt > 0.05) F.text(v.fx, clamp(x, LANE_X0 + 18, LANE_X1 - 18), ky + (s === 0 ? -16 : 16), '+' + fmtN(amt), big ? 'crystal' : key, { size: big ? 24 : 17, life: big ? 1.3 : 1 });
         break;
       }
-      case 'buff': onBuff(v, m, e, s); break;
+      case 'buff': onBuff(v, m, e, s); if (e.card === 'rally') flagPlay(v, m, e, s); break;   // FLAGS: a Rally starts the flags' run
       case 'upgrade': {
         // the War Tower grows a level (a size bigger, a stage up) and fires one more shot a volley: "Tower up!" pops gold
         // beside it (upgradeWords) and one more gold level pip then shows beside it (drawTowerItem, from T.shown)
@@ -2197,6 +2295,178 @@
     F.ring(v.fx, gp.x, gp.y, 100, 'white');
     F.shake(v.fx, 14);
     if (gi === 1) F.burst(v.fx, gp.x, gp.y + 30, 'star', 14);
+  }
+
+  /* ------------------------------------------------------------------ FLAGS, METEOR AND CLOUD (2026-12-14; see that block in the header) */
+  // The flags as picked on sheet 13 (2026-12-12): Rush in, Come on let's go, Medium, Spread wide, Stay up, Run off
+  const FLAG_PICK = Object.freeze({ entry: 'rush', cheer: 'beat', size: 'medium', place: 'wide', clock: 'stay', exit: 'run' });
+  const FLAG_AFTER = 0.65;                      // a run is dropped this long after Rally's end when TWC.rallyTakes.after is missing
+  const MT_TAKE = 'mt-streak', MT_END = 3.8;    // the Meteor's take (sheet 11) and its end when TWC.fxTakes.get is missing
+  const CLOUD_TAKE = 'drop', CLOUD_AFTER = 2;   // the cloud's take (sheet 12); without TWC.sparkTakes.timeOf a cloud is kept delay + this
+  function r4(x) { return Math.round(x * 1e4) / 1e4; }
+  // TWC[name] when it is an object with a draw function (every call into a take goes through this guard), else null
+  function takesOf(name) { const X = TWC[name]; return X && typeof X === 'object' && typeof X.draw === 'function' ? X : null; }
+  // a take that throws: the first error's text is kept on the view (v.takeErr) and the frame goes on
+  function takeErr(v, e) { if (v.takeErr == null) v.takeErr = String(e && e.message ? e.message : e) || 'error'; }
+  function takeTry(v, fn, d) { try { return fn(); } catch (e) { takeErr(v, e); return d; } }
+  function takeDraw(v, ctx, fn) { ctx.save(); try { fn(); } catch (e) { takeErr(v, e); } finally { ctx.restore(); } }
+  // A Rally of side s (its buff event): a run starts when that side has none, or when its last one has ended (a fresh entrance at
+  // once); a Rally while the flags are up changes nothing in the run (no second entrance)
+  function flagPlay(v, m, e, s) {
+    const run = v.flagRun[s];
+    if (run && run.endC === null) return;
+    v.flagRun[s] = { plays: [num(e.t, num(m.t, 0))], endC: null };
+  }
+  function flagAfter(v) {
+    const X = TWC.rallyTakes, a = X && typeof X === 'object' && typeof X.after === 'function' ? takeTry(v, () => X.after(Object.assign({}, FLAG_PICK)), FLAG_AFTER) : FLAG_AFTER;
+    return Number.isFinite(a) && a >= 0 ? a : FLAG_AFTER;
+  }
+  function castEnd(v) {
+    const X = TWC.fxTakes, T = X && typeof X === 'object' && typeof X.get === 'function' ? takeTry(v, () => X.get(MT_TAKE), null) : null;
+    return T && Number.isFinite(T.end) ? T.end : MT_END;
+  }
+  // A Meteor cast (its meteor event) and its landing (gateHit with cast: true): the landing never takes a tower ball; it lands at once
+  // as a ball does at the gate (landBall: the gate's flash and shake, its "-n", its sound) and marks the side's oldest cast not yet
+  // landed, with the dome (shield) only when nothing got through (amount 0)
+  function castStart(v, m, e, s) {
+    const t0 = num(e.t, num(m.t, 0));
+    v.casts.push({ side: s, t0, at: num(e.at, t0), dmg: Math.max(0, num(e.dmg, 0)), landed: false, shield: false, cPrev: -1 });
+  }
+  function castLands(v, m, e, s) {
+    const gi = e.gate === 0 ? 0 : 1, amt = num(e.amount, 1);
+    const soak = Number.isFinite(e.soaked) ? { soaked: e.soaked, shield: num(e.shield, 0) } : { soaked: null, shield: null };
+    landBall(v, { side: s, gate: gi, tx: CX, ty: GATE[gi].y, amount: amt, depth: num(e.depth, 0), hp: num(e.hp, null), late: !!m.late, soaked: soak.soaked, shield: soak.shield });
+    const k = v.casts.find((c) => c.side === s && !c.landed);
+    if (k) { k.landed = true; k.shield = amt <= 1e-9; }
+  }
+  // the dome: as landed; until then when the target's Gate shield (publicView, else the bar) is at least the cast's damage
+  function castShield(v, k) {
+    if (k.landed) return k.shield;
+    const gi = 1 - k.side, ps = pubSide(v, gi), sh = ps ? num(ps.shield, 0) : num(v.gates[gi] && v.gates[gi].shield, 0);
+    return k.dmg > 0 && sh >= k.dmg - 1e-9;
+  }
+  // A Spark cloud played (its storm event), and its strike (spark with cloud: true): with the cloud's take loaded and a storm of that
+  // side still waiting, the strike fills it (the band low to high, the victims, each hit read from the match and the view's records)
+  // and nothing of the old Spark runs but the per-unit hit marks; else false (the old handler runs as before)
+  function stormStart(v, m, e, s) {
+    const t0 = num(e.t, num(m.t, 0)), K = cardRule(m, 'spark').cloud || {};
+    v.storms.push({ side: s, t0, delay: r4(Math.max(0, num(e.at, t0) - t0)), back: num(e.back, num(K.back, 0)), fwd: num(e.fwd, num(K.fwd, 0)),
+      dmg: Math.max(0, num(e.dmg, sparkDmg(m))), hits: null, band: null, victims: null, cPrev: -1 });
+  }
+  function stormStrikes(v, m, e, s) {
+    if (!takesOf('sparkTakes')) return false;
+    const st = v.storms.find((k) => k.side === s && k.hits === null);
+    if (!st) return false;
+    const et = num(e.t, num(m.t, 0)), list = Array.isArray(e.hits) ? e.hits.filter((h) => h && typeof h === 'object') : [];
+    const foe = m.sides[1 - s], units = foe && Array.isArray(foe.units) ? foe.units : [];
+    const a = num(e.a, NaN), b = num(e.b, NaN);
+    st.band = Number.isFinite(a) && Number.isFinite(b) ? { a: Math.min(a, b), b: Math.max(a, b) } : null;
+    st.victims = list.map((h) => h.id);
+    st.hits = list.map((h) => {
+      const u = units.find((x) => x.id === h.id) || null, r = v.units.get(h.id);
+      const hp1 = u ? Math.max(0, num(u.hp, 0)) : 0;
+      return { t: et, c: r4(et - st.t0), id: h.id, kind: u && typeof u.kind === 'string' ? u.kind : r ? r.kind : 'grunt', x: num(h.x, u ? num(u.x, 50) : 50),
+        hp0: hp1 + st.dmg, hp1, killed: !u || hp1 <= 0 };
+    });
+    for (const h of list) { const r = v.units.get(h.id); if (r) { r.hitAt = v.time; if (BIG[r.kind]) r.cracked = true; } }
+    return true;
+  }
+  // the cloud's take opts (Contract G of sheet 12), fresh each call
+  function stormOpts(v, m, k) {
+    return { view: v, match: m, caster: k.side, shadow: { back: k.back, fwd: k.fwd }, delay: k.delay, spread: 0, band: k.band ? { a: k.band.a, b: k.band.b } : null,
+      victims: k.victims ? k.victims.slice() : null, hits: k.hits ? k.hits.map((h) => Object.assign({}, h)) : null };
+  }
+  function stormEnd(v, m, k) {
+    const X = takesOf('sparkTakes');
+    if (!X || typeof X.timeOf !== 'function') return k.delay + CLOUD_AFTER;
+    const T = takeTry(v, () => X.timeOf(CLOUD_TAKE, stormOpts(v, m, k)), null);
+    return T && Number.isFinite(T.end) ? T.end : k.delay + CLOUD_AFTER;
+  }
+  // Every frame, from update (never from draw): the takes' clock, the flags' end and drop, each cast's and storm's sound over the
+  // frame's span (only on a view whose sound is on; the first span starts below 0) and its drop at its end, and the takes' shake
+  function takeStep(v, m, dt) {
+    const now = shownT(v, m);
+    // the Meteors' and the clouds' clock: the shown match time; once the match is over it runs on in screen time, so an impact under
+    // way plays out instead of standing still until the result card
+    v.tkT = m.over ? Math.max(now, v.tkT + dt) : now;
+    for (const s of [0, 1]) {
+      const run = v.flagRun[s];
+      if (!run) continue;
+      if (run.endC === null && buffLeft(m, s, 'rally', now) <= 1e-9) {
+        const sd = m.sides[s], until = num(sd && sd.buff && sd.buff.rally, now);
+        run.endC = Math.max(run.plays[0], Math.min(until, now));
+      }
+      if (run.endC !== null && now >= run.endC + flagAfter(v) - 1e-9) v.flagRun[s] = null;
+    }
+    if (!v.casts.length && !v.storms.length) { if (v.tkShake.x || v.tkShake.y) v.tkShake = { x: 0, y: 0 }; return; }
+    const FX = takesOf('fxTakes'), SX = takesOf('sparkTakes'), T = v.tkT, snd = v.sound === true;
+    let sx = 0, sy = 0;
+    const kick = (q) => { if (q && Number.isFinite(q.x) && Number.isFinite(q.y)) { sx += q.x; sy += q.y; } };
+    const end = castEnd(v);
+    v.casts = v.casts.filter((k) => {
+      const c = T - k.t0;
+      if (c > k.cPrev) {
+        const c0 = k.cPrev;
+        if (snd && FX && typeof FX.sound === 'function') takeTry(v, () => FX.sound(MT_TAKE, 'cast', c0, c, { speed: 1 }));
+        k.cPrev = c;
+      }
+      if (c >= end) return false;
+      if (FX && typeof FX.shake === 'function' && c >= 0) kick(takeTry(v, () => FX.shake(MT_TAKE, c), null));
+      return true;
+    });
+    v.storms = v.storms.filter((k) => {
+      const c = T - k.t0;
+      if (c > k.cPrev) {
+        const c0 = k.cPrev;
+        if (snd && SX && typeof SX.sound === 'function') takeTry(v, () => SX.sound(CLOUD_TAKE, 'cast', c0, c, { delay: k.delay, spread: 0, speed: 1 }));
+        k.cPrev = c;
+      }
+      if (c >= stormEnd(v, m, k)) return false;
+      if (SX && typeof SX.shake === 'function' && c >= 0) kick(takeTry(v, () => SX.shake(CLOUD_TAKE, c, stormOpts(v, m, k)), null));
+      return true;
+    });
+    v.tkShake = { x: sx, y: sy };
+  }
+  // The Rally flags (FEEL.flags on, a 'flags' board, TWC.rallyTakes loaded): each side's run drawn by the take at the shown match time,
+  // in drawIn right after the ground (so the push flags, the units and the bars draw over them); no sound call (Rally's own sound)
+  // LK (looksNow, or null): the looks worn. A side whose look offers a flag picture (TWC.slotsPacks.flagOf, plan
+  // .plans/ltw-pack-flag-and-check-cleanup.md Contract F4) has it handed to the take as opts.picture; any other side gets the opts
+  // exactly as before, with no picture key.
+  function drawRallyFlags(ctx, th, v, m, LK) {
+    if (!FEEL.flags.on || BD.tag !== 'flags' || (!v.flagRun[0] && !v.flagRun[1])) return;
+    const X = takesOf('rallyTakes');
+    if (!X) return;
+    const flagOf = LK && TWC.slotsPacks && typeof TWC.slotsPacks.flagOf === 'function' ? TWC.slotsPacks.flagOf : null;
+    const now = shownT(v, m), R = rulesOf(m), lane = num(R && R.lane, 100);
+    for (const s of [0, 1]) {
+      const run = v.flagRun[s];
+      if (!run) continue;
+      const sd = m.sides[s], until = num(sd && sd.buff && sd.buff.rally, 0), left = buffLeft(m, s, 'rally', now);
+      const opts = { view: v, match: m, caster: s, lane, pick: Object.assign({}, FLAG_PICK),
+        rally: { on: left > 1e-9, left, full: num(v.buffLen[s].rally, 0), until, plays: run.plays.slice(), endC: run.endC } };
+      if (flagOf) { const pic = flagOf(LK.side[s]); if (pic) opts.picture = pic; }
+      takeDraw(v, ctx, () => X.draw(ctx, th, s === 0 ? 'you' : 'them', now, opts));
+    }
+  }
+  // The Meteors and the clouds on screen, drawn by their takes over the whole match screen (the dock included) at the end of the
+  // session's frame, shifted by the frame's shake (the effects' and the takes' own); nothing when there is none or no take is loaded
+  function drawCastTakes(ctx, th, v, m) {
+    if (!v || !m || !v.casts || (!v.casts.length && !v.storms.length)) return;
+    const FX = takesOf('fxTakes'), SX = takesOf('sparkTakes'), T = v.tkT, jobs = [];
+    if (FX) for (const k of v.casts) {
+      const c = T - k.t0, o = { view: v, caster: k.side, shield: castShield(v, k) };
+      if (c >= 0) jobs.push(() => FX.draw(ctx, th, MT_TAKE, k.side === 0 ? 'cast' : 'hit', c, o));
+    }
+    if (SX) for (const k of v.storms) {
+      const c = T - k.t0, o = stormOpts(v, m, k);
+      if (c >= 0) jobs.push(() => SX.draw(ctx, th, CLOUD_TAKE, k.side === 0 ? 'cast' : 'hit', c, o));
+    }
+    if (!jobs.length) return;
+    ctx.save();
+    try {
+      ctx.translate(v.fx.shakeX + v.tkShake.x, v.fx.shakeY + v.tkShake.y);
+      for (const j of jobs) takeDraw(v, ctx, j);
+    } finally { ctx.restore(); }
   }
 
   function stepProj(v) {
@@ -2578,7 +2848,10 @@
       ctx.restore(); ctx.restore();
       return;
     }
-    ctx.translate(v.fx.shakeX, v.fx.shakeY);
+    // FLAGS, METEOR AND CLOUD: the takes' shake (v.tkShake, set in update) is added to the effects' while a Meteor or a cloud shakes
+    const tks = v.tkShake;
+    if (tks && (tks.x || tks.y)) ctx.translate(v.fx.shakeX + tks.x, v.fx.shakeY + tks.y);
+    else ctx.translate(v.fx.shakeX, v.fx.shakeY);
     // run 2, step 4 (THE LOOKS in the header): with looks worn, two halves split at the line (territory, the wash, the sweep), both
     // drawn in the home look with FEEL.ground.home
     if (LK) drawTerritory(ctx, th, v, m, LK, bottom);
@@ -2586,6 +2859,7 @@
       D.field(ctx, th, { lanes: [{ x: CX, w: LANE_W }], top: -14, bottom: bottom + 14 });
       drawZones(ctx, th, v, m);
     }
+    drawRallyFlags(ctx, th, v, m, LK);   // FLAGS, METEOR AND CLOUD: the Rally flags, right after the ground and under every other layer
     const ky = yOf(v.lineShown);
     // run 1 (FEEL.count): the last seconds, faint in the lane under everything standing on the field
     if (hud) drawCountdown(ctx, th, v, m, ky);
@@ -4619,8 +4893,9 @@
   /* ------------------------------------------------------------------ the play session */
   const HINT_MIN = 2.5, HINT_GAP = 0.8, HINT_FADE = 0.3, HINT_MOVE = 0.15;
   // the tab ids a session accepts; the first is the default for an unknown id. Run 1 (step 4) added round4 "Round four" and round4b
-  // "Lighter wall" at the end, so the default and the four older tabs are unchanged (the site's order and default are site.js's)
-  const SYSTEM_IDS = ['round3', 'round3b', 'round2', 'base', 'round4', 'round4b'];
+  // "Lighter wall" at the end, so the default and the four older tabs are unchanged (the site's order and default are site.js's).
+  // ROUND FIVE (2026-12-14, step 3 of .plans\ltw-flags-meteor-cloud-into-game.md): round5 "Round five" appended last, so nothing else moves
+  const SYSTEM_IDS = ['round3', 'round3b', 'round2', 'base', 'round4', 'round4b', 'round5'];
   function status(s) {
     const m = s && s.m;
     if (!m) return { started: false, over: false, result: null, t: 0 };
@@ -4640,8 +4915,10 @@
     // run 1: the tap's sound, worked out from your dock before the tap changes it (only when this session's view sounds)
     const snd = s.view && s.view.sound === true ? inputSound(s, a) : null;
     let ok;
+    // SHOWN AHEAD (2026-12-16, see the header): a driven session whose driver offers lead() shows the tap at once
+    if (s.ahead && s.host && s.host.driver) ok = sendAhead(s, a);
     // driven: the tap goes to the driver (this copy of it) and nothing else happens here
-    if (s.host && s.host.driver) ok = driverCall(s.host, 'send', [a]) === true;
+    else if (s.host && s.host.driver) ok = driverCall(s.host, 'send', [a]) === true;
     else {
       if (!s.pub) s.pub = P.publicView(s.m);
       ok = P.input(s.m, 0, a) === true;
@@ -4649,6 +4926,133 @@
     if (ok && snd) sfx(s.view, snd.id, snd.o);
     return ok;
   }
+  // SHOWN AHEAD (2026-12-16, plan .plans/ltw-online-tap-feel.md, Contract A; see the header). Everything below runs only for a
+  // session that has s.ahead (driven, and the driver has a lead function); every other session never reaches it.
+  // sendAhead(s, a): send's driven branch then. lead() not a finite number above 0: today's path (straight to driver.send; a tap
+  // the driver took leaves a hidden item, A4b, so the counts stay matched to the taps). Else a pre-check against the shown dock (a
+  // refusal here calls nothing on the driver), driver.send, the item, and for a play (FEEL.fly on) the card's flight now, timed to
+  // land when the tap applies.
+  function sendAhead(s, a) {
+    const A = s.ahead, H = s.host;
+    A.tap = null;
+    const lead = driverCall(H, 'lead');
+    if (typeof lead !== 'number' || !Number.isFinite(lead) || lead <= 0) return sendPlain(s, a);
+    let dk = null;
+    try { dk = ahead(s, TWC.slots.dockOf(s.m, 0)); } catch (e) { dk = null; }
+    if (!dk || typeof dk !== 'object') return sendPlain(s, a);
+    const opts = Array.isArray(dk.options) ? dk.options : [], held = Array.isArray(dk.slots) ? dk.slots : [];
+    const lock = num(dk.lock, -1);
+    let opt = null;
+    if (a.type === 'play') {
+      opt = opts.find((x) => x && x.card === a.card) || null;
+      if (!opt || opt.playable !== true) return false;
+    } else if (a.type === 'reroll') {
+      if (!dk.canReroll) return false;
+    } else if (a.type === 'lock') {
+      const k = a.slot;
+      if (k !== -1 && !(Number.isInteger(k) && k >= 0 && k <= 2 && held[k])) return false;
+      // while a Re-roll is on its way only the locked slot (a release) or -1 passes
+      if (k !== -1 && k !== lock && A.list.some((x) => !x.hidden && x.type === 'reroll')) return false;
+    } else return false;
+    if (driverCall(H, 'send', [a]) !== true) return false;
+    const it = a.type === 'play' ? { id: ++A.n, type: 'play', card: a.card, slot: num(opt.slot, -1), big: !!opt.big, cost: num(opt.cost, 0), t0: s.t, lead }
+      : a.type === 'reroll' ? { id: ++A.n, type: 'reroll', card: null, slot: -1, big: false, cost: num(dk.rerollCost, 0), t0: s.t, lead }
+        : { id: ++A.n, type: 'lock', card: null, slot: a.slot, big: false, cost: 0, t0: s.t, lead };
+    A.list.push(it);
+    A.tap = it;
+    if (it.type === 'play' && FEEL.fly.on) {
+      // the same tile the cardPlayed handler (the session's feelEvent) makes, flying for the lead so it lands when the tap applies
+      const F = FEEL.fly, from = A.at(it.slot), to = GATE[0];
+      s.view.flies.push({ card: it.card, big: it.big, side: 0, t0: s.view.time, dur: Math.max(F.dur, lead), pop: F.pop, arc: F.arc, x0: from.x, y0: from.y, x1: to.x, y1: to.y - 10, ahead: it.id });
+    }
+    return true;
+  }
+  // sendPlain(s, a): today's driven path with s.ahead (A4b): driver.send, and a tap the driver took pushes a hidden item { id, type,
+  // card, slot, hidden: true } (no tile, no look, tap stays null) that only holds its place in the count
+  function sendPlain(s, a) {
+    const A = s.ahead;
+    if (driverCall(s.host, 'send', [a]) !== true) return false;
+    A.list.push({ id: ++A.n, type: a.type, card: a.type === 'play' ? a.card : null, slot: a.type === 'lock' ? a.slot : -1, hidden: true });
+    return true;
+  }
+  // resolveAhead(s): once a frame, after driveFrame and before the new events are read. Matches the taps on their way against
+  // what the rules did (the rise of side 0's inputs and refused counts, then the new events of side 0), fills this frame's done
+  // and shown, takes a refused tap's flight away, and stops showing a tap older than its lead + 2 s (ok null; it stays in the list,
+  // hidden, until its count arrives). A hidden item taken off by count claims no event and makes no done entry (A4b), so that tap
+  // shows the ordinary way.
+  function resolveAhead(s) {
+    const A = s.ahead, m = s.m;
+    if (!A || !m) return;
+    A.done = []; A.shown = [];
+    const sd = Array.isArray(m.sides) && m.sides[0] ? m.sides[0] : {};
+    const inN = num(sd.inputs, 0), refN = num(sd.refused, 0), dIn = inN - A.inputs, dRef = refN - A.refused;
+    A.inputs = inN; A.refused = refN;
+    // a count that fell: the match was replaced
+    if (dIn < 0 || dRef < 0) { A.list = []; return; }
+    const ev = Array.isArray(m.events) ? m.events : [], claimed = [];
+    const claim = (it) => {
+      for (let i = Math.max(0, s.evCur); i < ev.length; i++) {
+        const e = ev[i];
+        if (!e || e.side !== 0 || claimed.indexOf(i) >= 0) continue;
+        if (it.type === 'play' ? e.type === 'cardPlayed' && e.card === it.card : e.type === it.type) { claimed.push(i); return e; }
+      }
+      return null;
+    };
+    const tell = (it, ok) => { A.done.push({ id: it.id, type: it.type, card: it.card, slot: it.slot, ok }); };
+    for (let n = Math.min(dIn + dRef, A.list.length); n > 0; n--) {
+      const it = A.list.shift();
+      if (it.hidden) continue;
+      const e = dIn > 0 ? claim(it) : null;
+      const ok = dRef === 0 ? true : dIn === 0 ? false : !!e;
+      if (ok) { if (e) A.shown.push(e); tell(it, true); } else { dropFly(s, it.id); tell(it, false); }
+    }
+    for (const it of A.list) {
+      if (it.hidden || !(s.t - it.t0 > it.lead + 2)) continue;
+      dropFly(s, it.id); tell(it, null);
+      it.hidden = true;
+    }
+    if (m.over) A.list = [];
+  }
+  // the flight of the tap with this id, taken away (a refused or dropped tap)
+  function dropFly(s, id) {
+    const f = s.view && s.view.flies;
+    if (!Array.isArray(f)) return;
+    for (let i = f.length - 1; i >= 0; i--) if (f[i] && f[i].ahead === id) f.splice(i, 1);
+  }
+  // ahead(s, dk): your dock as shown, the taps on their way applied in order to dk (TWC.slots.dockOf(s.m, 0)). dk itself when the
+  // session has no s.ahead or nothing shown is on its way (hidden items are skipped); else a new object (changed arrays and options
+  // are copies; nothing cached).
+  function ahead(s, dk) {
+    const A = s && s.ahead;
+    if (!A || !Array.isArray(A.list) || !A.list.some((x) => x && !x.hidden) || !dk || typeof dk !== 'object') return dk;
+    const out = Object.assign({}, dk);
+    const slots = Array.isArray(dk.slots) ? dk.slots.slice() : [];
+    let opts = Array.isArray(dk.options) ? dk.options.slice() : [], energy = num(dk.energy, 0), lock = num(dk.lock, -1);
+    for (const it of A.list) {
+      if (!it || it.hidden) continue;
+      if (it.type === 'play') {
+        if (it.slot >= 0 && it.slot < slots.length) slots[it.slot] = null;
+        opts = opts.filter((o) => !o || o.slot !== it.slot);
+        energy -= num(it.cost, 0);
+        if (lock === it.slot) lock = -1;
+      } else if (it.type === 'reroll') {
+        energy -= num(it.cost, 0);
+        opts = opts.filter((o) => o && o.slot === lock);
+      } else if (it.type === 'lock') lock = it.slot === -1 || it.slot === lock ? -1 : it.slot;
+    }
+    energy = Math.max(0, energy);
+    opts = opts.map((o) => (o && o.playable && num(o.cost, 0) > energy + 1e-9 ? Object.assign({}, o, { playable: false }) : o));
+    if (Array.isArray(dk.slots)) out.slots = slots;
+    out.options = opts; out.energy = energy; out.lock = lock;
+    out.canReroll = energy >= num(dk.rerollCost, 0) - 1e-9;
+    return out;
+  }
+  // aheadTap(s): the item the last send pushed (null after a refused or plain send, and with no s.ahead)
+  function aheadTap(s) { return s && s.ahead ? s.ahead.tap : null; }
+  // aheadShown(s, e): true when event e is one of this frame's taps that was already shown (its look is not played again)
+  function aheadShown(s, e) { return !!(s && s.ahead && e && s.ahead.shown.indexOf(e) >= 0); }
+  // aheadDone(s): this frame's resolved taps [{ id, type, card, slot, ok }] (ok true, false refused, null let go); [] with no s.ahead
+  function aheadDone(s) { return s && s.ahead ? s.ahead.done : []; }
   // Run 1: what an accepted tap sounds like: play (step: what it costs now, a big play's double cost included), reroll, lock (step 1
   // locking, 0 releasing). Reads dockOf(s.m, 0) only (your own dock).
   function inputSound(s, a) {
@@ -4708,7 +5112,7 @@
     return H;
   }
   // The driven mode (see the header): driverOf(d) -> d when it is an object with the functions match, advance, clock and send
-  // (note is optional), else null (and the host is an ordinary hosted one).
+  // (note is optional; so is lead, SHOWN AHEAD in the header), else null (and the host is an ordinary hosted one).
   function driverOf(d) {
     return d && typeof d === 'object' && ['match', 'advance', 'clock', 'send'].every((k) => typeof d[k] === 'function') ? d : null;
   }
@@ -4856,6 +5260,16 @@
         if (num(m.t, 0) > 0) s.evCur = m.events.length;
         driverClock(s);
         driverNote(s);
+        // SHOWN AHEAD (2026-12-16): only when the driver offers lead(); every other session has no s.ahead key. at(slot) is where a
+        // tap's flight starts (cfg.slotAt, else the dock's slots: the same as the cardPlayed handler's)
+        if (typeof host.driver.lead === 'function') {
+          const s0 = m.sides[0] || {};
+          s.ahead = { list: [], n: 0, inputs: num(s0.inputs, 0), refused: num(s0.refused, 0), done: [], shown: [], tap: null,
+            at(k) {
+              const p = k >= 0 && typeof cfg.slotAt === 'function' ? cfg.slotAt(k) : null;
+              return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : SLOT_AT[k >= 0 && k <= 2 ? k : 1];
+            } };
+        }
       }
       call('init', s);
       return s;
@@ -4886,6 +5300,8 @@
       // driven: the driver advances its match and the session shows the one it hands back (no tick, no bot, no input here)
       const driven = !!(s.host && s.host.driver);
       if (driven) driveFrame(s, dt);
+      // SHOWN AHEAD: the taps on their way matched against what the rules did, before the new events are read
+      if (s.ahead) resolveAhead(s);
       const m = s.m, td = tickDt(m);
       if (!driven && s.started && !m.over) {
         s.mt += dt;
@@ -4934,6 +5350,8 @@
           if (rarity(c, s.m) === 'rare') sfx(s.view, 'rare', o);
         }
       } else if (e.type === 'cardPlayed' && typeof e.card === 'string' && FEEL.fly.on) {
+        // SHOWN AHEAD: your play that already flies (sent with s.ahead) starts no second tile
+        if (s.ahead && e.side !== 1 && aheadShown(s, e)) return;
         const side = e.side === 1 ? 1 : 0, F = FEEL.fly;
         let from = RIVAL_CHIP;
         if (side === 0) {
@@ -5072,6 +5490,9 @@
       if (m.over && s.overT != null && !hostCard(s)) drawCard(ctx, th, m, (s.t - s.overT - CARD_DELAY) / CARD_IN, { stats: s.stats, rival: s.rival, played: s.played, name, lay: PICK.card, host: s.host || null }, s.t);
       if (!s.started) drawStart(ctx, th, s);
       TWC.fx.draw(ctx, s.fx, th);
+      // FLAGS, METEOR AND CLOUD: the Meteors and the clouds over the whole match screen, the dock included, last; none once the
+      // result card shows (from the moment drawCard starts drawing it, CARD_DELAY s after s.overT; the same moment with a host's card)
+      if (!(m.over && s.overT != null && (s.t - s.overT - CARD_DELAY) / CARD_IN > 0)) drawCastTakes(ctx, th, s.view, m);
     }
     function caption(s) {
       if (!s || !s.m) return '';
@@ -5211,9 +5632,10 @@
     TWC.draw.pill(ctx, th, clamp(r.x + r.w / 2 + dx, 70, r.y >= DOCK.y ? W - 120 : W - 70), r.y >= DOCK.y ? DOCK.y - 8 - rise : clamp(r.y - 16 - rise, 16, H - 16), n.text, { size: 12, colourKey: 'hpLow' });
     ctx.restore();
   }
-  // The twelve dealt cards' names as the page says them (the rules carry ids, not names): sheet 6's eight, round two's three and Bombard (2026-12-09).
+  // The thirteen dealt cards' names as the page says them (the rules carry ids, not names): sheet 6's eight, round two's three, Bombard (2026-12-09)
+  // and the Meteor (2026-12-14, dealt on round5).
   const CARD_NAMES = { brute: 'Brute', chargers: 'Chargers', rally: 'Rally', march: 'Quick march', upgrade: 'Tower upgrade', overclock: 'Overclock', giant: 'Giant', spark: 'Spark',
-    garrison: 'Guard', gshield: 'Gate shield', barricade: 'Barricade', bombard: 'Bombard' };
+    garrison: 'Guard', gshield: 'Gate shield', barricade: 'Barricade', bombard: 'Bombard', meteor: 'Meteor' };
   function cardName(id) { return CARD_NAMES[id] || (typeof id === 'string' ? id : ''); }
   function logEvent(s, e) {
     if (!e) return;
@@ -5585,6 +6007,18 @@
         P.begin(ctx); P.seg(ctx, 2, -4, 5, -7); TWC.chunk(ctx, th, 'woodDark', 2);
         break;
       }
+      case 'meteor': {
+        // METEOR (2026-12-14, dealt on round5): a rock falling down and to the right, a red flame tail with a gold core streaming up and to
+        // the left behind it, and a pale highlight on the rock
+        const k = z / 32;
+        ctx.translate(x, y); ctx.scale(k, k);
+        P.begin(ctx); P.poly(ctx, [10, -2, 3, -8, -2, -7, -15, -15, -7, -2, -8, 3, -2, 10]); TWC.paint(ctx, th, 'hpLow', { lw: 0.7 });
+        P.begin(ctx); P.poly(ctx, [7, 0, 1, -5, -10, -10, -5, 1, 0, 7]); TWC.paint(ctx, th, 'gold', { lw: 0.6 });
+        P.begin(ctx); P.poly(ctx, [4, -4, 10, -1.5, 12, 4, 9.5, 10, 4, 12, -1.5, 9.5, -3.5, 3.5, -1, -1.5]); TWC.paint(ctx, th, 'stoneDark', { lw: 1 });
+        P.begin(ctx); P.circle(ctx, 7, 7, 1.8); TWC.paint(ctx, th, 'stone');
+        P.begin(ctx); P.circle(ctx, 2, 2, 2.2); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fill();
+        break;
+      }
       default: P.begin(ctx); P.circle(ctx, x, y, z * 0.25); TWC.paint(ctx, th, 'panelDark', { lw: 0.6 });
     }
     ctx.restore();
@@ -5678,5 +6112,7 @@
   const styles = STYLES.map((st) => Object.assign({}, st));
 
   TWC.slotsView = { create, update, draw, layout, hitTest, session, preview, status, send, nope, kit, styles, picker, FEEL, board: resolveBoard, BOARD_NEW, boardLive,
-    boardFlag: Object.freeze(Object.assign({}, BOARD_FLAG, { idle: Object.freeze(Object.assign({}, BOARD_FLAG.idle)) })), wallAt, bombardBox };
+    boardFlag: Object.freeze(Object.assign({}, BOARD_FLAG, { idle: Object.freeze(Object.assign({}, BOARD_FLAG.idle)) })), wallAt, bombardBox,
+    // SHOWN AHEAD (2026-12-16): see the header
+    ahead, aheadTap, aheadShown, aheadDone };
 })(globalThis);

@@ -13,8 +13,9 @@
 // (create: mods.dealSeed, or mods.swapDeals to swap the two streams); (2) the BOTS' noise: mulberry32 (`rng`) seeded from m.botSeed
 // (mods.botSeed; default the match seed). No timer, no network, nothing touches the DOM; it loads in a page from file:// and in a bare
 // Node vm context. Loading it runs nothing but the table definitions.
-// The page offers only the six systems in SHIP (base, round2, round3, round3b, round4, round4b; the site shows them round4, round4b,
-// round3, round3b, round2, base; round4 and round4b, 2026-11-30, are round three without the big versions and its lighter wall). The
+// The page offers only the seven systems in SHIP (base, round2, round3, round3b, round4, round4b, round5; the site shows them round4, round4b,
+// round3, round3b, round2, base, round5; round4 and round4b, 2026-11-30, are round three without the big versions and its lighter wall;
+// round5, 2026-12-14, is round4 with the Meteor dealt, the Spark cloud and buffs that restart: ROUND FIVE at the end of MEASURED). The
 // other five stay in SYSTEMS, carried as data no page reaches, so the tables equal the lab's and the port stays exact: slots6 (sheet 6's
 // Three slots as played, the reference) and round one's defence, charge, surge and overcharge (played by hand and taken off the page in
 // round two). Every RULES.fix flag is
@@ -80,8 +81,28 @@
 //   found, it reproduced this file byte for byte); the range was then lab lines 1684 to 3043 (1360 lines). No export changed (45 names). SHIELD 15, GUARD 2, QUICK MARCH 2
 //   (2026-12-10, .plans\ltw-shield-15-costs-panel-line.md step 2): the round4 entry (cards.gshield.hp 15, cards.garrison.cost 2, cards.march.cost 2, its rule
 //   string), the round4b entry (the two costs) and one comment line above them changed in the lab and the whole range was re-ported by a script with no
-//   hand edit (first run on the lab and this file as found, it reproduced this file byte for byte); the lab header gained a block above RUN, so the range is
-//   now lab lines 1741 to 3101 (1361 lines). No export changed (45 names).
+//   hand edit (first run on the lab and this file as found, it reproduced this file byte for byte); the lab header gained a block above RUN, so the range was
+//   then lab lines 1741 to 3101 (1361 lines). No export changed (45 names). METEOR (2026-12-12, .plans\ltw-fireball-sound-and-cost.md step 4): the lines
+//   the lab header's PORT NOTES "METEOR" lists changed or were added in the lab (RULES.cards.meteor and a comma after RULES.cards.bombard, CARD_IDS,
+//   EFFECT.meteor, castLand after EFFECT, mkSide's side.casts, step's landing pass, pubSide's casts, VALUE.meteor, ballIdle and botView) and the whole
+//   range was re-ported by a script with no hand edit (first run on the committed lab and this file as found, it reproduced this file byte for byte); the
+//   range was then lab lines 1874 to 3287 (1414 lines); the Meteor rename (2026-12-12, .plans\ltw-meteor-hit-looks-and-sounds.md step 6: Fireball became Meteor, cost 5 became 3, two header lines were added to the lab) made it lab lines 1876 to 3289 (1414 lines), re-ported by the same replacement. No export changed (45 names). New for a reader of this file: the state field side.casts, the view
+//   field publicView sides[].casts (both on every system, [] where nothing is cast), the public event meteor and the gateHit field cast; no shipped
+//   system reaches the last two, since no pool deals Meteor (it is dealt only through a match mod's pool). SPARK CLOUD (2026-12-12,
+//   .plans\ltw-spark-cloud-lock-and-lab-rule.md step 3): the lines the lab header's PORT NOTES "SPARK CLOUD" lists changed or were added in the lab
+//   (RULES.cards.spark's trailing comment, stormBand and stormVictims after sparkTargets, EFFECT.spark's cloud branch, stormStrike after castLand,
+//   mkSide's side.storms, step's strike pass after the Meteors' landing pass, pubSide's storms, VALUE.spark) and the whole range was re-ported by a
+//   script with no hand edit (the same replacement: the lab's lines from `export const RULES = {` to playMatch's closing brace, `export ` dropped);
+//   the range was then lab lines 1937 to 3379 (1443 lines). No export changed (45 names). New for a reader of this file: the state field side.storms
+//   and the view field publicView sides[].storms (both on every system, [] where nothing is cast), the public event storm { at, dmg, back, fwd } and
+//   the spark event fields cloud, a and b; no shipped system reaches the last two, since no system sets cards.spark.cloud (only a match mod does:
+//   {"R":{"cards":{"spark":{"cloud":{"back":3,"fwd":15,"delay":0.3}}}}}). ROUND FIVE (2026-12-14, .plans\ltw-flags-meteor-cloud-into-game.md
+//   step 1): data only, no code line: the lines the lab header's PORT NOTES "ROUND FIVE" lists (the round5 entry of SYSTEMS and a comment line
+//   above it, SHIP with seven ids, ADAPT_SYS.round5 with a comment line, MIX_SYS.round5) changed or were added in the lab and the whole range
+//   was re-ported by a script with no hand edit (the same replacement); the range is now lab lines 1967 to 3416 (1450 lines). No export
+//   changed (45 names). New for a reader of this file: round5 is the first system that reaches the Meteor's meteor event and gateHit cast,
+//   and the cloud's storm event and spark fields cloud, a and b (its pool deals meteor and it sets cards.spark.cloud), and the first whose
+//   buffs.mode is 'refresh' (a replayed Rally, Quick march or Overclock: buff { until: t + time, was }).
 //   Round two's port took lab lines 811 to
 //   2008 (1198 lines) and round one's (sheet 7 build step 2) lab lines 585 to 1763 (1179 lines); this re-port replaced the block
 //   whole, by a script, with no hand edit. What round three changed inside the range is listed in the lab header's PORT NOTES
@@ -113,9 +134,14 @@
 //   banned-string check forbids; this header says it in words instead (above), and nothing else copied needed a change.
 //
 // ===== PAGE NOTES (round three; this port's own, for the page's builders) =====
-//   The tabs: SHIP = ['base', 'round2', 'round3', 'round3b', 'round4', 'round4b'] (the lab's order; round four's two since
-//   2026-11-30); the site and check.mjs list them round4, round4b, round3, round3b, round2, base, and check.mjs compares the six as a
-//   set. Read every number from the match's rules (m.R) and the views, never from the system's id.
+//   The tabs: SHIP = ['base', 'round2', 'round3', 'round3b', 'round4', 'round4b', 'round5'] (the lab's order; round four's two since
+//   2026-11-30, round5 since 2026-12-14); the site and check.mjs list them round4, round4b, round3, round3b, round2, base, round5, and
+//   check.mjs compares the seven as a set. Read every number from the match's rules (m.R) and the views, never from the system's id.
+//   ROUND FIVE (round5 "Round five", 2026-12-14; NOT MEASURED): round4's fields and cues exactly, plus: R.pool deals meteor (thirteen
+//     cards, meteor last), so the meteor event, side.casts / publicView casts and gateHit's cast field happen here; R.cards.spark.cloud is
+//     { back: 3, fwd: 15, delay: 0.3 }, so every Spark play is a storm event and its strike a spark { cloud: true, a, b } (never a plain
+//     spark); R.buffs.mode is 'refresh', so a Rally, Quick march or Overclock played while it runs restarts at its time (buff { until:
+//     t + time, was }) where round4 adds time up to 2 x. Read all three from m.R, never from the tab id. ROUND FIVE at the end of MEASURED.
 //   ROUND FOUR (round4 "Round four", round4b "Lighter wall"): round3's fields and cues exactly, with R.over null: no option carries
 //     big / bigAt, no event carries big, no unit is big. round4b also has post.max 3 (three guards at most), post.push 1.5 and
 //     cards.gshield.hp 10. Everything said below for round3 and round3b about guardHit holds for round4 and round4b too; what is said
@@ -260,7 +286,9 @@
 //   of double walking speed, a grunt every 1 s, stream cap 8; since QUICK MARCH, 2026-12-01, on round4 and round4b: 6 s, cards.march.time 6), upgrade (uncommon, 4: permanent, two levels, +1 dart a volley per
 //   level, gate fire x1.1 then x1.2; not dealt at max), overclock (uncommon,
 //   3: 10 s of double energy income), giant (rare, 4: one Giant), spark (rare, 5: up to 5 enemy fighters within 6 of the line, biggest
-//   first, 25 damage each).
+//   first, 25 damage each; SPARK CLOUD, 2026-12-12, opt-in and set by NO system: with cards.spark.cloud { back, fwd, delay } it is a
+//   storm cloud that strikes every enemy unit, Chargers included, in a band around the line `delay` s after the play; the block
+//   "SPARK CLOUD (2026-12-12)" in the lab header (copied at the end of MEASURED below) has the whole rule).
 //   Sheet 7, the Defence tab's four (cards.garrison / gshield / barricade / trap):
 //   garrison  common, 2. Permanent: one more guard at your gate (side.garrison + 1, at most post.max 4). Not dealt once every post is
 //             filled. Event `garrison { count, was }`.
@@ -301,6 +329,11 @@
 //             before the shields, so a shield soaks the doubled shot; fireRate follows it); darts at units are unchanged. A replay
 //             restarts the 6 s (no stacking). Buff key `bombard`; event `buff { card: 'bombard', until, was? }`. Played with no raid
 //             on, it runs out unused.
+//   meteor  (METEOR, 2026-12-12; dealt by NO system: only where a match mod lists it in the pool) rare, 3, dmg 10, fly 1.4. Playable any
+//             time for its cost (no needs). A cast that lands fly s later on the enemy gate for dmg as a tower shot at depth 0 does: a
+//             running Shield card blocks it, a Gate shield soaks first, the rest reaches HP; flat (Bombard, Tower level and the late
+//             rule leave it alone); it can break the gate and end the match. A cast in the air at the end does nothing. The block
+//             "METEOR (2026-12-12)" in the lab header (copied at the end of MEASURED below) has the whole rule.
 //   Sheet 7, the Overcharge tab's big versions (RULES.over.cards; played when you hold over.mult 2 x the card's cost; see THE SIX
 //   SYSTEMS): brute (4 energy): ONE big Brute, push 5, hp 70, dps 2.5 (unit.big true). giant (8): one big Giant, push 13, hp 110,
 //   dps 5.5. chargers (6): FOUR sprinters, each yanks 4; their pin lasts 5 s if the line ends in their zone, 2 s otherwise. spark
@@ -407,7 +440,7 @@
 //   the other slots are refilled by a paid Re-roll only.
 //
 // ===== THE ELEVEN SYSTEMS (SYSTEMS; all are Three slots; R = what each lays over RULES; "THE SIX", "SEVEN" and "NINE SYSTEMS" elsewhere = these) =====
-//   SHIP (what the page offers) = base, round2, round3, round3b, round4, round4b (round four, 2026-11-30: the page shows round4 and
+//   SHIP (what the page offers) = base, round2, round3, round3b, round4, round4b, round5 (round5 since 2026-12-14; round four, 2026-11-30: the page shows round4 and
 //   round4b first, then round3, round3b, round2, base, the four "before" tabs). Nothing in the rules is keyed on a system's id: m.system is only the key
 //   that finds the system's entry (its `deal`, 'slots' for all eleven, and its R), and every rule reads m.R. Keyed on the id, outside the rules:
 //   the bots' fitted numbers (ADAPT_SYS[id], MIX_SYS[id]), which scripts run where (BOTS[x].only), and in the lab part the T1 / T2
@@ -452,9 +485,12 @@
 //              lanes from their own gate and the line stops 12 short of them; THE GATE STOP AT 10 at the end of MEASURED; first built at 15 and 27 / 73).
 //              Since BOMBARD (2026-12-09) both have late: null (no climbing gate damage, no doubleDamage) and Bombard in the pool, twelve
 //              cards (BOMBARD at the end of MEASURED).
+//   round5     "Round five" (r3: true; 2026-12-14; in SHIP since that day, the seventh tab): round4 with the Meteor in the pool (thirteen
+//              cards), cards.spark.cloud { back 3, fwd 15, delay 0.3 } and buffs.mode 'refresh' (a replayed Rally, Quick march or
+//              Overclock starts its time again). Not measured (ROUND FIVE at the end of MEASURED).
 //
 // ===== API =====
-//   create({ system, seed, mods }) -> m          systems: slots6, base, defence, charge, surge, overcharge, round2, round3, round3b, round4, round4b. mods = { R: partial RULES,
+//   create({ system, seed, mods }) -> m          systems: slots6, base, defence, charge, surge, overcharge, round2, round3, round3b, round4, round4b, round5. mods = { R: partial RULES,
 //                                                gateHp: [a, b], bots: { <bot>: params }, dealSeed, swapDeals, botSeed, lab }
 //   input(m, side, action) -> true / false       the match is changed only when it returns true. Actions:
 //       { type: 'play', card }                   a held card you can afford (and, for a unit card, with room under the unit cap; round
@@ -493,14 +529,17 @@
 //         barricade, bombard (BOMBARD, 2026-12-09; on every system, 0 where it is never played) } (until), ocNext, ocEnergy, energy, slots [c|null x3], fillT, dealSeed, dealN, lab { ... },
 //         sheet 7: lock (the locked slot, -1 = none), surgeUntil (the Re-roll costs surge.high until then), garrison (guards at the
 //         gate; post mode), guardOut, guardHomeAt (post mode: they are out; when they go home, null while the line is inside), shield
-//         (the Gate shield layer), trap (armed), sprung (traps gone off), guardAtk (round three: the time of the last guardHit) }
+//         (the Gate shield layer), trap (armed), sprung (traps gone off), guardAtk (round three: the time of the last guardHit),
+//         casts (METEOR, 2026-12-12: the Meteors in the air, [{ t (cast), at (lands), dmg }] in cast order; on every system),
+//         storms (SPARK CLOUD, 2026-12-12: the Spark clouds in the air, [{ t (cast), at (strikes), dmg }] in cast order; on every system) }
 //   unit = { id, side, kind 'grunt'|'brute'|'giant'|'charger', x, hp, maxHp, push, dps, speed, atLine, card (card grunts), edge, lastAtk,
 //         lastHit, born, yank (chargers), big (Overcharge units), pin / pinOut (big chargers) }. Dead units leave at the end of the tick.
 //   Each step, in order: t += dt; x2 at 1:00; energy (and lab energy counters); the free grunt stream; chargers run, arrivals yank
 //   (Barricade: 0) and pin; fighters walk and join; guards (events; post mode: out / linger / home); push; blows at the line (round
 //   three: then the guards' hits); the line
 //   moves (pins, Barricade); zone change events and the raid log; an armed trap inside its owner's zone goes off; towers (roll, state,
-//   gate fire through the shield, or darts); deaths; marks at 30 and 45 s; gate break or time up.
+//   gate fire through the shield, or darts); Meteors whose landing time has come land (METEOR, 2026-12-12); Spark clouds whose time
+//   has come strike (SPARK CLOUD, 2026-12-12); deaths; marks at 30 and 45 s; gate break or time up.
 //
 // ===== VIEWS =====
 //   publicView(m) = { system, t, timeLeft, line, zone, late, over, push [p0, p1], pin [s0, s1] (seconds each side's pin still holds),
@@ -509,7 +548,9 @@
 //               shots }, last, played (hidden cards left out), level, buffs { rally, march, shield, guards, oc, barricade, bombard
 //               (BOMBARD, 2026-12-09; on every system) } (seconds left), energy, cap, held (cards held),
 //               sheet 7: shield, guardPush (what one guard pushes now), sprung, and in post mode garrison, posts (post.max), guardOut,
-//               guardHome (seconds until guards that are out go home; 0 while the line is inside or they are home) }] }
+//               guardHome (seconds until guards that are out go home; 0 while the line is inside or they are home),
+//               casts [{ t, at, dmg }] (METEOR, 2026-12-12: this side's Meteors in the air; on every system, [] where none),
+//               storms [{ t, at, dmg }] (SPARK CLOUD, 2026-12-12: this side's Spark clouds in the air; on every system, [] where none) }] }
 //   dockOf(m, side) (PRIVATE) = { kind 'slots', options [{ card, slot, cost (what a tap spends now), playable, running, big?, bigAt?
 //     (Overcharge), locked? (lock systems), needs? (round three: 'raid' = this card cannot be played until you are raided; playable is
 //     then false whatever your energy) }], ocNext, ocEnergy, energy, cap, wasteIn, slots [c|null x3], rerollCost, canReroll, fillT,
@@ -536,6 +577,12 @@
 //   damage (2:00 mult 3, 3:00 mult 4, ...); at 1:00 it is mult 2 on every system, as before. No event type is new.
 //   BOMBARD (2026-12-09): round4 and round4b have late null and so never raise doubleDamage (a match mod that sets a whole late object
 //   brings it back); a Bombard play is cardPlayed { card: 'bombard' } then buff { card: 'bombard', until, was? }. No event type is new.
+//   METEOR (2026-12-12; only where a pool deals it, which no system does): a play is cardPlayed { card: 'meteor' } then the new public
+//   event meteor { at (the landing time), dmg }; the landing is gateHit { gate, amount, hp, depth: 0, soaked?, shield?, blocked?, cast:
+//   true } (cast is the new field; a tower shot never carries it).
+//   SPARK CLOUD (2026-12-12; only where cards.spark.cloud is set, which no system does): a Spark play is cardPlayed { card: 'spark' }
+//   then the new public event storm { at (the strike time, 2 decimals), dmg, back, fwd } and nothing is hit; the strike is spark { hits
+//   [{ id, x }], cloud: true, a, b } (a and b the band, 1 decimal; cloud, a and b are the new fields; a plain Spark never carries them).
 //
 // ===== BOTS (they read only sideView: the field, both sides' public state, their own dock) =====
 //   Timing as sheet 6: every bot decides every `every` s (x 0.8..1.2) on a view `reaction` ms old (whole ticks), misses `miss` of its
@@ -585,6 +632,17 @@
 //   addedShare: (time - seconds left) / time (a replay restarts it). No fit has k_ / b_ / h_bombard (none re-fitted): k reads 1, b
 //   reads 0 and h reads 10 (H_DEF), so the Best bot of round4 (lockBar 4) locks a Bombard held outside a raid (net -4.5 + 10 = 5.5)
 //   unless something nets more to keep, and plays it in a raid once V >= 8.5 (net V - 4.5 >= bar 4) or when about to waste energy.
+//   METEOR (2026-12-12; only where a pool deals it): VALUE.meteor = the gate HP it would take after their Gate shield (my casts in the
+//   air soak the shield first), 99 when that takes their gate to 0, 0 when it would do nothing. botView marks a held Meteor that would
+//   do nothing (ballIdle: my casts in the air already break their gate, their Shield card outlasts the flight, or the match ends before
+//   it lands) playable false with needs 'target'. No fit has k_ / b_ / h_meteor (none re-fitted): k reads 1, b 0, h 0 (no H_DEF entry).
+//   So on round4 (perE 1.5, bar 4) the Best bot throws when V - 1.5 x cost >= 4 (at cost 5 V >= 11.5: with 10 damage only the throw
+//   that ends the match; at cost 3 V >= 8.5) or when about to waste energy; mix and human (perE 0.6, bar 1; human also takes a wrong
+//   card 25% of the time) throw when V - 0.6 x cost >= 1. 'adaptive:b_meteor=99' (levers.mjs' always:meteor) throws whenever it
+//   can pay; b_meteor=-99 (never:meteor) never does.
+//   SPARK CLOUD (2026-12-12; only where cards.spark.cloud is set): VALUE.spark sums the same worth a unit as a plain Spark over every
+//   enemy fighter inside the cloud's band at the line now (no limit of five, no reach). Not re-fitted: the Best bot's b_spark -99 on
+//   round3 to round4b still means it never plays Spark; mix, human and the styles value a cloud by this first guess.
 //   THE FIT (--fit): random search from the system's ADAPT_SYS start (20-24 tries at 80 a row, against mix, reactor, planner,
 //   rareHunter, human, the scripts and its previous self); objective = half the mean over all rows + half the worst row among the
 //   bots that are not variants of itself; a candidate must hold its previous self; the start and the last three bests are re-checked
@@ -612,7 +670,7 @@
 //   MIDDLE (2026-12-08): GUARDS WORK ON YOUR OWN HALF ONLY", copied the same way; appended 2026-12-09 after that: the lab header's block
 //   "THE GATE STOP (2026-12-09): A SIDE'S TOWERS STOP IN FRONT OF THEIR OWN GATE, AND THE LINE STOPS WITH THEM" and, the same day, its block
 //   "THE GATE STOP AT 10 (2026-12-09): THE STOP MOVES CLOSER TO THE GATE", copied the same way; appended 2026-12-09 after that: the lab header's block "BOMBARD (2026-12-09): NO CLIMBING
-//   GATE DAMAGE, AND A CARD THAT DOUBLES THE TOWERS' FIRE FOR A RAID", copied the same way; appended 2026-12-09 after that: the lab header's block "GUARDS PUSH 1.5 (2026-12-09): EACH GUARD PUSHES 1.5 ON ROUND FOUR", copied the same way; appended 2026-12-10 after that: the lab header's block "SHIELD 15, GUARD 2, QUICK MARCH 2 (2026-12-10): GATE SHIELD +15 ON ROUND FOUR, THE GUARD CARD AND QUICK MARCH COST 2", copied the same way; "(RUN)" means the lab header's RUN section, and "above" in the copied blocks means the lab header) =====
+//   GATE DAMAGE, AND A CARD THAT DOUBLES THE TOWERS' FIRE FOR A RAID", copied the same way; appended 2026-12-09 after that: the lab header's block "GUARDS PUSH 1.5 (2026-12-09): EACH GUARD PUSHES 1.5 ON ROUND FOUR", copied the same way; appended 2026-12-10 after that: the lab header's block "SHIELD 15, GUARD 2, QUICK MARCH 2 (2026-12-10): GATE SHIELD +15 ON ROUND FOUR, THE GUARD CARD AND QUICK MARCH COST 2", copied the same way; appended 2026-12-12 after that: the lab header's block "METEOR (2026-12-12; built that day as Fireball, renamed and priced the same day): A RARE CARD THAT HITS THE ENEMY GATE FOR 10, 1.4 S AFTER IT IS CAST", copied the same way; appended 2026-12-12 after that: the lab header's block "SPARK CLOUD (2026-12-12): NOT MEASURED. SPARK AS A STORM CLOUD, AN OPT-IN RULE NO SYSTEM SETS", copied the same way; appended 2026-12-14 after that: the lab header's block "ROUND FIVE (2026-12-14): NOT MEASURED", copied the same way (the METEOR and SPARK CLOUD blocks gained their "SINCE 2026-12-14" line the same day); "(RUN)" means the lab header's RUN section, and "above" in the copied blocks means the lab header) =====
 // ===== THE TARGETS (Claude's picks; a draw is half a win; the Best bot = adaptive, re-fitted per system) =====
 //   T1 raids a match within 15% of Base (Best bot mirrors; tabs 2 to 5).
 //   T2 the share of matches ending before the 2:00 cap within 15% of Base.
@@ -1577,13 +1635,184 @@
 //   Command (the same rows as GUARDS PUSH 1.5, plus never:gshield and never:march):
 //     node tools/levers.mjs round4 1000 "mirror:adaptive;vs:human|mix;never:bombard;never:garrison;never:rally;never:gshield;never:march" "{\"before\":{\"R\":{\"cards\":{\"gshield\":{\"hp\":20},\"garrison\":{\"cost\":3},\"march\":{\"cost\":3}}}},\"asbuilt\":{},\"shield15only\":{\"R\":{\"cards\":{\"garrison\":{\"cost\":3},\"march\":{\"cost\":3}}}},\"guard2only\":{\"R\":{\"cards\":{\"gshield\":{\"hp\":20},\"march\":{\"cost\":3}}}},\"march2only\":{\"R\":{\"cards\":{\"gshield\":{\"hp\":20},\"garrison\":{\"cost\":3}}}}}"
 //
+//   METEOR (2026-12-12; built that day as Fireball, renamed and priced the same day): A RARE CARD THAT HITS THE ENEMY GATE FOR 10, 1.4 S AFTER IT IS CAST (steps 4 and 5 of .plans\ltw-fireball-sound-and-cost.md)
+//   DECIDED (2026-12-12, after the run that built it as Fireball at cost 5): the designer chose Meteor, cost 3, 10 damage, rare (.plans\ltw-meteor-hit-looks-and-sounds.md step 6). What this block says about the id fireball, the name Fireball and cost 5 as built is kept as written, now under the new name, and was not re-measured at cost 3.
+//   The two raw files tools\out-screen-fireball-round4.txt and tools\out-hunt-fireball-round4.txt keep the old name on purpose: they record what was measured under it.
+//   SINCE 2026-12-14: round5 ("Round five", ROUND FIVE below) deals the Meteor (its pool is round4's twelve and meteor); what follows was written while no system dealt it.
+//   WHAT CHANGED: a new card that NO system deals, so every system plays exactly as before (proof below). It is dealt only where a match
+//   mod lists it in the pool (mods {"R":{"pool":[...the system's pool..., "meteor"]}}); that is how the lab measures it.
+//   - RULES.cards.meteor { rarity 'rare', cost 3, dmg 10, fly 1.4 }, in CARD_IDS (the 18th id), not in BUFFS, in no system's pool.
+//   - Playing it starts a cast (EFFECT.meteor): side.casts gains { t (the cast), at (t + fly, to 4 decimals), dmg } and the public event
+//     meteor { at (the landing time), dmg } follows cardPlayed. The cast lands on the first tick at or after `at`: with fly 1.4 that is
+//     14 ticks after the tick it was played, and fly 0 lands it in the next step. A cast still in the air when the match ends does nothing.
+//   - Landing (castLand, a pass in step after the War Towers and before deaths, marks and the ending, so a gate it breaks ends the match
+//     on that tick through the rules' own end check): the enemy gate takes dmg as from a tower shot at depth 0. A running Shield card (the
+//     cut timed one) blocks it: gateHit amount 0, blocked. Otherwise a Gate shield soaks first and the rest reaches HP. The caster's dealt
+//     and the open raid's dmg (when the caster is the raider) are written as for a shot. It is flat: Bombard, the Tower level and the late
+//     rule leave it alone. Several may be in the air at once; those due on one tick land in cast-time order, then side 0 before side 1,
+//     then in cast order. The landing event is gateHit { gate, amount, hp, depth: 0, soaked?, shield? (when a Gate shield took some),
+//     blocked? (a Shield card), cast: true }.
+//   - side.casts and publicView sides[].casts [{ t, at, dmg }] exist on every system ([] where nothing is cast): the cast is public, both
+//     players see it coming. `--determinism` also runs round4 with Meteor in the pool and compares the casts in the air on every tick.
+//   - The bots: VALUE.meteor = the gate HP it would take after their Gate shield (my own casts still in the air soak that shield first),
+//     99 when that takes their gate to 0 (the throw that ends the match), 0 when it would do nothing. botView marks a held Meteor that
+//     would do nothing playable false with needs 'target': my casts in the air already break their gate, their Shield card would still be
+//     up when it lands, or the match ends before it lands. So no bot throws one away on purpose. Where a fit has no k_, b_ or h_meteor
+//     (no fit has: none was re-fitted) k reads 1 and b reads 0, as for Bombard; there is no H_DEF entry, so h reads 0. On round4 the Best
+//     bot's b_overclock 99 still outranks a killing throw (99): with both held it plays Overclock first and throws once it can pay again.
+//   - Lab only: record() gains ball (each side's cast damage, blocked and soaked included), gdmg (each side's gate damage of every kind)
+//     and bend (1 when a gate broke and the hit that took it to 0 was a cast); summarize gives ballEnd (the share of matches a cast ended)
+//     and ballDmg (the casts' share of all gate damage, amount + soaked + blocked, both sides pooled); both read 0 where no Meteor was
+//     dealt. tools\levers.mjs prints them at the end of its line ("| ball-end x% ball-dmg y%", then "B-ball n", side B's Meteors a
+//     match, on a row where any was played; side A's are in its cards list as "meteo"); tools\hunt\hunt.mjs has two candidates that run
+//     only where the pool deals Meteor:
+//     ballOnly (sits back: plays only Meteor and the three defence cards, re-rolls for Meteor) and ballKeep (the Best bot that keeps a
+//     Meteor locked until it would end the match).
+//   WHOSE: the designer's: the name (Meteor, decided 2026-12-12; built as Fireball with the id fireball), the cost 3, 10 damage, a Gate shield soaks it, it can
+//   land the last hit, and the 1.4 s flight (a change from 1.7 s made mid-run: the look now favoured, the streak across the sky, lands
+//   1.4 s after the cast). Claude's: rare, untouched by Bombard (and by the Tower level and the late rule), and the delay rule itself (the
+//   hit lands when the ball does, on the first tick at or after the landing time, after the towers' pass), the bots' valuation and the
+//   'target' dim. The cost of 5 was a starting point while the cost was open (the designer asked for numbers: the table below); he then picked 3
+//   (the DECIDED line above).
+//   PROOF AT BUILD (scratch scripts under %TEMP%\...\scratchpad\fireball-lab\, not kept): every system (slots6, base, defence, charge, surge,
+//   overcharge, round2, round3, round3b, round4, round4b) replayed against this file as committed (37f10db, read with git show): 30 seeded
+//   matches a system, the pair rotating by seed (human v mix, adaptive mirror, mix v rareHunter, planner v coinFlip, reactor v armyOnly,
+//   buffsOnly v firstCard, nothing v mix, mix v human, adaptive v mix, takeAll v adaptive, then every script allowed on the system against
+//   adaptive or mix): 330 matches, 550,338 events, identical events, winners, end times, gate HP, shields, whole side state but the new
+//   side.casts and the lab counters, the match's line, push, guards, zone, pins, raids and clock, and bot names (0 differences), and not
+//   one cast anywhere. The control: round4 with Meteor added to the pool differs from plain round4 in 20 of 20 matches (mix v human, 35
+//   casts). `--parity`, `--determinism` (its new pass: round4 with Meteor in the pool, 12 matches twice, 36,168 events, 26 casts, 338
+//   ticks with casts in the air compared), tools\slots-parity.mjs (identity lines: cards.meteor { rare, 5, 10, 1.4 } on every system as built (3 now),
+//   no pool deals it, CARD_IDS lists it and BUFFS does not; one more round4 pair with Meteor in the pool, lab and page identical) and
+//   check.mjs's new rules rule pass. The bots throw it (round4 with Meteor in the pool at cost 5, 40 seeds a pair, side 0's throws a
+//   match): adaptive mirror 0.03, adaptive v mix 0.07 (3 of 40 matches ended by its throw), mix v mix 0.55, human v mix 0.63, mix v human
+//   0.65; no cast landed for nothing.
+//   MEASURED (2026-12-12; the run said "test it"; tools\levers.mjs, 1,000 seeds a row, both seats, 2,000 matches a row, 1,221 s for the
+//   eleven variants; raw output tools\out-screen-fireball-round4.txt). round4 with Meteor added to the pool through match mods, at the
+//   cost, damage and rarity of each cell; every cell flies 1.4 s (nothing had been measured when the flight changed from 1.7 s, so no figure
+//   here was read with 1.7). "base" is round4 as it stands, with no Meteor. The Best bot is round4's, not re-fitted.
+//   Columns: thrown = Meteors played a match by one Best bot in the mirror; early = the share of matches a gate broke before the 10:00
+//   stop; median = median match length; margin = the winner's gate HP lead at the end; ended = the share of matches a Meteor ended (the
+//   hit that took a gate to 0 was a cast); damage = the casts' share of all gate damage (amount + soaked + blocked, both sides); never /
+//   always = the score of the Best bot that never takes Meteor (b_meteor -99) / throws every one it can pay for (b_meteor 99), each
+//   against the Best bot, and the always side's Meteors a match; first-timer v Mix: the first-timer's score, the median length, the
+//   Meteors a match (first-timer / Mix), ended and damage as above. A score read on 2,000 matches is good to about +/- 2.2 points.
+//                      Best bot mirror                                never   always          first-timer v Mix
+//     cell             thrown  early  median  margin  ended  damage   score   score   thrown  score   median  thrown       ended  damage
+//     base             -       37%    600 s   32.0    0%     0%       51.7    51.7    -       43.8%   112 s   -            0%     0%
+//     rare 3 / 10      0.94    47%    600 s   32.9    6%     5%       47.9    49.6    6.1     44.3%   99 s    0.9 / 0.76   8%     8%
+//     rare 3 / 15      1.05    54%    502 s   32.4    11%    9%       45.8    57.6    5.5     44.9%   91 s    0.9 / 0.81   16%    13%
+//     rare 4 / 10      0.83    48%    600 s   33.5    7%     4%       50.9    42.8    5.8     44.5%   99 s    0.8 / 0.68   8%     7%
+//     rare 4 / 15      0.94    54%    494 s   32.6    11%    8%       48.3    51.0    5.2     44.5%   93 s    0.8 / 0.76   15%    12%
+//     rare 5 / 10      0.02    40%    600 s   33.1    4%     0%       47.8    29.3    5.4     44.5%   99 s    0.7 / 0.62   8%     6%
+//     rare 5 / 15      0.32    47%    600 s   33.1    10%    3%       50.4    40.4    4.8     46.0%   94 s    0.7 / 0.71   15%    11%
+//     rare 6 / 10      0.02    40%    600 s   33.0    3%     0%       47.9    22.2    4.7     45.0%   98 s    0.6 / 0.58   8%     6%
+//     rare 6 / 15      0.49    46%    600 s   31.2    8%     4%       49.9    31.4    4.4     45.8%   93 s    0.7 / 0.66   13%    10%
+//     uncommon 3 / 10  1.84    58%    416 s   29.7    15%    11%      47.9    47.3    9.5     43.9%   87 s    1.7 / 1.49   20%    17%
+//     uncommon 5 / 10  0.04    44%    600 s   34.0    7%     0%       50.4    17.9    7.5     44.6%   85 s    1.3 / 1.20   18%    14%
+//     (cell = rarity, cost / damage. The first-timer's matches end before the stop in 99 to 100% of every cell. The first-timer's own
+//     Meteors are printed to one decimal by levers.mjs, Mix's to two. With no Meteor dealt the never and always rows are the same
+//     matches: 51.7 is what "no difference" reads on those rows.)
+//   The base column reproduces SHIELD 15's as-built column for every row they share, character for character (mirror 63% at the stop,
+//   600 s, margin 32.0; first-timer 43.8% over 112 s, 1% at the stop).
+//   THE HUNTERS (tools\hunt\hunt.mjs, against the Best bot, seeds 1 to 2,000, 2,000 matches a candidate, 122 s for the three runs; raw
+//   output tools\out-hunt-fireball-round4.txt): ballOnly (sits back on Meteor and the three defence cards, re-rolls for Meteor) and
+//   ballKeep (the Best bot that keeps a Meteor locked and throws it only when it would end the match).
+//     rare, 3, 10: ballOnly 0.0% +/- 0.0, ballKeep 31.0% +/- 2.0
+//     rare, 5, 10: ballOnly 0.0% +/- 0.0, ballKeep 29.3% +/- 2.0
+//     rare, 3, 15: ballOnly 0.3% +/- 0.2, ballKeep 31.2% +/- 2.0
+//   ballOnly loses nearly every match in about 72 s (it fields no army, so the Best bot's raids break its gate); ballKeep throws 0.0 to 0.2
+//   a match and keeps its one lock on the Meteor, so it lock-skips about 4.3 times a match where the Best bot does about 12.
+//   WHAT IT SAYS: for the bots, Meteor is neither a card you must take nor a dead one in any of the eight rare cells. The side that never
+//   takes it scores 45.8 to 50.9 against a Best bot that may (51.7 is "no difference"), so going without costs at most about 6 points (rare,
+//   cost 3, 15 damage). Throwing every one at once only pays when it is cheap and strong: 57.6 at cost 3 with 15 damage, just under the
+//   lab's 58% line for a card you must take; at cost 5 and 6 with 10 damage that habit loses badly (29.3 and 22.2). As valued (10 gate HP
+//   is worth 10, and the Best bot plays a card when its worth less 1.5 a point of cost is 4 or more), the Best bot throws about one a match
+//   at cost 3 and 4 and almost only the throw that ends the match at cost 5 and 6 with 10 damage (0.02 a match). Meteor makes strong-bot matches end sooner: 40 to
+//   54% end before the 10:00 stop in the rare cells (37% without it), most at cost 3 and 4 and at 15 damage, and 58% as an uncommon at
+//   cost 3; the winner's margin stays 29.7 to 34.0 (32.0 without it). The first-timer's score against Mix stays within the noise (43.8%
+//   without, 43.9 to 46.0% with), and their matches end sooner (85 to 99 s against 112 s); there a Meteor ends 8 to 20% of the matches
+//   and is 6 to 17% of the gate damage. Neither hunter finds a way to abuse it: sitting back on Meteors loses almost always (0 to 0.3%),
+//   and holding one for the finishing throw scores 29 to 31%. Nothing was tuned in response, and nothing here picks the cost.
+//   WHAT IT CANNOT SAY: the Best bot was not re-fitted, so its Meteor habit is the first-guess valuation above (k 1, b 0, no h); a fit
+//   might throw more at cost 5, and the never and always rows only bracket that. How it feels is not measured: the 1.4 s wait, whether a
+//   person sees it coming, and whether losing to a thrown finish feels fair. Not measured either: round4b, the Gauntlet's stages, the
+//   difficulty levels, and a running Shield card (round4 does not deal it, so no measured match had a cast blocked).
+//   Commands (each raw file's first line is the exact command, the variants' JSON in full):
+//     node tools/levers.mjs round4 1000 'mirror:adaptive;vs:human|mix;never:meteor;always:meteor' '{"base":{},"rare3x10":{"R":{"pool":[...round4's twelve cards...,"meteor"],"cards":{"meteor":{"cost":3,"dmg":10}}}}, ... "unc5x10":{"R":{"pool":[...],"cards":{"meteor":{"rarity":"uncommon","cost":5,"dmg":10}}}}}'
+//     node tools/hunt/hunt.mjs round4 2000 ballOnly,ballKeep --mods '{"R":{"pool":[...round4's twelve cards...,"meteor"],"cards":{"meteor":{"cost":3,"dmg":10}}}}'   and the same with cost 5 / dmg 10 and cost 3 / dmg 15
+//   SPARK CLOUD (2026-12-12): NOT MEASURED. SPARK AS A STORM CLOUD, AN OPT-IN RULE NO SYSTEM SETS (step 3 of .plans\ltw-spark-cloud-lock-and-lab-rule.md)
+//   SINCE 2026-12-14: round5 ("Round five", ROUND FIVE below) sets the cloud, cards.spark.cloud { back 3, fwd 15, delay 0.3 }; what follows was written while no system set it.
+//   WHAT CHANGED: one opt-in field on the Spark card, RULES.cards.spark.cloud { back, fwd, delay }. It is absent in RULES and on every
+//   system (no SYSTEMS entry, pool, cost or bot fit changed), so every system plays today's Spark exactly as before. Only a match mod
+//   switches it on; the designer's picks are
+//     {"R":{"cards":{"spark":{"cloud":{"back":3,"fwd":15,"delay":0.3}}}}}
+//   (written here and in the notes, not into any system). Spark keeps its card: same id, cost (5 on round4 and round4b through SLOTS6),
+//   damage 25, rarity rare and place in every pool. With the field set:
+//   - Playing Spark starts a cast (EFFECT.spark's first branch): side.storms gains { t (the play), at (t + delay, to 4 decimals), dmg (the
+//     damage the play would deal today, P.dmg, so a big version keeps its own) } and the public event storm { at (2 decimals), dmg, back,
+//     fwd } follows cardPlayed. No unit is touched at the play.
+//   - The strike (stormStrike, a pass in step directly after the Meteors' landing pass, after the War Towers and before deaths, marks and
+//     the ending, so a unit it takes to 0 dies on that tick): every storm whose time has come (m.t >= at - 1e-9; with delay 0.3 that is
+//     the third step after the play) strikes in cast-time order, then side 0 before side 1, then cast order. It reads the line as it is
+//     now: the band is [line - back, line + fwd] for side 0 and [line - fwd, line + back] for side 1, clamped to [0, lane] (stormBand).
+//     The victims are every unit of the other side with hp > 0, not gone, and a - 1e-9 <= x <= b + 1e-9, of every kind (Chargers still
+//     running included), with no limit, nearest the line first, ties by id (stormVictims). This is band and victimsOf of
+//     ..\sheet-12\spark-stage.js, the cloud the designer picked. Each victim: hp -= dmg, lastHit = the caster. Then the event spark { hits
+//     [{ id, x }], cloud: true, a, b } (a and b to 1 decimal, as x is). chain, order, reach and chargers are not read. Never the caster's
+//     own units and never a guard (guards are not units). A storm still in the air when the match ends does nothing.
+//   - side.storms is [] at create on every system; publicView sides[].storms [{ t, at, dmg }] carries the storm in the air (the cast is
+//     seen), as casts does for the Meteor.
+//   - The bots: VALUE.spark with the field set sums the same worth a unit as today (a unit it would kill: (push x 4 + 1), else push x 4 x
+//     0.6 x dmg / hp; half for a unit not at the line) over every enemy fighter inside the band at the line now, with no limit. No fit
+//     changed: the Best bot's b_spark -99 on round3 to round4b still means it never plays Spark.
+//   - Lab only: the trace logs storm ("SPARK CLOUD in the air") and a cloud's spark as "spark hits n (cloud, a to b)"; --determinism has
+//     a pass on round4 with the mod.
+//   WHOSE: the designer's (sheet 12, 2026-12-12): it drops in over their side, the band of three lanes on the caster's side of the line
+//   and fifteen on theirs, the strike 0.3 s after the play, everything under the shadow struck at the same moment, every one of their
+//   units and their Chargers with no limit of five, never their guards and never your own units, cost 5 and damage 25 as Spark is today.
+//   Claude's: the field and event names (cloud, storms, storm, the spark fields cloud, a and b), the strike's place in step, and how the
+//   bots value a cloud.
+//   NOT MEASURED: no bot match was played to measure it and the bots were not re-fitted. At cost 5 it strikes everything in an 18-lane
+//   band for the price of at most five targets within six lanes; nothing here says whether that is too strong. A strike lands inside step
+//   before that tick's deaths, where sheet 12's stage strikes after the tick, so a unit dying on the strike tick can differ between the two.
+//   PROOF AT BUILD: `--parity` and `--determinism` (its new pass: round4 with the cloud mod, 12 matches twice, 63,334 events, 35 storms,
+//   35 strikes, 70 ticks with storms in the air compared); tools\slots-parity.mjs (identity lines: no cards.spark has cloud, storms [] on
+//   a fresh match of every system, lab and page; one more round4 pair with the mod, adaptive:b_spark=99 v human, lab and page identical:
+//   4 storms, 4 strikes, 22 units struck; cross rule: a storm or a cloud's spark only where the field is set); check.mjs's new rules rule
+//   (a twin match: the play touches nothing for two ticks, the strike on the third hits exactly the units of theirs inside the band, more
+//   than five and a charger among them, for exactly 25 each, and nothing else; without the mod today's spark at once with at most five
+//   hits). No before-and-after replay of every system was run (that would be a bot run): "off is identical" rests on the field being
+//   absent, the new code sitting behind it (and the strike pass behind "any storm exists"), and the checks above.
+//   ROUND FIVE (2026-12-14): NOT MEASURED (step 1 of .plans\ltw-flags-meteor-cloud-into-game.md)
+//   WHAT IT IS: a new system round5 "Round five" (r3: true, status candidate, in SHIP: the seventh tab), the one the game plays. It is round4
+//   written out in full with three data changes and no new rules code: (1) the pool is round4's twelve cards followed by 'meteor' (thirteen;
+//   the Meteor as METEOR above has it: rare, cost 3, 10 damage, 1.4 s); (2) cards.spark.cloud { back: 3, fwd: 15, delay: 0.3 } (Spark is the
+//   storm cloud of SPARK CLOUD above: cost 5, 25 damage, Chargers included, guards untouched); (3) buffs { mode: 'refresh' } (capX stays 2
+//   from RULES and is unread): timed() restarts a buff at its time whenever buffs.mode is not 'topup', so a Rally, a Quick march or an
+//   Overclock played while it runs ends at t + time (the buff event carries `was`, what was left) and adds nothing. round4 and round4b are
+//   unchanged, so every staged scene of sheets 8 to 13 and the guided first match still plays as before.
+//   WHOSE: all four decisions are the designer's (2026-12-12 and 2026-12-14): the Meteor in the game as locked on sheet 11, the cloud as
+//   locked on sheet 12, and "i think buffs should just reset the duraction". Claude's: the id and name, and putting the three on a new
+//   system rather than on round4.
+//   OVERCLOCK RESTARTS TOO: Overclock runs in 'time' mode on these systems (SLOTS6) through timed(), so on round5 it restarts at 10 s like
+//   Rally (6 s) and Quick march (6 s). On round4 a replay of any of the three adds its time, at most 2 x time (Overclock up to 20 s, Rally
+//   and Quick march up to 12 s). The Barricade and Bombard restart on every system as before (their reset).
+//   THE BOTS WERE NOT RE-FITTED: ADAPT_SYS.round5 is round4's numbers copied and MIX_SYS.round5 is {}; no script's `only` list names round5.
+//   The Best bot's b_spark -99 means it never plays Spark, so it never throws the cloud; it values and throws the Meteor as METEOR above says.
+//   NOT MEASURED: no bot match was played to measure round5. Every figure in this header was read on other rules.
+//   PROOF AT BUILD: `--parity`, `--determinism` (round5 is in SYSTEMS, so its matches run twice too), tools\slots-parity.mjs (identity lines:
+//   pool 13 with meteor last, the cloud exactly { back 3, fwd 15, delay 0.3 } on round5 and absent elsewhere, buffs.mode 'refresh' on round5
+//   and 'topup' elsewhere; a replayed Rally, Quick march and Overclock end at t + time on round5 and at t + min(left + time, 2 x time) on
+//   round4; round5 plays round4's bot pairs, lab and page identical) and check.mjs --only rules.
+//
 
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
 
 // ======================================================================================================================================
-// RULES to playMatch: copied from tools\slots-sim.mjs (lab lines 1741 to 3101); only a leading `export ` dropped
+// RULES to playMatch: copied from tools\slots-sim.mjs (lab lines 1967 to 3416); only a leading `export ` dropped
 // ======================================================================================================================================
 const RULES = {
   dt: 0.1, lane: 100, gateHp: 75, timeCap: 120,                        // gateHp: first draft 30 (sheet 5); round 1 60; round 2 75 (pace after the short pin)
@@ -1623,7 +1852,7 @@ const RULES = {
     upgrade:   { rarity: 'uncommon', cost: 5, darts: [4, 4, 4], extra: 2, fire: 0.1, atMax: false },                // 2026-11-23 (not measured): +1 dart a level, `extra` HP each (was darts [4, 5, 6], no extra)   // first draft [4, 6, 8, 10], 0.2, dealt at max
     overclock: { rarity: 'uncommon', cost: 4, mode: 'next', time: 10, mult: 2, next: 3, sooner: 1.25, energy: 6, capX: 1 },   // capX 1 (round 3): a replay restarts it, no stacking    // first draft mode 'time'
     giant:     { rarity: 'rare',     cost: 6, unit: 'giant', count: 1, from: 'gate' },                                // first draft cost 8
-    spark:     { rarity: 'rare',     cost: 6, chain: 5, dmg: 25, order: 'big', reach: 6, chargers: false },     // round 3 (round 1-2: 4 targets, 20 damage)          // first draft chain 99 (every unit), cost 7; chargers: also hits chargers in reach
+    spark:     { rarity: 'rare',     cost: 6, chain: 5, dmg: 25, order: 'big', reach: 6, chargers: false },     // round 3 (round 1-2: 4 targets, 20 damage)          // first draft chain 99 (every unit), cost 7; chargers: also hits chargers in reach; SPARK CLOUD (2026-12-12): cloud { back, fwd, delay }, absent here and on every system (a match mod sets it): the play is a storm that strikes `delay` s later every enemy unit in [line - back, line + fwd] (side 0's view), chain, order, reach and chargers unread
     guards:    { rarity: 'uncommon', cost: 4, time: 8, plus: 2, min: 0 },                                             // cut
     archer:    { rarity: 'common',   cost: 3, unit: 'archer', count: 1, from: 'gate' },                               // cut
     // sheet 7, the Defence tab's four (dealt only where the system's pool lists them)
@@ -1631,7 +1860,8 @@ const RULES = {
     gshield:   { rarity: 'uncommon', cost: 2, hp: 10, byHp: { full: 1, low: 0.5, w: [2, 5, 10] } },                   // Gate shield: +hp on a layer that takes gate fire first, stacks; deal weight by (gate HP + shield) / full HP: w[0] at `full` or above, w[2] under `low`, else w[1]
     barricade: { rarity: 'uncommon', cost: 2, time: 4, reset: false, half: false, raid: false, shove: null },         // for `time` s the line cannot move toward your gate (push or an enemy yank); reset (round two): a replay restarts the timer at `time` instead of adding to it; half (a measured variant; round three ships it): it holds only while the line is on your own half; raid (round three): it can be played only while you are being raided (the line inside your zone); otherwise the option is not playable and carries needs: 'raid' (whyNot 'raid'); shove { speed, inset } (BARRICADE, 2026-12-08): a wall at lane T = zones[0] + inset (side 0) or zones[1] - inset (side 1): a raid is slid back to T at `speed` lanes a second and the line never ends a tick on your side of T while it stands (replaces the rule above and `half`; never refused for a raid)
     trap:      { rarity: 'uncommon', cost: 4, hidden: true, max: 99 },                                                // armed until the line is in your zone; then their units at the line die, smallest first, until you out-push them (at most `max`)
-    bombard:   { rarity: 'uncommon', cost: 3, time: 6, mult: 2, reset: true }                                         // BOMBARD (2026-12-09; dealt only where a pool lists it: round4, round4b): for `time` s every shot of your towers at their gate x mult (darts at units unchanged); reset: a replay restarts the time (no stacking)
+    bombard:   { rarity: 'uncommon', cost: 3, time: 6, mult: 2, reset: true },                                        // BOMBARD (2026-12-09; dealt only where a pool lists it: round4, round4b): for `time` s every shot of your towers at their gate x mult (darts at units unchanged); reset: a replay restarts the time (no stacking)
+    meteor:    { rarity: 'rare',     cost: 3, dmg: 10, fly: 1.4 }                                                     // METEOR (2026-12-12; dealt only where a pool lists it, and no system's pool does): a cast that lands `fly` s later on the enemy gate for `dmg`, as a tower shot does (a running Shield card blocks it, a Gate shield soaks it first, the rest reaches HP); flat: Bombard, Tower level and the late rule leave it alone
   },
   energy: { start: 4, every: 1.5, cap: 10 },
   // round 2 rule fixes (BASE5 turns each off): private = the other cards on offer leave cardPlayed (a private offerTaken carries them);
@@ -1713,15 +1943,20 @@ const SYSTEMS = [
   { id: 'round4b', deal: 'slots', status: 'candidate', name: 'Lighter wall', r3: true, rule: 'Round four, but at most three guards and Gate shield adds 10; a side\'s towers stop 10 lanes from their own gate and the line stops 12 short of them',
     R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade', 'bombard'], line: { guardMode: 'post', min: 22, max: 78 }, post: { start: 1, max: 3, push: 1.5, dps: 2, half: true },
                              cards: { barricade: { cost: 2, time: 4, reset: true, raid: false, half: false, shove: { speed: 100, inset: 1 } }, gshield: { hp: 10 }, rally: { guards: true, time: 6 }, march: { time: 6, cost: 2 }, garrison: { cost: 2 } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
-                             over: null, capBy: 'hp', timeCap: 600, open: true, late: null, botSpan: 120, botLeast: 30, tower: { stop: 10 } }) }
+                             over: null, capBy: 'hp', timeCap: 600, open: true, late: null, botSpan: 120, botLeast: 30, tower: { stop: 10 } }) },
+  // ROUND FIVE (2026-12-14): round4 with three changes, all three the designer's: the pool deals the Meteor (thirteen cards, meteor last), Spark is a storm cloud (cards.spark.cloud { back 3, fwd 15, delay 0.3 }) and a buff played again starts its time again (buffs.mode 'refresh': Rally, Quick march and Overclock); not measured, the bots not re-fitted (ROUND FIVE in the header). In SHIP since 2026-12-14.
+  { id: 'round5', deal: 'slots', status: 'candidate', name: 'Round five', r3: true, rule: 'Round four with three changes: the Meteor is dealt, Spark is a storm cloud, and a buff played again starts its time again.',
+    R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade', 'bombard', 'meteor'], line: { guardMode: 'post', min: 22, max: 78 }, post: { start: 1, max: 4, push: 1.5, dps: 2, half: true },
+                             cards: { barricade: { cost: 2, time: 4, reset: true, raid: false, half: false, shove: { speed: 100, inset: 1 } }, gshield: { hp: 15 }, rally: { guards: true, time: 6 }, march: { time: 6, cost: 2 }, garrison: { cost: 2 }, spark: { cloud: { back: 3, fwd: 15, delay: 0.3 } } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
+                             over: null, capBy: 'hp', timeCap: 600, open: true, late: null, botSpan: 120, botLeast: 30, tower: { stop: 10 }, buffs: { mode: 'refresh' } }) }
 ];
-const CARD_IDS = ['brute', 'chargers', 'squad', 'rally', 'march', 'shield', 'upgrade', 'overclock', 'giant', 'spark', 'guards', 'archer', 'garrison', 'gshield', 'barricade', 'trap', 'bombard'];
+const CARD_IDS = ['brute', 'chargers', 'squad', 'rally', 'march', 'shield', 'upgrade', 'overclock', 'giant', 'spark', 'guards', 'archer', 'garrison', 'gshield', 'barricade', 'trap', 'bombard', 'meteor'];
 const ARMY = ['brute', 'squad', 'giant', 'archer'];
 const BUFFS = ['rally', 'march', 'shield', 'upgrade', 'overclock', 'guards', 'garrison', 'gshield', 'barricade', 'trap', 'bombard'];
 const NEW_CARDS = ['garrison', 'gshield', 'barricade', 'trap'];
 const RANK = { common: 1, uncommon: 2, rare: 3 };
 const SYS = Object.fromEntries(SYSTEMS.map((x) => [x.id, x]));
-let SHIP = ['base', 'round2', 'round3', 'round3b', 'round4', 'round4b'];   // sheet 7's tabs since round four, 2026-11-30 (Base, round2, round3 and round3b = the "before" tabs; round4 and round4b = round four's two; slots6 is the reference: sheet 6 as played; defence, charge, surge and overcharge stay in SYSTEMS as history)
+let SHIP = ['base', 'round2', 'round3', 'round3b', 'round4', 'round4b', 'round5'];   // sheet 7's tabs since round four, 2026-11-30, and round5 since ROUND FIVE, 2026-12-14 (Base, round2, round3 and round3b = the "before" tabs; round4 and round4b = round four's two; slots6 is the reference: sheet 6 as played; defence, charge, surge and overcharge stay in SYSTEMS as history)
 
 function rng(seed) {                     // mulberry32 (bots' noise)
   let a = seed >>> 0;
@@ -1808,6 +2043,11 @@ const sparkOrder = (line, order) => (order === 'big'
 function sparkTargets(units, line, P) {
   return units.filter((u) => (isFighter(u) || (P.chargers && u.kind === 'charger')) && u.hp > 0 && Math.abs(u.x - line) <= P.reach + 1e-9).sort(sparkOrder(line, P.order)).slice(0, P.chain);
 }
+// SPARK CLOUD (2026-12-12; cards.spark.cloud { back, fwd, delay }, set by no system): the shadow of a cloud side si casts, read at the
+// line `line`: `back` lanes on si's side of the line and `fwd` on the other, clamped to [0, lane]; its victims are every unit of the
+// other side inside it (Chargers included, no limit), nearest the line first, ties by id (sheet 12's band and victimsOf)
+const stormBand = (R, si, line, K) => ({ a: clamp(si === 1 ? line - K.fwd : line - K.back, 0, R.lane), b: clamp(si === 1 ? line + K.back : line + K.fwd, 0, R.lane) });
+const stormVictims = (units, line, B) => units.filter((u) => u.hp > 0 && !u.gone && u.x >= B.a - 1e-9 && u.x <= B.b + 1e-9).sort((u, v) => Math.abs(u.x - line) - Math.abs(v.x - line) || u.id - v.id);
 function unitCard(m, s, C, B) {                 // B (sheet 7, Overcharge): the card's big version { unit: { push, hp, dps } }, or nothing
   const R = m.R, U = B && B.unit ? { ...R.units[C.unit], ...B.unit } : R.units[C.unit], from = C.from === 'tower' ? s.tower.x : undefined, ids = [];
   for (let k = 0; k < C.count; k++) {
@@ -1852,6 +2092,12 @@ const EFFECT = {                                // (m, side, card data, big): bi
   },
   spark(m, s, C, big) {
     const B = big ? bigOf(m, 'spark') : null, P = B ? { ...C, ...B } : C;
+    if (P.cloud) {                              // SPARK CLOUD (2026-12-12; cards.spark.cloud, set by no system): a storm in the air until `at`; step strikes it (stormStrike) on the first tick at or after `at`
+      const K = P.cloud, at = +(m.t + K.delay).toFixed(4);
+      s.storms.push({ t: m.t, at, dmg: P.dmg });
+      ev(m, 'storm', s.i, { at: +at.toFixed(2), dmg: P.dmg, back: K.back, fwd: K.fwd });
+      return;
+    }
     const f = m.sides[1 - s.i], hits = sparkTargets(f.units, m.line, P);
     for (const u of hits) { u.hp -= P.dmg; u.lastHit = s.i; }
     ev(m, 'spark', s.i, { hits: hits.map((u) => ({ id: u.id, x: r1(u.x) })), ...(B ? { big: true, dmg: P.dmg } : {}) });
@@ -1865,6 +2111,11 @@ const EFFECT = {                                // (m, side, card data, big): bi
   },
   trap(m, s) { s.trap = true; ev(m, 'trapSet', s.i, { private: true }); },
   bombard: (m, s, C) => timed(m, s, 'bombard', C.time, 'bombard', !!C.reset),   // BOMBARD (2026-12-09): made as the Barricade's is (the public buff event; reset: a replay restarts the time)
+  meteor(m, s, C) {                             // METEOR (2026-12-12): a cast in the air until `at`; step lands it (castLand) on the first tick at or after `at`
+    const at = +(m.t + C.fly).toFixed(4);
+    s.casts.push({ t: m.t, at, dmg: C.dmg });
+    ev(m, 'meteor', s.i, { at: +at.toFixed(2), dmg: C.dmg });
+  },
   rally: (m, s, C) => timed(m, s, 'rally', C.time, 'rally'),
   march: (m, s, C) => timed(m, s, 'march', C.time, 'march'),
   shield: (m, s, C) => timed(m, s, 'shield', C.time, 'shield'),
@@ -1882,6 +2133,33 @@ const EFFECT = {                                // (m, side, card data, big): bi
     ev(m, 'buff', s.i, { card: 'overclock', next: Y.deal === 'slots' || Y.deal === 'energy' ? C.energy : C.next });
   }
 };
+// METEOR (2026-12-12): one cast of side s lands on gate f for amt, as a tower shot at depth 0 does: a running Shield card of f blocks
+// it, a Gate shield soaks it first, the rest reaches HP; the caster's dealt and the open raid's dmg (when s is the raider) as for a
+// shot; gateHit with cast: true. Lab: castDmg (all of it: blocked and soaked included) and castBroke (this cast took f from above 0 to 0)
+function castLand(m, s, f, amt) {
+  const was = f.hp, raid = m.stats.open && m.stats.open.a === s.i ? m.stats.open : null;
+  s.lab.castDmg = (s.lab.castDmg || 0) + amt;
+  if (on(m, f, 'shield')) { f.lab.blocked += amt; ev(m, 'gateHit', s.i, { gate: f.i, amount: 0, hp: r2(Math.max(0, f.hp)), depth: 0, blocked: r2(amt), cast: true }); return; }
+  if (f.shield > 1e-9) {
+    const soaked = Math.min(f.shield, amt), through = amt - soaked;
+    f.shield = f.shield - soaked <= 1e-9 ? 0 : +(f.shield - soaked).toFixed(6); f.lab.soaked += soaked;
+    f.hp -= through; s.dealt += amt;
+    if (raid) raid.dmg += through;
+    ev(m, 'gateHit', s.i, { gate: f.i, amount: r2(through), hp: r2(Math.max(0, f.hp)), depth: 0, soaked: r2(soaked), shield: r2(f.shield), cast: true });
+  } else {
+    f.hp -= amt; s.dealt += amt;
+    if (raid) raid.dmg += amt;
+    ev(m, 'gateHit', s.i, { gate: f.i, amount: r2(amt), hp: r2(Math.max(0, f.hp)), depth: 0, cast: true });
+  }
+  if (was > 0 && f.hp <= 0) f.lab.castBroke = true;
+}
+// SPARK CLOUD (2026-12-12): one storm of side s strikes now: the band read at the line as it stands (stormBand with the rules' cloud),
+// every unit of side f inside it loses the storm's dmg (lastHit = s), then spark { hits, cloud: true, a, b } (a and b to 1 decimal, as x)
+function stormStrike(m, s, f, c) {
+  const B = stormBand(m.R, s.i, m.line, m.R.cards.spark.cloud), hits = stormVictims(f.units, m.line, B);
+  for (const u of hits) { u.hp -= c.dmg; u.lastHit = s.i; }
+  ev(m, 'spark', s.i, { hits: hits.map((u) => ({ id: u.id, x: r1(u.x) })), cloud: true, a: r1(B.a), b: r1(B.b) });
+}
 
 // ---- dealing: each side draws from its own counter-based stream (hash32(dealSeed, dealN)); `same` gives both sides one stream ----
 function dealDraw(s) { const x = hash32(s.dealSeed, s.dealN); s.dealN += 1; return x / 4294967296; }
@@ -2160,6 +2438,8 @@ function mkSide(m, i) {
               // sheet 7: garrison = guards at the gate (post mode); guardOut / guardHomeAt = they are out, and when they go home;
               // shield = the Gate shield layer; trap = one is armed; sprung = traps that went off
               garrison: R.post.start, guardOut: false, guardHomeAt: null, shield: 0, trap: false, sprung: 0, guardAtk: -9,   // guardAtk (round three): the last guardHit beat
+              casts: [],                                // METEOR (2026-12-12): this side's Meteors in the air, { t (cast), at (lands), dmg }, in cast order; on every system, empty where none is cast
+              storms: [],                               // SPARK CLOUD (2026-12-12): this side's Spark clouds in the air, { t (cast), at (strikes), dmg }, in cast order; on every system, empty where none is cast
               dealSeed: m.dealSeeds[i], dealN: 0, lab: { seen: {}, took: {}, pairs: {}, first: {}, blocked: 0, eSum: 0, eMax: 0, e5: 0, e8: 0, soaked: 0, blockedYanks: 0, barT: 0, deadT: 0, deadN: 0, dead: false } };   // deadT / deadN (round three, lab): seconds and times every held card needed a raid that was not on
   for (const c of R.pool) s.played[c] = 0;
   DEAL[SYS[m.system].deal].init(m, s);
@@ -2434,6 +2714,22 @@ function step(m) {
       }
     }
   }
+  // METEOR (2026-12-12): every cast whose landing time has come lands now, after the towers and before deaths, marks and the ending
+  // (so a gate it breaks ends the match on this tick), in cast-time order, then side 0 before side 1, then cast order (a stable sort)
+  if (S[0].casts.length || S[1].casts.length) {
+    const due = [];
+    for (const s of S) if (s.casts.length) { const keep = []; for (const c of s.casts) { if (m.t >= c.at - 1e-9) due.push([s, c]); else keep.push(c); } s.casts = keep; }
+    due.sort((a, b) => a[1].t - b[1].t || a[0].i - b[0].i);
+    for (const [s, c] of due) castLand(m, s, S[1 - s.i], c.dmg);
+  }
+  // SPARK CLOUD (2026-12-12): every storm whose time has come strikes now, after the Meteors and before deaths (a unit it takes to 0 dies
+  // this tick), in cast-time order, then side 0 before side 1, then cast order (a stable sort); the band is read at the line as it is now
+  if (S[0].storms.length || S[1].storms.length) {
+    const due = [];
+    for (const s of S) if (s.storms.length) { const keep = []; for (const c of s.storms) { if (m.t >= c.at - 1e-9) due.push([s, c]); else keep.push(c); } s.storms = keep; }
+    due.sort((a, b) => a[1].t - b[1].t || a[0].i - b[0].i);
+    for (const [s, c] of due) stormStrike(m, s, S[1 - s.i], c);
+  }
   for (const s of S) {                                                    // deaths (an archer with a life leaves when it runs out)
     for (const u of s.units) if (u.kind === 'archer' && R.units.archer.life && m.t - u.born >= R.units.archer.life - 1e-9 && u.hp > 0) { u.hp = 0; u.lastHit = -1; }
     for (const u of s.units) if (u.hp <= 0 && !u.gone) ev(m, 'death', s.i, { id: u.id, kind: u.kind, x: r1(u.x), by: u.lastHit });
@@ -2480,6 +2776,8 @@ function pubSide(m, s) {
            shield: s.shield, guardPush: guardPushOf(m, s), sprung: s.sprung,
            ...(post ? { garrison: s.garrison, posts: m.R.post.max, guardOut: s.guardOut, guardHome: s.guardHomeAt === null ? 0 : Math.max(0, +(s.guardHomeAt - t).toFixed(4)) } : {}),
            buffs: { rally: left('rally'), march: left('march'), shield: left('shield'), guards: left('guards'), oc: left('oc'), barricade: left('barricade'), bombard: left('bombard') },
+           casts: s.casts.map((c) => ({ t: c.t, at: c.at, dmg: c.dmg })),   // METEOR (2026-12-12): this side's Meteors in the air (public: the cast is seen), in cast order; [] where none is
+           storms: s.storms.map((c) => ({ t: c.t, at: c.at, dmg: c.dmg })),   // SPARK CLOUD (2026-12-12): this side's Spark clouds in the air (public: the cast is seen), in cast order; [] where none is
            energy: s.energy, cap: s.energy === undefined ? undefined : m.R.energy.cap,
            // round 2, public dock counts (the page draws card backs): clock: an offer is waiting and how many deals are banked; slots and
            // belt: how many cards are held; belt: plays ready. Which cards they are is private (dockOf).
@@ -2551,7 +2849,8 @@ const VALUE = {                                 // (look, rules, big): big = the
   spark(L, R, big) {
     const P = big ? { ...R.cards.spark, ...R.over.cards.spark } : R.cards.spark;
     let v = 0;
-    for (const u of sparkTargets(L.e.fighters, L.line, P)) { const w = u.atLine ? 1 : 0.5; v += u.hp <= P.dmg + 1e-9 ? w * (u.push * 4 + 1) : w * u.push * 4 * 0.6 * P.dmg / u.hp; }
+    // SPARK CLOUD (2026-12-12): with cards.spark.cloud the same worth a unit, summed over every enemy fighter inside the band at the line now (no limit)
+    for (const u of P.cloud ? stormVictims(L.e.fighters, L.line, stormBand(R, L.si, L.line, P.cloud)) : sparkTargets(L.e.fighters, L.line, P)) { const w = u.atLine ? 1 : 0.5; v += u.hp <= P.dmg + 1e-9 ? w * (u.push * 4 + 1) : w * u.push * 4 * 0.6 * P.dmg / u.hp; }
     return v;
   },
   // sheet 7, the Defence tab's four (first guesses in push-seconds; the fit weighs them with k_<card>, b_<card>)
@@ -2574,6 +2873,15 @@ const VALUE = {                                 // (look, rules, big): big = the
     if (!(rate > 0) || L.toE > 0) return 0;
     const stay = L.vel >= 0 ? C.time : Math.min(C.time, -L.toE / -L.vel);
     return rate * (C.mult - 1) * stay * 0.8;
+  },
+  // METEOR (2026-12-12): the gate HP it would take after their Gate shield (my casts still in the air soak the shield first); 99 when
+  // that takes their gate to 0 (the throw that ends the match); 0 when it would do nothing: my casts in the air already break their gate,
+  // or their Shield card would still be up when it lands (botView also marks it unplayable then)
+  meteor(L, R) {
+    const C = R.cards.meteor, air = (L.my.casts || []).reduce((a, c) => a + c.dmg, 0), hpLeft = L.e.hp - Math.max(0, air - L.e.shield);
+    if (hpLeft <= 1e-9 || L.e.buffs.shield > C.fly + 1e-9) return 0;
+    const through = Math.max(0, C.dmg - Math.max(0, L.e.shield - air));
+    return through >= hpLeft - 1e-9 ? 99 : through;
   },
   trap(L, R) { if (L.dock.trap) return 0; return L.room < 0 ? 5 + 3 * Math.max(0, L.e.push - L.my.push) : 3 + (L.room < 8 && L.vel < 0 ? 4 : 0) + (L.left / (R.botSpan ?? R.timeCap)) * 2; },
   chargers(L, R, big) {
@@ -2811,10 +3119,12 @@ const ADAPT_SYS = {
   round3b: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":1,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6},
   // round four (2026-11-30): round3's numbers copied as they are, not re-fitted (the big-version knobs do nothing with over: null)
   round4: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":1,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6},
-  round4b: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":1,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6}
+  round4b: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":1,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6},
+  // ROUND FIVE (2026-12-14): round4's numbers copied as they are, not re-fitted (b_spark -99: the Best bot never plays the cloud)
+  round5: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":1,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6}
 };
 // the default Rival's per-system numbers (a bot knob, not a rule): wrong = the share of its takes that are a random other option
-const MIX_SYS = { slots6: {}, base: {}, defence: {}, charge: {}, surge: {}, overcharge: {}, round2: {}, round3: {}, round3b: {}, round4: {}, round4b: {} };
+const MIX_SYS = { slots6: {}, base: {}, defence: {}, charge: {}, surge: {}, overcharge: {}, round2: {}, round3: {}, round3b: {}, round4: {}, round4b: {}, round5: {} };
 const BOTS = {
   mix: { style: true, about: 'the default Rival: the best value for its cost right now (cardWorth - perE x cost), never full; never locks', defaults: { ...RIVAL_T, ...MIXP }, bySystem: MIX_SYS, act: chooser },
   reactor: { style: true, about: 'answers your last card when its hand has the answer (ANSWER); otherwise mix', defaults: { ...RIVAL_T, ...MIXP }, act: reactorAct },
@@ -2888,11 +3198,19 @@ const botKit = { look: (v, si, R) => look(v, si, R), cardValue, cardWorth, added
 // the dead-hand Re-roll and the scripts work as they do there. The match and the view it came from are not touched.
 // BOMBARD (2026-12-09): the same for a held Bombard while the line is not inside the enemy zone (my towers are not firing on their gate):
 // playable false, needs 'raid', so a bot plays it only while its tower fires on the gate and a bot that locks keeps it for that.
+// METEOR (2026-12-12): and for a held Meteor that would do nothing (ballIdle): my casts in the air already take their gate to 0,
+// their Shield card would still be up when it lands, or the match would end before it lands: playable false, needs 'target', so no
+// bot throws one away (the rules themselves never refuse it).
+const ballIdle = (v, R) => {
+  const e = v.sides[1 - v.side], C = R.cards.meteor, air = (v.sides[v.side].casts || []).reduce((a, c) => a + c.dmg, 0);
+  return e.hp - Math.max(0, air - e.shield) <= 1e-9 || e.buffs.shield > C.fly + 1e-9 || v.timeLeft < C.fly - 1e-9;
+};
 function botView(v, R) {
   if (!v.me) return v;
   const bar = !!R.cards.barricade.shove && v.zone !== v.side, bom = v.zone !== 1 - v.side, dim = (c) => (bar && c === 'barricade') || (bom && c === 'bombard');
-  if (!v.me.options.some((o) => dim(o.card))) return v;
-  return { ...v, me: { ...v.me, options: v.me.options.map((o) => (dim(o.card) ? { ...o, playable: false, needs: 'raid' } : o)) } };
+  const ball = v.me.options.some((o) => o.card === 'meteor') && ballIdle(v, R);
+  if (!ball && !v.me.options.some((o) => dim(o.card))) return v;
+  return { ...v, me: { ...v.me, options: v.me.options.map((o) => (dim(o.card) ? { ...o, playable: false, needs: 'raid' } : ball && o.card === 'meteor' ? { ...o, playable: false, needs: 'target' } : o)) } };
 }
 // A bot bound to one side of a live match. Each tick BEFORE step(m): bot.think(sideView(m, side)). It decides on a view `reaction` ms old;
 // its inputs land at once. Its noise comes from m.botSeed (not the deal streams).

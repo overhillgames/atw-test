@@ -1,7 +1,8 @@
 /* Tower slots (concept sheet 7): slots-orcs-works.js, the Orcs pack's gate, catapult and dart. Plan .plans/ltw-slots-orcs-pack.md,
    step 6. A classic script, loaded by packs.html last of the four Orcs scripts. It registers, through TWC.orcsPack.define, the
    drawers of gate_whole, gate_75, gate_50, gate_25 and gate_broken (a wide low palisade in five states), tower_idle, tower_fire_1 and
-   tower_fire_2 (the catapult seen from behind) and dart (a rock flying straight up), drawn with TWC.orcsPack.kit to contracts C
+   tower_fire_2 (the catapult seen from behind), dart (a rock flying straight up) and flag (the D'Orks' war banner for the pack
+   page's Rally flag cell, plan .plans/ltw-pack-flag-and-check-cleanup.md Contract F3), drawn with TWC.orcsPack.kit to contracts C
    and D (kinds 6, 7 and 8). The drawer contract and the kit are documented in slots-orcs.js's header. Checked by
    tools/check-orcs.mjs. Loading it only registers drawers; it draws nothing until a drawer is called. No random numbers: every
    crack, break, gap, splinter and rock comes from the fixed tables below, so the five gate states stay one family.
@@ -364,7 +365,41 @@
     rock(ctx, x, y + 33, 33, 0);
   }
 
+  /* ------------------------------------------------------------------ the war banner (the Rally flag cell) */
+  // Plan .plans/ltw-pack-flag-and-check-cleanup.md, Contract F3: the D'Orks' Rally flag, drawn in the pack page's flag cell
+  // (256 x 256, the pole's foot on (128, c.feet), c.feet 248, the cloth flying to the right). Left to right it is a rough dark
+  // wood pole (x 121 to 135) with a bone tusk on top in place of a ball and two rope wraps, and a ragged red cloth flying right
+  // from the pole's top (path x 138 to 233, y 63 to 136) with a torn free end, a dark hem, a light fold and a pale skull painted on
+  // it. The pole's lowest path point is 2 px above the feet line and its outline's half width is 1.98, so no ink falls below the
+  // feet line; nothing is drawn right of x 237. No words. Every y is written for a feet line of 248 and moved by (c.feet - 248).
+  function flagBanner(ctx, c) {
+    const dy = num(c && c.feet, 248) - 248;
+    const P = (pts) => pts.map((p) => [p[0], p[1] + dy]);
+    // the pole: a rough dark wood stick, a little wider at its foot, with a light edge and two knots
+    K.poly(ctx, P([[122, 66], [134, 64], [135.5, 150], [136, 246], [120, 246], [121, 150]]), 'woodDark', { lw: 0.33 });
+    K.line(ctx, P([[126, 80], [126.5, 150], [125.5, 236]]), 'wood', 4);
+    K.line(ctx, P([[131, 96], [131.5, 170], [131, 230]]), 'woodLight', 2.5);
+    K.ellipse(ctx, 129, 188 + dy, 3.2, 5, 'wood', { lw: 0.3 });
+    K.ellipse(ctx, 127, 130 + dy, 2.6, 4, 'wood', { lw: 0.3 });
+    // the cloth: ragged top edge, a torn free end with notches, a bitten lower edge
+    K.poly(ctx, P([[138, 70], [165, 63], [192, 71], [212, 64], [233, 74], [224, 86], [232, 98], [220, 106], [230, 118], [210, 122],
+      [196, 132], [172, 126], [152, 136], [138, 130]]), 'red', { lw: 0.5 });
+    K.line(ctx, P([[141, 77], [166, 71], [192, 78], [208, 72]]), 'redDark', 5);
+    K.line(ctx, P([[146, 112], [168, 117], [186, 121]]), 'redDark', 4);
+    K.line(ctx, P([[148, 88], [172, 94], [190, 99]]), 'redLight', 4);
+    K.line(ctx, P([[206, 96], [214, 104], [208, 112]]), 'redDark', 3.5);
+    // a pale skull painted on the cloth
+    K.skull(ctx, 182, 102 + dy, 34, { fill: 'boneLight', lw: 0.45 });
+    // two rope wraps holding the cloth's root on the pole
+    rope(ctx, 128, 76 + dy, 0.8);
+    rope(ctx, 128, 122 + dy, 0.8);
+    // the bone tusk on top, curving up and to the right
+    K.poly(ctx, P([[119, 66], [137, 66], [139, 50], [134, 34], [126, 24], [124, 38], [120, 52]]), 'bone', { lw: 0.5 });
+    K.line(ctx, P([[130, 60], [132, 46], [128, 34]]), 'boneDark', 3);
+  }
+
   /* ------------------------------------------------------------------ register */
+  O.define('flag', flagBanner);
   for (const name of ['gate_whole', 'gate_75', 'gate_50', 'gate_25', 'gate_broken']) O.define(name, gate);
   O.define('tower_idle', (ctx, c) => catapult(ctx, c, 'idle'));
   O.define('tower_fire_1', (ctx, c) => catapult(ctx, c, 'fire1'));

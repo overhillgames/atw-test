@@ -7,7 +7,8 @@
 
    AN ART PACK IS THREE PICTURES
      The sprite sheet  1536 x 2048, a grid of 256 px cells, six across and eight down. Row by row:
-                         1 Grunt    walk 1, 2, 3, attack pose, weapon (a sword), one cell not used
+                         1 Grunt    walk 1, 2, 3, attack pose, weapon (a sword), then the Rally flag (plan
+                                    .plans/ltw-pack-flag-and-check-cleanup.md, Contract F2: one picture of a flag on its pole)
                          2 Brute    walk 1, 2, 3, attack pose, weapon (a club), one cell not used
                          3 Giant    walk 1, 2, 3, attack pose, weapon (a club), one cell not used
                          4 Charger run 1, 2, 3 and Guard stand 1, 2, 3
@@ -15,7 +16,7 @@
                          6 Gate under 50% and gate under 25%, each three cells wide
                          7 Gate destroyed (three cells wide), tower idle, tower firing 1, tower firing 2
                          8 The dart and five colour squares (your colour, its light, its dark, the lane, the ground)
-                       30 drawings, 5 colour squares and 3 cells not used. Every figure faces up the lane, wears your side's colours,
+                       31 drawings, 5 colour squares and 2 cells not used. Every figure faces up the lane, wears your side's colours,
                        fills about 80% of its cell, stands with its feet on the cell's feet line and is centred on the cell's centre
                        mark. Figures are drawn upright, as your own side. For the player at the top the game draws each one the same
                        way up, flips the Charger and turns the dart to the way it flies; a pack drawn from straight above can ask
@@ -91,6 +92,16 @@
      a weapon cell (its pivot) is at PIVOT: the middle of the cell across and 200 px down, low enough that a weapon twice as long as
      the Toybox club still fits above it. The preview puts the weapon cell's pivot on the pose cell's hand point.
 
+   THE RALLY FLAG CELL (plan .plans/ltw-pack-flag-and-check-cleanup.md, Contract F2)
+     Row 1, column 6: one picture of a flag on its pole, drawn upright, the foot of the pole on the foot mark (128, 248 in the cell) and
+     the cloth flying to the right. The game plants it, rocks it, ripples the cloth and turns it round on the right edge of the field.
+     The numbers are the take's (TWC.rallyTakes.GUIDE, sheet 13: left of x 137 stays still, from 137 to 240 the cloth ripples, nothing
+     right of 240 or below 248 shows); this file reads them when the take is loaded and falls back to the same numbers (FLAG_GUIDE).
+     The blank template draws in that cell, besides its name and size, a small cross on the foot with the word "foot", a dashed line at
+     137 with "ripples", a thin line at 240 with "end" and a thin line at 248 with "ground". The filled sheet draws the take's own
+     picture (TWC.rallyTakes.picture(ctx, theme, 'you')) at scale 1, its 0, 0 on the cell's top left, and nothing in that cell when the
+     take is not loaded. A pack that leaves the cell empty gets the game's own flag (TWC.slotsPacks.flagOf).
+
    THE PREVIEW (everything in it for a figure is copied out of the filled sheet's cells with drawImage)
      Walk, run, stand   the three frames in the order 1, 2, 3, 2 at 6 frames a second, with "frame n of 3"; the tower's fire is its
                         three cells in order.
@@ -109,7 +120,7 @@
      boot(document)   builds the page in packs.html: draws the five pictures and the live preview, fills the sound and music tables,
                       wires the switches and the buttons, and sets ready. ?capture=1 sets TWC.capture, adds the class "capture" to
                       <html> and runs no animation loop (the preview is drawn once at 0 s; draw(t) moves it).
-     layout()         the cell table, a fresh copy every call: { sheet, cells, unused, background, icon, preview, fps, turn }. cells are 35
+     layout()         the cell table, a fresh copy every call: { sheet, cells, unused, background, icon, preview, fps, turn }. cells are 36
                       { name, label, row, col, x, y, w, h, kind ('art' | 'colour'), figure, anim ('walk' | 'run' | 'stand' | 'pose'
                       | 'weapon' | 'idle' | 'fire' | null), frame, frames, order, loop, fps, feet, centre, hand, pivot, swing,
                       weapon, stage, ground, recoil, colour }: row and col count from 1, x, y, w, h are pixels on the sheet, feet is the
@@ -120,8 +131,9 @@
                       pixels); null where a field does not apply. Points are
                       sheet pixels. Names: <fig>_walk_1..3, <fig>_pose, <fig>_weapon (fig grunt, brute, giant), charger_run_1..3,
                       guard_stand_1..3, gate_whole, gate_75, gate_50, gate_25, gate_broken, tower_idle, tower_fire_1,
-                      tower_fire_2, dart, colour_you, colour_light, colour_dark, colour_lane, colour_ground. unused are the 3
-                      cells not used. preview: { w, h, tiles, swing, jab, stageEvery } (a tile is { row, word, kind, x, y, w, h, cells, ... } and the
+                      tower_fire_2, dart, colour_you, colour_light, colour_dark, colour_lane, colour_ground, and flag (the Rally
+                      flag, row 1 column 6, figure 'flag', its feet line the foot of the pole 248 px down the cell). unused are the 2
+                      cells not used (row 2 and row 3, column 6). preview: { w, h, tiles, swing, jab, stageEvery } (a tile is { row, word, kind, x, y, w, h, cells, ... } and the
                       Tower tile also k, dx, unit, plate and marker, the circles it draws, in preview pixels; null on the others). turn is how the game turns each figure for
                       the player at the top: { grunt, brute, giant, guard, gate, tower: 'none' (drawn the same way up), charger:
                       'flip', dart: 'aim' (turned to the way it flies) }. The page, tools/check-packs.mjs and a future pack loader
@@ -220,7 +232,11 @@
     gate: { s: 2.85, feet: 204 },
     tower: { s: 2.7, feet: 219 },
     dart: { s: 4.4, feet: 62 },
+    flag: { s: 1, feet: 248 },          // the Rally flag: drawn at scale 1, the foot of its pole 248 px down the cell (FLAG_GUIDE.foot.y)
   };
+  // What a pack's flag must respect, the numbers of TWC.rallyTakes.GUIDE (sheet 13) for when that script is not loaded: the cell, the
+  // foot of the pole, where the cloth starts to ripple (left of it stays still) and the last x the game shows.
+  const FLAG_GUIDE = { cell: 256, foot: { x: 128, y: 248 }, still: 137, end: 240 };
   // The circle a tower stands on, as the game's board draws it (slots-view.js BOARD_TOWER rx 15 and ry 5.5 game px, the tower picture at
   // the tower scale TS 0.8; tools/check-packs.mjs reads those numbers from that file and fails on a mismatch). One game px is
   // FIG.tower.s / TOWER_GAME.scale sheet px, so on the sheet the circle is an ellipse rx 50.6 and ry 18.6. Its front (lower) edge is
@@ -270,11 +286,11 @@
     ['gate_25', 'under 25%', 3, 6, 4, 'shown once its health is under 25%'],
     ['gate_broken', 'destroyed', 4, 7, 1, 'shown when the gate falls'],
   ];
-  const UNUSED = [[1, 6], [2, 6], [3, 6]];
+  const UNUSED = [[2, 6], [3, 6]];
 
   // The rows as the page lists them, in the plan's order.
   const ROW_TEXT = [
-    { row: 1, title: 'Grunt', says: 'walk 1, 2 and 3, the attack pose, the weapon (a sword), one cell not used' },
+    { row: 1, title: 'Grunt', says: 'walk 1, 2 and 3, the attack pose, the weapon (a sword), then the Rally flag' },
     { row: 2, title: 'Brute', says: 'walk 1, 2 and 3, the attack pose, the weapon (a club), one cell not used' },
     { row: 3, title: 'Giant', says: 'walk 1, 2 and 3, the attack pose, the weapon (a club), one cell not used' },
     { row: 4, title: 'Charger and Guard', says: 'the Charger\'s run 1, 2 and 3, then the Guard\'s stand 1, 2 and 3 (he never walks far)' },
@@ -325,6 +341,7 @@
       for (let k = 1; k <= 3; k++) put(i + 1, k, 1, { name: fig + '_walk_' + k, label: [word, 'walk ' + k], figure: fig, anim: 'walk', frame: k, frames: 3, loop: true });
       put(i + 1, 4, 1, { name: fig + '_pose', label: [word, 'attack pose'], figure: fig, anim: 'pose' });
       put(i + 1, 5, 1, { name: fig + '_weapon', label: [word, 'weapon (' + WEAPON[fig].kind + ')'], figure: fig, anim: 'weapon' });
+      if (i === 0) put(1, 6, 1, { name: 'flag', label: ['Rally flag', 'flying right'], figure: 'flag' });
     });
     for (let k = 1; k <= 3; k++) put(4, k, 1, { name: 'charger_run_' + k, label: ['Charger', 'run ' + k], figure: 'charger', anim: 'run', frame: k, frames: 3, loop: true });
     for (let k = 1; k <= 3; k++) put(4, 3 + k, 1, { name: 'guard_stand_' + k, label: ['Guard', 'stand ' + k], figure: 'guard', anim: 'stand', frame: k, frames: 3, loop: true });
@@ -480,6 +497,7 @@
     const D = TWC.draw, K = kit();
     const cx = cell.x + cell.w / 2 + (f.dx || 0), feet = cell.y + f.feet, s = f.s;
     const fig = cell.figure;
+    if (fig === 'flag') { drawFlagPicture(ctx, th, cell); return; }
     if (cell.anim === 'weapon') { drawWeapon(ctx, th, cell); return; }
     if (fig === 'grunt' || fig === 'brute' || fig === 'giant' || fig === 'charger') {
       if (!D || typeof D.unit !== 'function') return;
@@ -521,6 +539,27 @@
     }
   }
 
+  // The Rally take of sheet 13 (TWC.rallyTakes) when it is loaded and has its picture, else null: it is read at use, never at load.
+  function flagTake() {
+    const T = TWC.rallyTakes;
+    return T && typeof T === 'object' && typeof T.picture === 'function' ? T : null;
+  }
+  // The numbers a flag must respect: the take's GUIDE when it has one, else this file's own (the same numbers).
+  function flagGuide() {
+    const T = TWC.rallyTakes, G = T && typeof T === 'object' ? T.GUIDE : null;
+    const ok = G && typeof G === 'object' && G.foot && typeof G.foot === 'object' && Number.isFinite(G.foot.x) && Number.isFinite(G.foot.y) && Number.isFinite(G.still) && Number.isFinite(G.end);
+    return ok ? { foot: { x: G.foot.x, y: G.foot.y }, still: G.still, end: G.end } : { foot: { x: FLAG_GUIDE.foot.x, y: FLAG_GUIDE.foot.y }, still: FLAG_GUIDE.still, end: FLAG_GUIDE.end };
+  }
+  // The filled sheet's flag cell: the take's own picture at scale 1, its 0, 0 on the cell's top left (nothing without the take).
+  function drawFlagPicture(ctx, th, cell) {
+    const T = flagTake();
+    if (!T) return;
+    ctx.save();
+    ctx.translate(cell.x, cell.y);
+    T.picture(ctx, th, 'you');
+    ctx.restore();
+  }
+
   // A weapon alone, pointing straight up, its grip on the cell's pivot, at its figure's scale: the shapes of engine.js attackFx
   // (there the sword is a 15 long iron chunk 3 wide from the grip with a 7 wide dark wood crossguard across the grip, and the club,
   // turned so its +y runs along the swing angle, a dark wood handle 5 x 12 from the grip and a wood head 10 x 11 from 10 out).
@@ -557,7 +596,9 @@
     if (filled) {
       const th = packTheme(base), found = lookNow(base);
       if (th && typeof TWC.setLook === 'function') TWC.setLook(th, 0);
+      const take = flagTake();
       for (const c of L.cells) {
+        if (c.figure === 'flag' && !take) continue;          // the flag cell stays clear without the take (nothing is drawn, not even its clip)
         ctx.save();
         ctx.beginPath(); ctx.rect(c.x, c.y, c.w, c.h); ctx.clip();
         if (c.kind === 'colour') { ctx.fillStyle = c.colour.hex; ctx.fillRect(c.x, c.y, c.w, c.h); }
@@ -595,6 +636,15 @@
       label(ctx, what, c.x + 16, c.y + 54, 22, false);
       label(ctx, 'one flat colour,', c.x + c.w / 2, c.y + 150, 17, false, '#6b604f', 'center');
       label(ctx, 'fill the whole cell', c.x + c.w / 2, c.y + 174, 17, false, '#6b604f', 'center');
+      label(ctx, c.w + ' x ' + c.h, c.x + 16, c.y + c.h - 16, 15, false, '#7d7262');
+      ctx.restore();
+      return;
+    }
+    if (c.figure === 'flag') {
+      // the Rally flag: no dotted box, feet line or centre mark; the take's guides instead, then its name and size as every cell has
+      flagGuides(ctx, c);
+      label(ctx, word, c.x + 16, c.y + 28, 24, true);
+      label(ctx, what, c.x + 16, c.y + 54, 22, false);
       label(ctx, c.w + ' x ' + c.h, c.x + 16, c.y + c.h - 16, 15, false, '#7d7262');
       ctx.restore();
       return;
@@ -660,6 +710,32 @@
     label(ctx, c.w + ' x ' + c.h, c.x + 16, c.y + c.h - 16, 15, false, '#7d7262');
     ctx.restore();
   }
+  // The Rally flag cell's guides (the numbers of TWC.rallyTakes.GUIDE, or this file's FLAG_GUIDE): a small cross on the foot of the
+  // pole with "foot", a dashed line where the cloth starts to ripple with "ripples" to its right near the top, a thin line at the last x
+  // the game shows with "end", and a thin line at the foot's y with "ground". The same colours and sizes as the other cells' marks.
+  function flagGuides(ctx, c) {
+    const G = flagGuide(), fx = c.x + G.foot.x, fy = c.y + G.foot.y, sx = c.x + G.still, ex = c.x + G.end, top = c.y + 72;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // the ground: a thin line across the cell at the foot's y
+    ctx.strokeStyle = MARK.feet; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(c.x + 10, fy); ctx.lineTo(c.x + c.w - 10, fy); ctx.stroke();
+    label(ctx, 'ground', c.x + c.w - 14, fy - 13, 15, true, MARK.feet, 'right');
+    // where the cloth starts to ripple: dashed, with the word to its right
+    ctx.setLineDash([16, 9]);
+    ctx.strokeStyle = MARK.centre; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(sx, top); ctx.lineTo(sx, fy); ctx.stroke();
+    ctx.setLineDash([]);
+    label(ctx, 'ripples', sx + 8, top + 12, 15, true, MARK.centre, 'left');
+    // the last x the game shows: a thin line
+    ctx.strokeStyle = MARK.centre; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(ex, top); ctx.lineTo(ex, fy); ctx.stroke();
+    label(ctx, 'end', ex - 6, top + 40, 15, true, MARK.centre, 'right');
+    // the foot of the pole: a small cross
+    ctx.strokeStyle = MARK.feet; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(fx - 7, fy); ctx.lineTo(fx + 7, fy); ctx.moveTo(fx, fy - 7); ctx.lineTo(fx, fy + 7); ctx.stroke();
+    label(ctx, 'foot', fx + 12, fy - 14, 15, true, MARK.feet, 'left');
+  }
+
   // A cell that is not used: hatched, with "not used".
   function unusedCell(ctx, c) {
     ctx.save();

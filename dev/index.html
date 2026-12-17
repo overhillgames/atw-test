@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower Wars Dev</title>
+<!-- The dev page (plan .plans/ltw-dev-page.md): every picture and sound in Tower Wars, for an artist or an audio designer.
+     It draws with the game's own scripts, loaded from DEV_GAME (dev/base.js: "../www/" here, "../" on the test site).
+     Load order at the end of <body>: base.js, game-scripts.js, the loader that writes one <script> per DEV_SCRIPTS entry,
+     dev.js (the shell and the DEV API), then one script per tab. Each tab has one script and one stylesheet of its own.
+     Nothing is loaded from another site: no fonts, no CDN, no fetch. It opens by double-click. -->
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="dev.css">
+<link rel="stylesheet" href="dev-art.css">
+<link rel="stylesheet" href="dev-game.css">
+<link rel="stylesheet" href="dev-sound.css">
+<link rel="stylesheet" href="dev-music.css">
+<link rel="stylesheet" href="dev-ui.css">
+</head>
+<body>
+<header class="dev-head">
+  <div class="dev-head-in">
+    <div class="dev-brand">
+      <h1 class="dev-title">Tower Wars <span class="dev-title-tag">Dev</span></h1>
+      <p class="dev-lead">Every picture and sound in the game. See it, try your own, send it to Baz.</p>
+    </div>
+    <nav class="dev-tabs" id="dev-tabs" role="tablist" aria-label="Parts of the game">
+      <button type="button" class="dev-btn dev-tabbtn" role="tab" data-tab="art" id="dev-tabbtn-art" aria-controls="dev-tab-art" aria-selected="false">Art pack</button>
+      <button type="button" class="dev-btn dev-tabbtn" role="tab" data-tab="game" id="dev-tabbtn-game" aria-controls="dev-tab-game" aria-selected="false">Game art</button>
+      <button type="button" class="dev-btn dev-tabbtn" role="tab" data-tab="sound" id="dev-tabbtn-sound" aria-controls="dev-tab-sound" aria-selected="false">Sound</button>
+      <button type="button" class="dev-btn dev-tabbtn" role="tab" data-tab="music" id="dev-tabbtn-music" aria-controls="dev-tab-music" aria-selected="false">Music</button>
+      <button type="button" class="dev-btn dev-tabbtn" role="tab" data-tab="ui" id="dev-tabbtn-ui" aria-controls="dev-tab-ui" aria-selected="false">UI</button>
+    </nav>
+    <div class="dev-head-end">
+      <button type="button" class="dev-btn is-stop" id="dev-hush">Stop sound</button>
+      <p class="dev-build" id="dev-build"></p>
+    </div>
+  </div>
+</header>
+<main class="dev-main" id="dev-main">
+  <noscript><div class="dev-card is-error"><h2>This page needs JavaScript.</h2></div></noscript>
+</main>
+<script src="base.js"></script>
+<script src="game-scripts.js"></script>
+<script>
+  (function () {
+    var base = typeof window.DEV_GAME === 'string' ? window.DEV_GAME : '../www/';
+    var list = Array.isArray(window.DEV_SCRIPTS) ? window.DEV_SCRIPTS : [];
+    for (var i = 0; i < list.length; i++) document.write('<script src="' + base + list[i] + '"><\/script>');
+  })();
+</script>
+<script src="dev.js"></script>
+<script src="dev-art.js"></script>
+<script src="dev-game.js"></script>
+<script src="dev-sound.js"></script>
+<script src="dev-music.js"></script>
+<script src="dev-ui.js"></script>
+</body>
+</html>
