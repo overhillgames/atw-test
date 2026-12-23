@@ -20,12 +20,17 @@
                .plans/ltw-slots-title-learn-cards.md, contract B). The screen owns no store key.
    difficulty  Title "Difficulty", back 'settings'. Five buttons, easiest to hardest, one per app.levels entry (armyOnly, buffsOnly,
                planner, mix, adaptive); no Back row (the round corner leaves: Settings). The chosen one is drawn selected (a gold
-               ring). A tap writes the store key difficulty (an index 0 to 4; this screen owns that key). Under the five buttons:
-               "Rival: <style name>" and the style's how line, from app.styles(); the room for them is the tallest of
-               the five levels' text, so the panel never changes size when you choose. The ids of the buttons are level1 to level5.
+               ring). A tap writes the store key difficulty (an index 0 to 4; this screen owns that key). Under the five buttons,
+               when the tuner's Rival is in force (app.tuned() true: rival-brain.js loaded, plan
+               .plans/ltw-tuner-levels-into-game.md, contract G4): "Rival: <level name>" (NAMES) and that level's line from HOWS;
+               otherwise "Rival: <style name>" and the style's how line, from app.styles() (app.levels). The room for them is the
+               tallest of the five levels' text in force, so the panel never changes size when you choose. The ids of the buttons
+               are level1 to level5.
    records     Title "Records", back 'settings'. Reads the store keys records and gauntlet and writes nothing. Lines: matches
-               played, won, lost, drawn (online matches included); wins per level; the fastest solo win as m:ss; the furthest
-               Gauntlet stage; "Online: <won> won of <played>" (records.online, 0 of 0 when a stored object has none) and, only when
+               played, won, lost, drawn (online matches included); wins per level; the fastest solo win as m:ss; the
+               Gauntlet's line, "Gauntlet: fight <the highest open one> of 15" or, with all 15 won, "Gauntlet: cleared" (the store
+               key read by TWC.slotsGauntlet.read, slots-gauntlet.js; without that file by the same rule here: a value without
+               v: 2 is a fresh Gauntlet; plan .plans/ltw-gauntlet-road-map.md, contracts C2 and C3); "Online: <won> won of <played>" (records.online, 0 of 0 when a stored object has none) and, only when
                records.online.link is stored (six finite numbers of 0 or more; anything else is not shown), two lines at size 12 under
                it: "Last online link: <typical> ms, slow <slow> ms, worst <worst> ms" and "Taps wait <delay> ms. The match waited
                <waited / 1000, one decimal> s." (plan .plans/ltw-online-tap-feel.md, step 4). One button,
@@ -53,9 +58,17 @@
   TWC.slotsScreens = TWC.slotsScreens || {};
 
   const NAMES = ['Very easy', 'Easy', 'Normal', 'Hard', 'Very hard'];
+  // the Difficulty screen's line under "Rival: <level name>" for each level, when the tuner's Rival is in force (app.tuned())
+  const HOWS = [
+    'Slow, and it often picks a weak card. A good first match.',
+    'Slow to react, and it makes mistakes.',
+    'Steady, with a mistake now and then.',
+    'Quick, and it picks well.',
+    'The Rival at its best: fast and rarely wrong.',
+  ];
   const LEVEL_COLOURS = ['hp', 'you', 'crystal', 'gold', 'foe'];
   const DEFAULT_LEVEL = 2;
-  const STAGES = 8;
+  const FIGHTS = 15;
   const RESET_NOTE = 'This also clears Gauntlet progress and settings.';
   // Settings' last row, the full version text (app.version().full; plan .plans/ltw-slots-title-learn-cards.md, contract B)
   const VERSION_SIZE = 12;
@@ -129,7 +142,10 @@
         for (const st of list) if (st.id === id) return st;
         return { id, name: id, how: '' };
       }
+      // with the tuner's Rival in force (app.tuned(), plan .plans/ltw-tuner-levels-into-game.md, contract G4) the level's name and
+      // its HOWS line; otherwise the style's name and how line
       function textOf(i) {
+        if (typeof app.tuned === 'function' && app.tuned()) return { name: 'Rival: ' + NAMES[i], how: HOWS[i] };
         const st = styleOf(i);
         return { name: 'Rival: ' + st.name, how: st.how || '' };
       }
@@ -194,15 +210,23 @@
           fastest: typeof o.fastestWin === 'number' && Number.isFinite(o.fastestWin) && o.fastestWin >= 0 ? o.fastestWin : null,
         };
       }
-      function gauntletLine() {
-        const gv = app.store.get('gauntlet');
-        const o = isObj(gv) ? gv : {};
+      // the Gauntlet's progress { unlocked, cleared }: read by its own file when that is there; else here, by the same rule (a value
+      // without v: 2 is the older eight fights and reads as a fresh start; unlocked is at least the fights won in a row plus 1)
+      function gauntletNow() {
+        const raw = app.store.get('gauntlet');
+        const G = TWC.slotsGauntlet;
+        if (isObj(G) && typeof G.read === 'function') return G.read(raw);
+        const o = isObj(raw) && raw.v === 2 ? raw : {};
         const cleared = Array.isArray(o.cleared) ? o.cleared : [];
+        let run = 0;
+        while (run < FIGHTS && cleared.indexOf(run + 1) >= 0) run++;
+        return { unlocked: Math.min(FIGHTS, Math.max(run + 1, count(o.unlocked))), cleared };
+      }
+      function gauntletLine() {
+        const p = gauntletNow();
         let all = true;
-        for (let n = 1; n <= STAGES; n++) if (cleared.indexOf(n) < 0) all = false;
-        if (all) return 'Gauntlet: cleared';
-        const n = Math.min(STAGES, Math.max(1, count(o.unlocked) || 1));
-        return 'Gauntlet: Stage ' + n + ' of ' + STAGES;
+        for (let n = 1; n <= FIGHTS; n++) if (p.cleared.indexOf(n) < 0) all = false;
+        return all ? 'Gauntlet: cleared' : 'Gauntlet: fight ' + p.unlocked + ' of ' + FIGHTS;
       }
       // Pure: reads the store and the armed flag, writes nothing.
       function content(s) {

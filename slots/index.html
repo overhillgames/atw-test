@@ -14,16 +14,18 @@
      Scripts, in this order: ../build-info.js (the storage prefix); the scripts copied unchanged from concept sheet 7 (engine,
      rules-slots, the sound effects slots-sfx.js, the code-made music slots-tune.js, view, dock, the pack page's drawing
      pack-page.js, the packs and looks slots-packs.js, the Orcs pack slots-orcs.js, slots-orcs-fighters.js, slots-orcs-riders.js
-     and slots-orcs-works.js, and the roster slots-roster.js, which boot applies once: Neon retired, Orcs installed; plan
-     .plans/ltw-slots-humans-orcs.md, step 5), the three effect scripts fx-takes.js (concept sheet 11, the Meteor), spark-takes.js
+     and slots-orcs-works.js, the Aliens pack (shown as Inkvaders) slots-aliens.js, slots-aliens-fighters.js,
+     slots-aliens-riders.js and slots-aliens-works.js, and the roster slots-roster.js, which boot applies once: Neon retired, Orcs
+     and Aliens installed; plan .plans/ltw-slots-humans-orcs.md, step 5, and .plans/ltw-slots-inkvaders-in-game.md, step 1),
+     the three effect scripts fx-takes.js (concept sheet 11, the Meteor), spark-takes.js
      (sheet 12, the Spark cloud) and rally-takes.js (sheet 13, the Rally flags), loaded right after the dock (plan
      .plans/ltw-flags-meteor-cloud-into-game.md, step 2), from concept sheet 9 (learn-core, learn-story, learn-press,
      learn-cards: the tutorial match and the Cards) and from concept sheet 8 (menu-art, menu-kit, menu-screen, menu-list,
      menu-trans, slots-field, menu-battle: the menu, the list screen, the transitions, the field's scenery and the wrapper round
      a match), all written only by tools/sync-slots.mjs; the older toy UI kit slots-ui.js; the game's three Firebase compat SDK
      files (deferred; the only remote addresses on this page) and ../multiplayer.js; slots-mirror.js, slots-lockstep.js and
-     slots-net.js (online play); the app core slots-app.js; the screen files (slots-screens.js, gauntlet-kit.js copied from
-     concept sheet 2, slots-gauntlet.js, slots-howto.js, slots-learn.js, slots-music.js, slots-look.js); then
+     slots-net.js (online play); the app core slots-app.js; the screen files (slots-screens.js, slots-road.js, the Gauntlet's
+     map drawing, written by hand in the game, slots-gauntlet.js, slots-howto.js, slots-learn.js, slots-music.js, slots-look.js); then
      TWC.slotsApp.boot(document). pack-page.js only defines TWC.packPage here: its boot runs on the sheet's packs.html alone. A
      screen file that is missing leaves its screens unregistered. Document-relative paths only, no fonts to load. -->
 <style>
@@ -68,6 +70,7 @@
 <script src="../keep-awake.js"></script>
 <script src="engine.js"></script>
 <script src="rules-slots.js"></script>
+<script src="rival-brain.js"></script>
 <script src="slots-sfx.js"></script>
 <script src="slots-tune.js"></script>
 <script src="slots-view.js"></script>
@@ -81,6 +84,10 @@
 <script src="slots-orcs-fighters.js"></script>
 <script src="slots-orcs-riders.js"></script>
 <script src="slots-orcs-works.js"></script>
+<script src="slots-aliens.js"></script>
+<script src="slots-aliens-fighters.js"></script>
+<script src="slots-aliens-riders.js"></script>
+<script src="slots-aliens-works.js"></script>
 <script src="slots-roster.js"></script>
 <script src="learn-core.js"></script>
 <script src="learn-story.js"></script>
@@ -108,7 +115,7 @@
 <script src="slots-net.js"></script>
 <script src="slots-app.js"></script>
 <script src="slots-screens.js"></script>
-<script src="gauntlet-kit.js"></script>
+<script src="slots-road.js"></script>
 <script src="slots-gauntlet.js"></script>
 <script src="slots-howto.js"></script>
 <script src="slots-learn.js"></script>

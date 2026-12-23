@@ -86,6 +86,8 @@
          seed,       // optional: the match seed when a finite number (rounded, at least 1, as create(seed) does); else the
                      // seed create was given. A restart is always on the old seed + 1
          mods,       // optional object, passed to TWC.slots.create({ system, seed, mods }) (mods.R overrides rules)
+         bot,        // optional function (m) -> the Rival's bot for the match m just created (TWC.host.bot below); else the
+                     // style's bot, as before
          buttons,    // optional [{ id, label }] (strings, non-empty): one or two; entries without both are dropped, more than
                      // two keeps the first two, none left gives the default [{ id: 'again', label: 'Play again' }]. An array
                      // is copied at create and never read again. Or a function (result) -> [{ id, label }] for buttons that
@@ -117,6 +119,13 @@
      A page times its own card from s.overT (s.t when the end was shown: see THE END ON SCREEN; on a gate break that is when the gate
      falls on screen, not the rules' end) and s.t, as the session's card does (CARD_DELAY 2.0 s, then CARD_IN 0.4 s to scale in; kit
      CARD_DELAY, CARD_IN). Without card false the result has no lines key and nothing above changes.
+     TWC.host.bot (optional; plan .plans/ltw-tuner-levels-into-game.md, step 1, 2026-12-19): the host makes the Rival's bot. It counts
+     only when it is a function and the host is not driven (a driven session makes no Rival); it is kept as s.host.bot, a key added
+     only when given. The session calls it exactly once per match it creates (at create and at every restart), right after creating
+     the match, as bot.call(TWC.host, m). A return that is an object with a think function is the Rival (s.cpu): it thinks on
+     TWC.slots.sideView(m, 1, pub) every rules tick, as the style's bot does, and the restart keeps it. A throw (its message kept in
+     s.host.error) or any other return gives the style's bot, TWC.slots.makeBot(m, host.rival, 1), as without the key. s.rival,
+     s.played and result.rival stay host.rival (the style id). Any other value, or no key: no bot key, and nothing changes.
 
    The driven mode (opt in, an addition to the hosted mode, for a page whose match runs somewhere else, such as online play;
    plan .plans/ltw-tower-slots-pvp.md, step 1). It counts only when TWC.host is a hosted object (above; never in capture mode)
@@ -168,7 +177,8 @@
      s.styles   the offered styles: [{ id, name, group, how, score (number or null) }] in table order
      s.view     the renderer's view (TWC.slotsView.create); s.view.pub is publicView(s.m) as of the last rules tick
      s.cpu      the Rival: TWC.slots.makeBot(s.m, s.rival, 1), rebuilt whenever a match starts (Play, Play again, capture).
-                Before Play it is built on the default chip and never thinks. Driven: null (no bot is made)
+                Before Play it is built on the default chip and never thinks. Driven: null (no bot is made). Hosted with a
+                host.bot function: the bot it returned for this match (else the style's bot), never rebuilt by the restart
      s.auto     capture mode only: TWC.slots.makeBot(s.m, 'human', 0), the auto player for side 0 (else null)
      s.capture  TWC.capture as read at create
      s.t        screen seconds since create (always runs; use it for pulses, press animations and kit.rim's shine)
@@ -190,7 +200,8 @@
      s.host     hosted only (the key is absent otherwise): the host as read at create { src (the TWC.host object), rival, seed,
                 mods, buttons [{ id, label, rect }] (empty until the end frame when the host's buttons is a function), buttonsFn
                 (that function, else null), onEnd, onButton, ended, result, error }, plus name (only when TWC.host.name is a
-                non-empty string), card (false, only when TWC.host.card is false) and, driven only, driver (the TWC.host.driver
+                non-empty string), card (false, only when TWC.host.card is false), bot (only when TWC.host.bot is a function
+                and the host is not driven) and, driven only, driver (the TWC.host.driver
                 object) and note (the driver's note as read this frame, '' for none); seed and mods are null when driven. Read it;
                 never write it
    Everything else on s belongs to the session (s.pub, s.pick, s.hint, s.nopeI, s.evCur, ...).
@@ -523,7 +534,8 @@
                    its side's colour and the push tag jumps with a ring.
        Giant       a much bigger horned unit with a gold crown (1.55 x a Brute), out of the gate with a shake, walking slowly with
                    a ground shake and a puff of dust on every step; "+6 push" pops bigger when it joins. A Brute or Giant
-                   struck by Spark and still standing is drawn cracked, with its HP bar.
+                   struck by Spark and still standing keeps its HP bar; nothing else is drawn on it (the cracks were removed
+                   2026-12-18, .plans/ltw-no-spark-cracks.md).
        Chargers    each charger sprinting up its lane edge with a trail; each yank is a jerk of the line with "+4" (the amount
                    moved) popping where it landed. A new pin pops "Pinned 3.5 s" or "Pinned 1.5 s" (the length is
                    publicView(m).pin[side] read right after the step that holds the yank) and, while it holds, a clamp on the
@@ -869,7 +881,8 @@
    { x0, x1 } when the board is not today's). Rows at the line are spread (packSpread: each slot widened by one factor up to
    BOARD_SPREAD to fill its room); walkers fan out by laneW / 136 (fan). Gate pictures keep their size (160 wide); when the lane is
    wider than that (wings) a wall wing joins each end of each gate to the lane's edge (drawWings: the Orcs' timber when that side
-   wears 'orcs', else the engine gate's stone wall in that side's theme), sorted just before the gate's back part.
+   wears 'orcs', the Aliens' low metal hull with its lime lamps when it wears 'aliens', else the engine gate's stone wall in that
+   side's theme), sorted just before the gate's back part.
    guards 'edge': posts at postX (x0 + 44, x1 - 44, x0 + 16, x1 - 16: inner left, inner right, outer left, outer right), feet y 416
      (yours) and 136 (theirs). A guard out takes no row place: he stands in the front row at his own end of the line, the first out
      on a side 15 in from that edge, the next 28 further in; the rows pack between them.
@@ -1014,7 +1027,10 @@
              (FLAG_AFTER 0.65 without it); a Rally after endC is set starts a fresh run at once. No sound call (Rally's own sound).
              With looks worn, a side whose look offers a flag picture (TWC.slotsPacks.flagOf(look), the pack sheet's Rally flag cell,
              plan .plans/ltw-pack-flag-and-check-cleanup.md) has it passed to the take as opts.picture, so the pack's own flag is
-             planted, rocked and rippled; any other side draws the take's own flag, with no picture key in the opts.
+             planted, rocked and rippled; a side whose look gives no picture and has a theme of its own (L.th with colours) has that
+             theme passed as opts.wear (plan .plans/ltw-lock-rule-flag-music.md, Contract F), so the take's own flag flies in the
+             look's own colour (its 'you' colours) from either seat, not the seat's; never both keys. Without looks worn the opts
+             carry neither key and the flag takes the seat's colour, as before.
      Meteor  a meteor event starts a cast { side, t0, at, dmg, landed, shield }; its landing (gateHit with cast: true) never takes a
              tower ball: it lands at once through landBall at the gate (the gate's flash, shake, "-n" and gateHit sound) and marks the
              side's oldest cast not yet landed, shield true only when amount is 0. Until then shield reads true when the target's Gate
@@ -1304,13 +1320,18 @@
   // the wall wings (in px from the gate's centre y): the engine gate's stone wall (engine.js draw.gate: wall y -12 to 20, merlons
   // 11 wide 8 apart from y -20, the side band y 13 to 20, the corner towers centred 63 out); the Orcs' palisade (slots-orcs-works.js
   // PAL: logs 36 wide, 140 tall with 40 tall points, on the feet line 20 below the centre, at 2.85 sheet px a game px; end towers
-  // centred 226 sheet px = 79 out). A wing runs from the lane's edge to under that gate's end tower (`join` px from its centre).
+  // centred 226 sheet px = 79 out); the Aliens' hull, for their saucer gate (slots-aliens-works.js): a low metal wall on the same
+  // feet line, with a light rim, a dark foot, lime lamps and a lamp post at the lane's edge (numbers fitted in a sketch beside the
+  // saucer's picture). A wing runs from the lane's edge to under that gate's end (`join` px from its centre).
   const BOARD_WING = {
     stone: { top: -12, foot: 20, mTop: -20, mW: 11, mH: 12, mGap: 8, band: 7, join: 63 },
     timber: { foot: 20, w: 12.6, h: 49, tip: 14, join: 79, lw: 2.2 },
+    hull: { top: -8, foot: 20, join: 58, r: 4, rim: 4.5, under: 9, lamp: { w: 11, h: 7, r: 2.2, dy: 8.5, step: 18 }, post: { w: 10, up: 7, r: 3, ball: 4.6 }, lw: 2.2 },
   };
   // the Orcs' palette for their timber wing when TWC.orcsPack.C is not loaded (slots-orcs.js THE PALETTE)
   const BOARD_TIMBER = { wood: '#734f40', woodLight: '#a07558', woodDark: '#4c3229', ink: '#2c1c30', iron: '#a79c9b' };
+  // the Aliens' palette for their hull wing when TWC.aliensPack.C is not loaded (slots-aliens.js THE PALETTE)
+  const BOARD_HULL = { metal: '#665a7e', metalLight: '#8f8aa6', metalDark: '#453a59', lime: '#96e02c', limeLight: '#d2f67e', ink: '#271734' };
   // guards 'edge': the four posts in from the lane's corners (inner left, inner right, outer left, outer right: x0 + in, x1 - in,
   // x0 + out, x1 - out) with their feet at feet[side]; a post's touch rect reaches `rect` px past its pair; a guard out stands in
   // the front row first px in from his own lane edge, the next one `next` px further in
@@ -1689,7 +1710,7 @@
       id, kind, side: u.side === 1 ? 1 : 0, edge: num(u.edge, 0), px: x, cx: x, ord: 0, big: !!u.big,
       base: kind === 'giant' ? (h1 - 0.5) * 12 : kind === 'brute' ? (h1 - 0.5) * 24 : (h1 - 0.5) * 40,
       sx: CX, sf: yOf(x) + FEET_OFF[u.side === 1 ? 1 : 0], fresh: true, phase: h2 * 3, atk0: -9, hitAt: -9, flashAt: -9, gHitAt: -9, atLine: !!u.atLine,
-      maxHp: mh, hpF: c01(num(u.hp, mh) / mh), cracked: false, steps: 0,
+      maxHp: mh, hpF: c01(num(u.hp, mh) / mh), steps: 0,
       born: num(born, v.time), dead: false, dieAt: 0, gone: false, goneAt: 0, seen: true,
     };
   }
@@ -2220,7 +2241,7 @@
     });
   }
   // Spark: one bolt from the caster's War Tower to each unit hit (up to the rules' chain), the rules' damage on each,
-  // a struck Brute or Giant still standing cracks.
+  // a struck Brute or Giant still standing shows it on its HP bar only (no cracks since 2026-12-18).
   function onSpark(v, m, e, s) {
     // THE BOARD, towers 'row': from the middle tower's top at level-0 size
     const F = TWC.fx, b = towerBase(v, s), top = { x: b.x, y: b.y - 55 * towerScale(rowOn() ? 0 : v.tw[s].shown) };
@@ -2235,7 +2256,6 @@
         const q = recBody(r);
         pts.push({ x: q.x, y: q.y });
         r.hitAt = v.time;
-        if (BIG[r.kind]) r.cracked = true;
         F.burst(v.fx, q.x, q.y, 'zap', big ? 5 : 3);
         F.text(v.fx, q.x, q.y - 16, '-' + fmtN(dmg), 'spark', { size: big ? 16 : 13, life: big ? 1.1 : 0.9 });
       } else pts.push({ x: CX, y: yOf(num(h.x, 50)) - 10 });
@@ -2368,7 +2388,7 @@
       return { t: et, c: r4(et - st.t0), id: h.id, kind: u && typeof u.kind === 'string' ? u.kind : r ? r.kind : 'grunt', x: num(h.x, u ? num(u.x, 50) : 50),
         hp0: hp1 + st.dmg, hp1, killed: !u || hp1 <= 0 };
     });
-    for (const h of list) { const r = v.units.get(h.id); if (r) { r.hitAt = v.time; if (BIG[r.kind]) r.cracked = true; } }
+    for (const h of list) { const r = v.units.get(h.id); if (r) { r.hitAt = v.time; } }
     return true;
   }
   // the cloud's take opts (Contract G of sheet 12), fresh each call
@@ -2430,8 +2450,10 @@
   // The Rally flags (FEEL.flags on, a 'flags' board, TWC.rallyTakes loaded): each side's run drawn by the take at the shown match time,
   // in drawIn right after the ground (so the push flags, the units and the bars draw over them); no sound call (Rally's own sound)
   // LK (looksNow, or null): the looks worn. A side whose look offers a flag picture (TWC.slotsPacks.flagOf, plan
-  // .plans/ltw-pack-flag-and-check-cleanup.md Contract F4) has it handed to the take as opts.picture; any other side gets the opts
-  // exactly as before, with no picture key.
+  // .plans/ltw-pack-flag-and-check-cleanup.md Contract F4) has it handed to the take as opts.picture; a side whose look gives no
+  // picture and has a theme of its own (L.th with colours, as lookTh tests it) has that theme handed over as opts.wear, so the take
+  // paints the code flag's cloth in the look's own colour from either seat (plan .plans/ltw-lock-rule-flag-music.md Contract F3);
+  // never both. With no looks worn, or a look with no theme of its own, the opts are exactly as before, with neither key.
   function drawRallyFlags(ctx, th, v, m, LK) {
     if (!FEEL.flags.on || BD.tag !== 'flags' || (!v.flagRun[0] && !v.flagRun[1])) return;
     const X = takesOf('rallyTakes');
@@ -2444,7 +2466,11 @@
       const sd = m.sides[s], until = num(sd && sd.buff && sd.buff.rally, 0), left = buffLeft(m, s, 'rally', now);
       const opts = { view: v, match: m, caster: s, lane, pick: Object.assign({}, FLAG_PICK),
         rally: { on: left > 1e-9, left, full: num(v.buffLen[s].rally, 0), until, plays: run.plays.slice(), endC: run.endC } };
-      if (flagOf) { const pic = flagOf(LK.side[s]); if (pic) opts.picture = pic; }
+      if (LK) {
+        const L = LK.side ? LK.side[s] : null, pic = flagOf ? flagOf(L) : null;
+        if (pic) opts.picture = pic;
+        else if (L && L.th && L.th.c) opts.wear = L.th;   // lookTh's test: the look has a theme of its own
+      }
       takeDraw(v, ctx, () => X.draw(ctx, th, s === 0 ? 'you' : 'them', now, opts));
     }
   }
@@ -2887,6 +2913,10 @@
         D.gate(ctx, gth, gx, GATE[gi].y, sideKey(gi), G.hp, gateMax(m, gi), { part: 'back', broken: G.broken, phase: t + gi });
         drawGateStage(ctx, gth, v, gi, gx);
       }) });
+      // GATE FIRE SORTED (ltw-gate-fire-sort-tuner-30s, 2026-12-19): a gate under 30% burns, its fire pushed right after its back
+      // part at the gate's depth; the sort is stable, so the fire covers its gate and what is behind it and stays under every figure
+      // in front (a Giant out of the Rival's gate). It used to be drawn after the sorted pass, over every unit.
+      if (!G.broken && G.hp / gateMax(m, gi) < 0.3) items.push({ y: TWC.gateDepth(GATE[gi].y), draw: () => drawGateFire(ctx, th, v, m, gi) });
     }
     const calm = calmOf(th), row = rowOn();
     for (const s of [0, 1]) {
@@ -2921,8 +2951,7 @@
     TWC.sorted(row ? groundFirst(items) : items);
 
     for (const gi of [0, 1]) {
-      const G = v.gates[gi], fr = G.hp / gateMax(m, gi);
-      if (!G.broken && fr < 0.3) D.ember(ctx, th, CX + gateShakeX(v, gi), GATE[gi].y - 12, 0.3 + (0.3 - fr) * 8, { w: 110, t });
+      const G = v.gates[gi];
       const fo = { part: 'front', broken: G.broken, hit: G.hit, phase: t + gi };
       if (gi === 1 && calmOf(th)) fo.barDy = CALM_BAR_DY;   // THE CALM BATTLE: the Rival's bar above its battlements, clear of its fighters
       // NO TIME LIMIT (2026-12-08): a living gate reads ceil(HP) and its fill is never under GATE_BAR.min px (gateShown, gateMinFill)
@@ -2981,6 +3010,12 @@
     }
     order.forEach((it, i) => { it.y = i; });
     return order;
+  }
+  // GATE FIRE SORTED (ltw-gate-fire-sort-tuner-30s): the fire of burning gate gi, an item of the sorted pass (the call the draw made
+  // after that pass before 2026-12-19, with the same values)
+  function drawGateFire(ctx, th, v, m, gi) {
+    const fr = v.gates[gi].hp / gateMax(m, gi);
+    TWC.draw.ember(ctx, th, CX + gateShakeX(v, gi), GATE[gi].y - 12, 0.3 + (0.3 - fr) * 8, { w: 110, t: v.time });
   }
   function gateShakeX(v, gi) {
     const G = v.gates[gi], x = G.shake > 0.05 ? Math.sin(v.time * 70 + gi * 2) * G.shake : 0, d = dropShakeX(v, gi);
@@ -3158,11 +3193,12 @@
     return fn(ctx, LK.side[gi], gx, GATE[gi].y, stage, { top: gi === 1 }) === true;
   }
   // THE BOARD: gate gi's two wall wings (BOARD_WING), from each lane edge in to under that end of the gate, in that side's look:
-  // the Orcs' timber (sharpened logs in TWC.orcsPack.C, else BOARD_TIMBER) when it wears 'orcs', else the engine gate's stone wall
-  // (merlons, the body, the side band) in that side's theme. Drawn in the sorted pass just before the gate's back part, so the gate's
-  // end towers cover the joins. A broken gate keeps its wings.
+  // the Orcs' timber (sharpened logs in TWC.orcsPack.C, else BOARD_TIMBER) when it wears 'orcs', the Aliens' hull (drawHullWings)
+  // when it wears 'aliens', else the engine gate's stone wall (merlons, the body, the side band) in that side's theme. Drawn in the
+  // sorted pass just before the gate's back part, so the gate's picture covers the joins. A broken gate keeps its wings.
   function drawWings(ctx, th, gi, LK) {
     const L = LK ? LK.side[gi] : null, gx = GATE[gi].x, gy = GATE[gi].y, P = TWC.path;
+    if (L && L.id === 'aliens') { drawHullWings(ctx, gx, gy); return; }
     if (L && L.id === 'orcs') {
       const T = BOARD_WING.timber, op = TWC.orcsPack, C = op && op.C && typeof op.C === 'object' ? op.C : BOARD_TIMBER;
       const foot = gy + T.foot, top = foot - T.h, hw = T.w / 2;
@@ -3194,6 +3230,35 @@
       TWC.paint(ctx, gth, 'stone');
       P.begin(ctx); P.rrect(ctx, a, gy + S.top, w, S.foot - S.top, 3); TWC.paint(ctx, gth, 'stone');
       P.begin(ctx); P.rrect(ctx, a, gy + S.foot - S.band, w, S.band, 2); TWC.paint(ctx, gth, key, { lw: 0.8 });
+    }
+  }
+  // THE BOARD: the Aliens' two wings (BOARD_WING.hull) beside the gate centred at gx, gy, in TWC.aliensPack.C (else BOARD_HULL):
+  // the wall with its dark foot and light rim, a row of lime lamps, then the lamp post at the lane's edge with its ball.
+  function drawHullWings(ctx, gx, gy) {
+    const H = BOARD_WING.hull, ap = TWC.aliensPack, C = ap && ap.C && typeof ap.C === 'object' ? ap.C : BOARD_HULL, P = TWC.path;
+    const metal = C.metal || BOARD_HULL.metal, metalLight = C.metalLight || BOARD_HULL.metalLight, metalDark = C.metalDark || BOARD_HULL.metalDark;
+    const lime = C.lime || BOARD_HULL.lime, limeLight = C.limeLight || BOARD_HULL.limeLight, ink = C.ink || BOARD_HULL.ink;
+    const top = gy + H.top, foot = gy + H.foot, lamp = H.lamp, post = H.post;
+    const fill = (colour) => { ctx.fillStyle = colour; ctx.fill(); };
+    const edge = (width) => { ctx.strokeStyle = ink; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.stroke(); };
+    for (const [a, b, left] of [[LANE_X0, gx - H.join, true], [gx + H.join, LANE_X1, false]]) {
+      if (!(b - a > 1)) continue;
+      const w = b - a;
+      P.begin(ctx); P.rrect(ctx, a, top, w, foot - top, H.r); fill(metal);
+      P.begin(ctx); P.rrect(ctx, a + 1, foot - H.under, w - 2, H.under - 1, 2); fill(metalDark);
+      P.begin(ctx); P.rrect(ctx, a + 1, top + 1, w - 2, H.rim, 2); fill(metalLight);
+      P.begin(ctx); P.rrect(ctx, a, top, w, foot - top, H.r); edge(H.lw);
+      const n = Math.max(1, Math.round(w / lamp.step)), step = w / n;
+      for (let i = 0; i < n; i++) {
+        const x = a + step * (i + 0.5);
+        P.begin(ctx); P.rrect(ctx, x - lamp.w / 2, top + lamp.dy, lamp.w, lamp.h, lamp.r); fill(lime); edge(1.6);
+        P.begin(ctx); P.rrect(ctx, x - 3.5, top + 9.8, 5, 1.8, 0.9); fill(limeLight);
+      }
+      const px = left ? a + post.w / 2 : b - post.w / 2;
+      P.begin(ctx); P.rrect(ctx, px - post.w / 2, top - post.up, post.w, foot - top + post.up, post.r); fill(metal); edge(H.lw);
+      P.begin(ctx); P.rrect(ctx, px - 3, top - 3, 2, foot - top - 2, 1); fill(metalLight);
+      P.begin(ctx); P.circle(ctx, px, top - 10, post.ball); fill(lime); edge(H.lw);
+      P.begin(ctx); P.circle(ctx, px - 1, top - 11.2, 1.4); fill(limeLight);
     }
   }
   // The ring under a unit, charger or guard of side s (FEEL.ring), in A's theme: 'you' for side 0, 'foe' for side 1.
@@ -3914,8 +3979,8 @@
     if (b < 1) sc *= 0.55 + 0.45 * TWC.ease.outBack(b);
     return { alpha, sc };
   }
-  // One unit record: grunts, Brutes, Giants (much bigger, with a crown; both cracked once a Spark struck them and they
-  // stood) and chargers (a big charger trails purple tongues instead of puffs). Rally: that side's units at the line flash when it
+  // One unit record: grunts, Brutes, Giants (much bigger, with a crown) and
+  // chargers (a big charger trails purple tongues instead of puffs). Rally: that side's units at the line flash when it
   // starts and stay tinted gold while it runs (not on a 'flags' board: its gold bar and "x2" by the flag say it instead). Quick march: that side's walking units trail speed lines. A big unit's flame is
   // drawn under everything by drawFlames, so nothing here covers it and it covers nothing.
   // Run 2 (THE LOOKS in the header): with looks worn (LK) the ring goes down first, then the figure comes from its side's look through
@@ -3969,7 +4034,6 @@
       TWC.draw.unit(ctx, fth, kind, r.sx, y, { side: sk, phase: r.phase, hp, hit, attack, scale: sc, alpha });
       if (r.kind === 'giant') drawCrown(ctx, fth, r, y, sc, alpha, attack);
     }
-    if (big && r.cracked) drawCracks(ctx, th, r, y, sc, alpha, attack);
   }
   // Every big unit's purple flame (unit.big: a big Brute, a big Giant, a big charger; both sides, the same purple), in one pass
   // drawn after the zones and before the line and everything standing on the field, so the flame is behind its unit and never
@@ -4099,22 +4163,6 @@
     ctx.translate(x, y); ctx.scale(sc, sc);
     P.begin(ctx); P.poly(ctx, [-8, bob - 12, -8, bob - 19, -4, bob - 15, 0, bob - 21, 4, bob - 15, 8, bob - 19, 8, bob - 12]);
     TWC.paint(ctx, th, 'gold', { lw: 0.6 });
-    ctx.restore();
-  }
-  // Cracks across a Brute's or Giant's body (it took a Spark and is still standing).
-  function drawCracks(ctx, th, r, y, sc, alpha, attack) {
-    const P = TWC.path, face = r.side === 1 ? 1 : -1, bob = -Math.abs(Math.sin(r.phase * 5)) * 2.5;
-    const lunge = attack > 0 ? face * 5 * Math.sin(PI * attack) : 0;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-    ctx.translate(r.sx, y + lunge); ctx.scale(sc, sc);
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    P.begin(ctx);
-    P.moveTo(ctx, -9, bob - 12); P.lineTo(ctx, -5, bob - 6); P.lineTo(ctx, -9, bob - 1); P.lineTo(ctx, -4, bob + 5);
-    P.moveTo(ctx, 10, bob - 11); P.lineTo(ctx, 6, bob - 5); P.lineTo(ctx, 10, bob + 1);
-    P.moveTo(ctx, -5, bob - 6); P.lineTo(ctx, -1, bob - 7);
-    ctx.strokeStyle = TWC.rgba(TWC.col(th, 'white'), 0.75); ctx.lineWidth = 3.4; ctx.stroke();
-    ctx.strokeStyle = th.c.ink; ctx.lineWidth = 1.7; ctx.stroke();
     ctx.restore();
   }
   // A charger's trail: three fading puffs behind it (toward its own gate).
@@ -5109,7 +5157,17 @@
     if (typeof h.name === 'string' && h.name.trim()) H.name = h.name.trim();
     // the host draws the result card (only the value false counts): no card, no touches once over, result.lines
     if (h.card === false) H.card = false;
+    // the host makes the Rival's bot (TWC.host.bot in the header): a function only, never on a driven host (no Rival is made then)
+    if (!drv && typeof h.bot === 'function') H.bot = h.bot;
     return H;
+  }
+  // TWC.host.bot (plan .plans/ltw-tuner-levels-into-game.md, step 1, 2026-12-19): the Rival of a hosted match that is not driven, from
+  // the host's function, called once with the match just created and the host as this. A return that is an object with a think
+  // function is the bot; a throw (its message kept in H.error) or any other return gives the style's bot, as without the key.
+  function hostBot(H, m, rival) {
+    let b = null;
+    try { b = H.bot.call(H.src, m); } catch (e) { H.error = String(e && e.message ? e.message : e); b = null; }
+    return b && typeof b === 'object' && typeof b.think === 'function' ? b : TWC.slots.makeBot(m, rival, 1);
   }
   // The driven mode (see the header): driverOf(d) -> d when it is an object with the functions match, advance, clock and send
   // (note is optional; so is lead, SHOWN AHEAD in the header), else null (and the host is an ordinary hosted one).
@@ -5243,7 +5301,8 @@
       if (cfg.board !== undefined) vo.board = cfg.board;
       const s = {
         t: 0, mt: 0, seed, system, variant: system, m, rival: rv, styles: OFFER.map((st) => Object.assign({}, st)), pick: PICK,
-        view: create(m, vo), cpu: driven ? null : P.makeBot(m, rv, 1), auto: capture ? P.makeBot(m, 'human', 0) : null, capture,
+        // the Rival: none when driven; the host's own bot when it gave a bot function (hostBot), else the style's bot
+        view: create(m, vo), cpu: driven ? null : host && host.bot ? hostBot(host, m, rv) : P.makeBot(m, rv, 1), auto: capture ? P.makeBot(m, 'human', 0) : null, capture,
         started: capture || host != null || cfg.autoStart === true || started === true, played: rv,
         fx: TWC.fx.create(seed + 41), ui: {}, ptr: { down: false, x: 0, y: 0, id: null, t0: -9 },
         evCur: 0, fresh: [], log: [], swallow: false, overT: null, stats: null, nopeI: null, pickT: -9, pub: null,
@@ -5278,7 +5337,8 @@
     function begin(s) {
       s.started = true;
       s.played = s.rival;
-      s.cpu = TWC.slots.makeBot(s.m, s.rival, 1);
+      // a hosted restart with a host.bot function (playAgain): fresh already made this match's Rival, the function called once per match
+      if (!(s.host && s.host.bot)) s.cpu = TWC.slots.makeBot(s.m, s.rival, 1);
       s.pub = null;
     }
     // One rules tick, as rules-slots.js's DRIVING A MATCH BY HAND says: the bots think on publicView as it stood before

@@ -10,15 +10,15 @@
    its own file through TWC.slotsScreens. The page has no strip and no DOM card: everything a player touches is on the canvas.
 
    THE COPIED SCRIPTS. engine.js, rules-slots.js, slots-sfx.js, slots-tune.js, slots-view.js, slots-dock.js, pack-page.js,
-   slots-packs.js, the four Orcs scripts (slots-orcs.js, slots-orcs-fighters.js, slots-orcs-riders.js, slots-orcs-works.js) and
-   slots-roster.js in this folder are byte-identical copies of ../../../concepts/sheet-7/ (the Overhill repo); gauntlet-kit.js comes
-   from sheet 2; learn-core.js, learn-story.js, learn-press.js and learn-cards.js from sheet 9 (the tutorial match and the Cards,
-   used only by slots-learn.js); menu-art.js, menu-kit.js, menu-screen.js, menu-list.js, menu-trans.js, slots-field.js and
-   menu-battle.js from sheet 8 (the menu, the list screen in the menu's look, the transitions, the field's scenery switch and the
-   wrapper round a match). All are written only by tools/sync-slots.mjs and proved by its --check against SYNC.json. They are
+   slots-packs.js, the four Orcs scripts (slots-orcs.js, slots-orcs-fighters.js, slots-orcs-riders.js, slots-orcs-works.js), the
+   four Aliens scripts (slots-aliens.js, slots-aliens-fighters.js, slots-aliens-riders.js, slots-aliens-works.js) and
+   slots-roster.js in this folder are byte-identical copies of ../../../concepts/sheet-7/ (the Overhill repo);
+   learn-core.js, learn-story.js, learn-press.js and learn-cards.js from sheet 9 (the tutorial match and the Cards, used only by
+   slots-learn.js); menu-art.js, menu-kit.js, menu-screen.js, menu-list.js, menu-trans.js, slots-field.js and menu-battle.js from
+   sheet 8 (the menu, the list screen in the menu's look, the transitions, the field's scenery switch and the wrapper round a match). All are written only by tools/sync-slots.mjs and proved by its --check against SYNC.json. They are
    never edited here.
    This file uses them only through TWC.mount, TWC.setCurrentLook, TWC.slots.create, TWC.slotsView (styles, picker), TWC.slotsModes
-   .round5.runnable (the system is the one constant SYSTEM below), TWC.slotsSfx.unlock (the first tap), TWC.slotsPacks (THE LOOKS
+   .round5.runnable (the system is the one constant SYSTEM below), TWC.slotsSfx.unlock (the first tap, and at boot inside the app: unlockAtBoot), TWC.slotsPacks (THE LOOKS
    below), TWC.slotsRoster.apply (once, at boot), TWC.menuScreen.make, TWC.menuList.listScreen, TWC.menuKit.title, TWC.menuTrans.wrap and off, TWC.slotsField.on and
    TWC.menuBattle (wrap, pause, resume, paused, ask, asking). It never reads the Rival's dock.
 
@@ -33,15 +33,17 @@
 
    LOAD ORDER (index.html): ../build-info.js, engine.js, rules-slots.js, slots-sfx.js, slots-tune.js, slots-view.js,
    slots-dock.js, pack-page.js, slots-packs.js, slots-orcs.js, slots-orcs-fighters.js, slots-orcs-riders.js, slots-orcs-works.js,
+   slots-aliens.js, slots-aliens-fighters.js, slots-aliens-riders.js, slots-aliens-works.js,
    slots-roster.js, learn-core.js, learn-story.js, learn-press.js, learn-cards.js, menu-art.js,
    menu-kit.js, menu-screen.js, menu-list.js, menu-trans.js, slots-field.js, menu-battle.js, slots-ui.js, then the three Firebase
    compat SDK files and ../multiplayer.js (all four deferred: they run after parsing, after boot), slots-mirror.js,
-   slots-lockstep.js, slots-net.js, slots-app.js, slots-screens.js, gauntlet-kit.js, slots-gauntlet.js, slots-howto.js,
+   slots-lockstep.js, slots-net.js, slots-app.js, slots-screens.js, slots-road.js, slots-gauntlet.js, slots-howto.js,
    slots-learn.js, slots-music.js, slots-look.js, then TWC.slotsApp.boot(document). A screen file that is missing simply leaves
    its screens unregistered (the menu's button for it does nothing); a missing slots-net.js makes Play Online show the "not
-   available" screen; a missing slots-packs.js wears nothing; a missing slots-roster.js leaves Neon listed and Orcs out; missing
-   Orcs scripts (or a page that cannot make a canvas) leave Blobbins alone; missing learn scripts leave the menu's Learn falling through
-   to the slides ('howto') and its Cards doing nothing (SCREENS OF THIS FILE, menu); a missing
+   available" screen; a missing slots-packs.js wears nothing; a missing slots-roster.js leaves Neon listed and Orcs and Aliens out;
+   missing Orcs or Aliens scripts leave that pack out (a page that cannot make a canvas leaves Blobbins alone); missing learn scripts leave the menu's Learn falling through
+   to the slides ('howto') and its Cards doing nothing (SCREENS OF THIS FILE, menu); a missing slots-road.js (the Gauntlet map's
+   drawing, TWC.slotsRoad) leaves the Gauntlet screen a plain list with a Back; a missing
    menu-trans.js changes screens at once with no cover; a missing menu-battle.js gives the match the session's own result card
    (the host then carries buttons and onButton, as before contract D) and no pause button.
 
@@ -123,7 +125,7 @@
                      first-time tutorial, whose back is null, does nothing). boot adds one listener, once:
                      window.Capacitor.Plugins.App.addListener('backButton', () => app.backKey()), only when addListener is a
                      function there (inside try/catch); with no Capacitor nothing is added
-     soon            (getter) a copy of the menu's closed controls, ['gauntlet'] (SCREENS OF THIS FILE, menu)
+     soon            (getter) a copy of the menu's closed controls, [] today: none is closed (SCREENS OF THIS FILE, menu)
      busy            (getter) true from a change's request to its swap (CHANGING SCREENS)
      screen          (getter) the screen shown (before boot the one recorded; 'menu' by default). It changes at the swap
      params          (getter) a copy of the current screen's params. It changes at the swap
@@ -139,8 +141,14 @@
      rules()         the Round five rules object (TWC.slots.create({ system: 'round5', seed: 1 }).R, made once and cached).
                      Read it; never write it
      styles()        the nine Rival styles, copies of TWC.slotsView.styles: [{ id, name, group, how }] in the picker's order
-     levels          the five difficulty levels' Rival style ids, easiest first: ['armyOnly', 'buffsOnly', 'planner', 'mix',
-                     'adaptive'] (store key difficulty is an index into it)
+     levels          the style ladder without the brain: the five difficulty levels' Rival style ids, easiest first,
+                     ['armyOnly', 'buffsOnly', 'planner', 'mix', 'adaptive'] (store key difficulty is an index into it). A Solo
+                     Match plays them only when rival-brain.js is not loaded (tuned() false)
+     levelIds        the brain's five level ids by difficulty index, a copy: ['veryEasy', 'easy', 'normal', 'hard', 'veryHard']
+                     (TWC.rivalBrain.LEVELS; plan .plans/ltw-tuner-levels-into-game.md, contract G3)
+     tuned()         true when the brain gives dials for all five levels (TWC.rivalBrain is an object with the functions bot and
+                     levelDials, and levelDials(levelIds[i]) is an object for every i); then a Solo Match at the stored difficulty
+                     plays the tuner's Rival for that level (THE HOSTED MATCH)
      level()         the stored difficulty index, 0 to 4 (default 2)
      music           (getter) TWC.slotsMusic when that global is an object, else null
      seek(seconds)   seek(seconds) on the current mount (capture mode: recreate and step to that time, draw once)
@@ -150,7 +158,7 @@
                      gauntlet, online, learn, cards, settings, looks (a control with dim: true while it is in soon; the version
                      bar is not a target); a
                      running solo or Gauntlet match's: pause; paused: resume, quit; an online match's: leave, and with its card
-                     up keep, go; a settled result card's: its buttons (solo again, menu; Gauntlet the stage file's; online
+                     up keep, go; a settled result card's: its buttons (solo again, menu; Gauntlet the Gauntlet file's; online
                      again, menu); a screen with a corner: its own targets, then the corner's (the default corner: back); the
                      online screen's by phase (THE ONLINE FLOW): connecting and searching: cancel, back (the corner); found:
                      none; end (left, gone, desync): again, menu; unavailable: back (the corner) alone
@@ -196,7 +204,8 @@
    TWC_CAPTURE = true) sets TWC.capture = true before anything mounts, adds the class "capture" to <html> and switches the
    transitions off; ?trans=off switches the transitions off (TWC.menuTrans.off = true; without either the app leaves off as it
    found it); ?rival=<id> (one of the nine style ids; anything else is ignored) is set as TWC.rival before every mount and is
-   the Rival of every solo match started without opts.rival (overriding the difficulty); ?ui=<id> (an id of
+   the Rival of every solo match started without opts.rival (overriding the difficulty): it still gives that style's bot, never
+   the tuned brain's; a Gauntlet match never reads it; ?ui=<id> (an id of
    TWC.slotsPacks.uiList()) puts that UI in force, ?ui=look puts none (the UI follows the look you wear), ?ui=pack puts 'pack',
    anything else (an unknown or empty value) the first of uiList(); with no ?ui= at all the UI is always 'tower' (THE LOOKS);
    ?board=old gives today's narrow board for that page load (see boot under THE APP; any other value, or none, gives the house board).
@@ -212,7 +221,7 @@
      moves 'fade' (the online screen to the online match, the match or a change on its way to it back to the online screen for
      an end screen or a new search, the searching screen shown again after 'opponent-left', "Play again" from an online result
      or end screen); every other change 'again', the short doors (shut, open, no card): a menu hop, back(), a result button
-     that plays the same match again (a stage file's retry passes enter: 'again'), leaving a match to the menu or the map (the
+     that plays the same match again (the Gauntlet file's retry passes enter: 'again'), leaving a match to the menu or the map (the
      result card's Menu or Map, the paused card's Quit, the leave card's Leave) and leaving the online screens to the menu
      (Cancel, Menu, the corner). go's kind and play's opts.enter choose another (an explicit kind always wins).
      One change at a time. A request (go, back, play, quit, a result button, a menu tap, a net state, a tool) asks the mounted
@@ -231,15 +240,19 @@
    ============================================================================================================
    THE HOSTED MATCH (app.play)
    ============================================================================================================
-     app.play({ kind, rival, seed, mods, stage, title, enter, buttons, onButton, onEnd })
+     app.play({ kind, rival, seed, mods, stage, level, enemy, title, enter, buttons, onButton, onEnd })
        kind      'solo' (default) | 'gauntlet' | 'online'. An online match is started only by the online flow (from the net
                  layer's 'playing'; THE ONLINE FLOW); play({ kind: 'online' }) does go('online'), which starts a search
-       rival     a Rival style id. Solo default: ?rival when given, else app.levels[app.level()]. Gauntlet default 'mix'
+       rival     a Rival style id. Solo default: ?rival when given, else the tuned level (below) when app.tuned(), else
+                 app.levels[app.level()]. Gauntlet: not read when level is valid (below); else the given style, default 'mix'
        seed      the match seed (a finite number, rounded, at least 1). Default: the store's seedNext, taken at the swap and
                  then raised by one (so each new match is a new seed without any system random)
        mods      optional rules override, passed to TWC.slots.create({ system: 'round5', seed, mods }) (mods.R overrides rules)
-       stage     optional (a Gauntlet stage number); kept in app.last and app.params
-       title     optional, a non-empty string: the doors card's title (default "Get ready!"); a Gauntlet stage passes "Stage n"
+       stage     optional (a Gauntlet fight's number, 1 to 15); kept in app.last and app.params
+       level     Gauntlet only: the fight's strength, a whole number 0 to 4 (an index into app.levelIds; anything else counts as
+                 missing). The match plays that level's Rival whatever the stored difficulty and ?rival say (below)
+       enemy     Gauntlet only: the pack id of the race fought (THE LOOKS, theirs); missing or not listed: a pick as in a solo match
+       title     optional, a non-empty string: the doors card's title (default "Get ready!"); a Gauntlet fight passes "Fight n"
        enter     optional: 'gate' (the default: the doors, the card and 3, 2, 1), 'again' (the doors shut and open, no card) or
                  'fade'
        buttons   the result card's buttons: an array, or a function (result) -> array called once when the card first needs
@@ -251,7 +264,8 @@
                  when opts.seed was given) with enter 'again'; 'menu' goes to 'menu'; 'map' goes to 'gauntlet'; others nothing
        onEnd(result)         optional: called once when the match ends, after the app has recorded it. Never change screens
                  from it
-     At the swap it sets TWC.host = { rival, seed, mods (when given), card: false, onEnd } (slots-view.js, "The hosted mode";
+     At the swap it sets TWC.host = { rival, seed, mods (when given), card: false, onEnd } (a tuned match adds bot and
+     name, below) (slots-view.js, "The hosted mode";
      card false: the session draws no result card and the result carries lines { how, hp }) and shows 'match' (params { kind,
      stage, rival, seed }), mounting TWC.menuTrans.wrap(TWC.menuBattle.wrap(TWC.slotsModes.round5.runnable, { top: 'pause',
      buttons, onResult(id) (the default handling or onButton), onQuit() (app.quit()) }), enter). The wrapper draws the pause
@@ -259,6 +273,14 @@
      { won: true | false | null (a draw), hp: [yours, theirs], time (seconds), rival, seed, system: 'round5', lines }. On the end
      the app records the result in the store (records) once per match, remembers it in app.last, then calls opts.onEnd. A match
      quit before its end records nothing.
+     A tuned solo match (kind 'solo', no valid opts.rival, no ?rival, and the brain gives dials for the stored level; plan
+     .plans/ltw-tuner-levels-into-game.md, contract G3) has rival 'adaptive' (TUNED_STYLE) and TWC.host also gets bot, a function
+     (m) -> TWC.rivalBrain.bot(m, the level's dials) that the session calls once per match it creates, and name, the brain's
+     level name ("Very easy" to "Very hard"). Its run's tuned is the level id; every other match's is null and its host has no
+     bot and no name. It is still counted under its difficulty level, and Play again goes through play, so it is tuned again.
+     A Gauntlet match with a valid level (plan .plans/ltw-gauntlet-road-map.md, contract C2) is tuned in the same way at that
+     level: rival 'adaptive', bot, name and tuned as above; without the brain's dials its rival is the style app.levels[level],
+     with no bot and no name. Its run's level stays null, so the records by level and the fastest solo win never count it.
 
    ============================================================================================================
    THE STORE (app.store; one JSON object in storage under (ATW_BUILD.storagePrefix or "") + "slots:v1")
@@ -281,8 +303,9 @@
                    to byLevel[the level when it started] and, on a win, lowers fastestWin to its time; an online result adds to
                    played and won / lost / drawn and to online.played and, on a win, online.won, never to byLevel or
                    fastestWin; see THE ONLINE FLOW for what counts)
-       gauntlet    { unlocked: 1..8, cleared: [stage numbers won, ascending] }; default { unlocked: 1, cleared: [] }. Owner:
-                   the Gauntlet file
+       gauntlet    { v: 2, unlocked: 1..15, cleared: [fight numbers won, ascending] }; default { v: 2, unlocked: 1, cleared: [] }.
+                   A stored value without v: 2 (the older eight fights) reads as the default (TWC.slotsGauntlet.read). Owner: the
+                   Gauntlet file
        music       { pack, music: 0..100, effects: 0..100 } (older builds wrote { pack, volume, sfx }, which the music file still
                    reads); no default here. Owner: the music file
        look        a pack id of TWC.slotsPacks.list(): the look you wear in a match; no default here. Owner: the look file
@@ -294,8 +317,13 @@
    ============================================================================================================
      The app calls TWC.slotsSfx.unlock() (the audio context of the effects and the code-made music) and then
      TWC.slotsMusic.unlock() (each when that function exists) on the page's first pointerdown and again on its first pointerup
-     (touch browsers allow audio only from the up), so both must be safe to call more than once. One pointerdown and one
-     pointerup listener on the document, no more. The same pointerdown listener, on every pointerdown, captures the pointer on
+     (touch browsers allow audio only from the up), so both must be safe to call more than once. INSIDE THE ANDROID APP the same
+     two calls also run once at the end of boot, with no touch (the wrapper allows sound without one; plan
+     .plans/ltw-lock-rule-flag-music.md, contract M): when window.Capacitor reports a native platform (isNativePlatform() true, or
+     getPlatform() other than 'web' where the first is missing; any error reads as false) and capture mode is off. If the effects'
+     audio context then exists and is not 'running', the app listens once for its statechange and calls TWC.slotsMusic.unlock()
+     again when it turns 'running' (no timer). On a website nothing is made before the first touch, as before. One pointerdown and
+     one pointerup listener on the document, no more. The same pointerdown listener, on every pointerdown, captures the pointer on
      the canvas (when the event's target is a canvas with setPointerCapture, it is called with the event's pointerId inside a
      try): the engine listens for pointerup on the canvas only, so without it a mouse let go outside the picture would leave a
      slide bar following the mouse (touch already behaves this way). Plan .plans/ltw-slots-sound-screen.md, step 2.
@@ -304,13 +332,14 @@
      menu     sheet 8's title screen, TWC.menuScreen.make({ onTap, soon: SOON, version, look, far }) (no stage): Play, then
               Gauntlet and Play Online, then Learn and Cards, the two round icon buttons (Settings, Looks) and the version bar
               (plan .plans/ltw-slots-title-learn-cards.md, contract B). version is () => app.version().short, which the menu
-              calls on every draw. back null, so no corner. SOON (frozen ['gauntlet'], app.soon; Looks reopened by plan
-              .plans/ltw-slots-humans-orcs.md) is closed for now: drawn dim (Gauntlet with "Coming soon" as its second line),
+              calls on every draw. back null, so no corner. SOON (a frozen list of control ids, app.soon) names the controls that
+              are closed for now; it is empty: Looks was reopened by plan .plans/ltw-slots-humans-orcs.md and the Gauntlet by
+              .plans/ltw-gauntlet-road-map.md. A control put in it is drawn dim (Gauntlet with "Coming soon" as its second line),
               listed with dim: true, and a whole touch on it shows sheet 8's "Coming soon" pill and does nothing else (onTap is
-              not called; menuTap also returns at once for a soon id). Its screen stays registered: ?screen=gauntlet and app.go()
+              not called; menuTap also returns at once for a soon id), while its screen stays registered, so ?screen= and app.go()
               still open it for tools. The taps: play: play({ kind: 'solo' }), always (the tutorial is never started from the
-              menu; TWC.slotsLearn.due and start are not called); gauntlet: nothing while soon, else 'gauntlet' (never the
-              tutorial either); online: 'online'; settings: 'settings'; learn: 'learn' when registered, else 'guided', else
+              menu; TWC.slotsLearn.due and start are not called); gauntlet: 'gauntlet' (never the tutorial
+              either); online: 'online'; settings: 'settings'; learn: 'learn' when registered, else 'guided', else
               'howto'; cards: 'cards' (whose back is the menu); looks: 'look'. A button whose screen is not registered does
               nothing. A touch counts on down and up on the same button. The title screen's looks (THE LOOKS): every make
               reads my pick, makes its own pick for the far gate among the other packs (not the kept enemy), prepares both looks
@@ -334,10 +363,12 @@
    ============================================================================================================
      THE ROSTER (plan .plans/ltw-slots-humans-orcs.md, contract E, "Roster at boot"): boot first calls TWC.slotsRoster.apply()
      (slots-roster.js) once, when it is a function, inside try/catch (a throw is logged, boot goes on). It retires Neon and installs
-     Orcs (drawn into a canvas from TWC.makeCanvas), so TWC.slotsPacks.list() is Blobbins and Orcs from then on (Blobbins alone when
-     the Orcs scripts are missing or no canvas can be made). Nothing else here calls it.
+     Orcs and then Aliens (each drawn into a canvas from TWC.makeCanvas), so TWC.slotsPacks.list() is Blobbins ('toy'), D'Orks
+     ('orcs') and Inkvaders ('aliens') from then on (a pack whose scripts are missing is left out; Blobbins alone when no canvas can
+     be made). Nothing else here calls it.
      LOOKS OPEN (plan .plans/ltw-slots-humans-orcs.md, contract E): SOON no longer holds 'looks', so the menu's brush opens the
-     Looks screen and a match wears your stored pick. Solo and Gauntlet always fight a pack that is not yours; online you fight the other player's own pick.
+     Looks screen and a match wears your stored pick. Solo always fights a pack that is not yours; a Gauntlet fight names its own
+     enemy, yours included; online you fight the other player's own pick.
      One place decides who wears what: the swap. A solo or Gauntlet match, an online match and an entry with match: true are
      dressed before they mount: the UI put in force (?ui= when the page has one, by the rules under Query; else 'tower'),
      TWC.slotsPacks.wear(mine, theirs) and TWC.slotsField.on = true. Who wears what (wearFor):
@@ -346,23 +377,26 @@
        others   the ids of TWC.slotsPacks.list() but mine, in list order
        theirs   online, when the opponent's pick as the room carried it (run.opponentLook) is any pack of the list: that pick, also
                 when it equals mine (Blobbins against Blobbins, Orcs against Orcs; S.enemy is not read or written; plan
-                .plans/ltw-slots-online-mirror.md). Else (solo, Gauntlet, an unknown or missing pick): the kept enemy S.enemy when it
-                is one of others; else a new pick from others, kept in S.enemy. With others empty (no second pack: the Orcs
-                scripts missing, no canvas): TWC.slotsPacks.RIVAL, the Rival's red copy of the first pack
+                .plans/ltw-slots-online-mirror.md). A Gauntlet match whose enemy (app.play's enemy, run.enemy) is any pack of the
+                list: that enemy, also when it equals mine, S.enemy neither read nor written (plan
+                .plans/ltw-gauntlet-road-map.md, contract C2). Else (solo, an unknown or missing pick or enemy): the
+                kept enemy S.enemy when it is one of others; else a new pick from others, kept in S.enemy. With others empty (no second pack: the Orcs
+                and Aliens scripts missing, or no canvas): TWC.slotsPacks.RIVAL, the Rival's red copy of the first pack
                 (TWC.slotsPacks.other(mine) where RIVAL is missing), as before; online with one pack only and a known pick: that
                 pack against itself
        the pick others[mix(n) % others.length], n = the store's seedNext as read at that moment (an integer, at least 1; the
-                store is not written) plus a memory counter (S.picks) that starts at 0 and goes up by one per pick; mix(n) =
-                Math.imul(n, 2654435761) >>> 0. No system random and no clock. With two packs it is always the other one
-       S.enemy  memory only (never stored, never sent), cleared at every swap to the menu: a rematch ("Play again"), the next
-                Gauntlet stage and a dressed screen keep the enemy; a fresh match from the menu rolls again
+                store is not written) plus a memory counter (S.picks) that starts at 0 and goes up by one per pick; mix(n):
+                h = Math.imul(n, 2654435761), h ^= h >>> 15, h = Math.imul(h, 2246822507), h ^= h >>> 13, then h >>> 0.
+                No system random and no clock. With one other pack it is always that one
+       S.enemy  memory only (never stored, never sent), cleared at every swap to the menu: a rematch ("Play again") and a
+                dressed screen keep the enemy; a fresh match from the menu rolls again
      find() is given look: mine, which travels with the room; each device decides its own enemy, so online each
      player sees the other's own pick at the top, the same pack on both sides when both picked it (the view washes each half of
-     the ground then); solo and Gauntlet show a pack picked from the others.
+     the ground then), and so does a Gauntlet fight against my own pack; solo shows a pack picked from the others.
      The title screen (the menu; SCREENS OF THIS FILE, menu) makes its own pick among others for its far gate, separately from
      the match's (it neither reads nor writes S.enemy; it does move the counter).
      Every other screen: TWC.slotsPacks.clear() (nothing worn) and TWC.slotsField.on = false. TWC.slotsLook.match() is no longer
-     read. A rematch, the next Gauntlet stage and a new online match each swap to 'match' again, so they wear afresh. The UI is
+     read. A rematch, the next Gauntlet fight and a new online match each swap to 'match' again, so they wear afresh. The UI is
      memory only: never written to the store, never handed to slots-net.js. Without TWC.slotsPacks nothing is worn.
      LOOKS CLOSED (plan .plans/ltw-slots-monday-fixes.md, contract D; kept in the code, looksClosed()): were 'looks' put back in
      SOON, mine would be the first pack of TWC.slotsPacks.list() whatever is stored (the store's look key never read or written
@@ -421,6 +455,12 @@
   const BOARD_LANE = 240;
   const STORE_NAME = 'slots:v1';
   const LEVELS = ['armyOnly', 'buffsOnly', 'planner', 'mix', 'adaptive'];
+  // The tuner's one Rival at five strengths (rival-brain.js, TWC.rivalBrain, copied from concepts/sheet-15 by tools/sync-slots.mjs;
+  // plan .plans/ltw-tuner-levels-into-game.md, contract G3): the brain's level ids by difficulty index, and the style id a tuned
+  // match carries in host.rival, run.rival, result.rival and the match screen's params (the brain decides with that style's
+  // chooser). LEVELS above is the ladder a Solo Match or a Gauntlet fight plays when the brain is not loaded.
+  const LEVEL_IDS = ['veryEasy', 'easy', 'normal', 'hard', 'veryHard'];
+  const TUNED_STYLE = 'adaptive';
   const DEFAULT_LEVEL = 2;
   const RIVAL_IDS = ['mix', 'reactor', 'planner', 'rareHunter', 'coinFlip', 'armyOnly', 'buffsOnly', 'firstCard', 'adaptive'];
   const SOLO_BUTTONS = [{ id: 'again', label: 'Play again' }, { id: 'menu', label: 'Menu' }];
@@ -433,13 +473,17 @@
   const HOP = 'again';
   const READY = 'Get ready!';
   // The menu's controls that are closed for now (TWC.menuScreen's opts.soon): drawn dim, a touch shows "Coming soon" and does
-  // nothing else. Their screens stay registered for tools (?screen=gauntlet, app.go). Plan .plans/ltw-slots-monday-fixes.md,
-  // contract D; Looks reopened by .plans/ltw-slots-humans-orcs.md, contract E ("Looks open"). Were 'looks' put back, everyone would
-  // wear the first pack against the Rival and the menu would get no looks, as before (THE LOOKS, looksClosed()).
-  const SOON = Object.freeze(['gauntlet']);
+  // nothing else. Their screens stay registered for tools (?screen=, app.go). Plan .plans/ltw-slots-monday-fixes.md, contract D.
+  // None is closed: Looks was reopened by .plans/ltw-slots-humans-orcs.md, contract E ("Looks open"), and the Gauntlet by
+  // .plans/ltw-gauntlet-road-map.md, contract C2. Were 'looks' put back, everyone would wear the first pack against the Rival and
+  // the menu would get no looks, as before (THE LOOKS, looksClosed()).
+  const SOON = Object.freeze([]);
   // The enemy pick (THE LOOKS, "Who wears what"): a fixed 32-bit integer mix of n, the store's seedNext as read now (not written)
-  // plus a memory counter that goes up by one per pick. No system random, no clock.
+  // plus a memory counter that goes up by one per pick. No system random, no clock. Two multiplies with xor-shifts between and
+  // after: one multiply by an odd number keeps the lowest bit of n, so with two others the pick was n's parity, and someone who
+  // plays one rematch a match met the same enemy for ever.
   const PICK_MIX = 2654435761;
+  const PICK_MIX_2 = 2246822507;
   // the round Back button every screen with a way back gets unless its entry says otherwise (REGISTERING A SCREEN, corner)
   const BACK_ICON = 'back';
   // the UI every match is drawn in when the page has no ?ui= (TWC.slotsPacks.setUi('tower'): the menu's family)
@@ -470,7 +514,7 @@
     difficulty: DEFAULT_LEVEL,
     seedNext: 1,
     records: blankRecords(),
-    gauntlet: { unlocked: 1, cleared: [] },
+    gauntlet: { v: 2, unlocked: 1, cleared: [] },
   };
 
   // The app's state. handle = the live mount (or null); runnable = the wrapped runnable it was given; run = the hosted match on
@@ -478,7 +522,7 @@
   const S = {
     doc: null, win: null, booted: false, screen: 'menu', params: {}, handle: null, runnable: null, rival: undefined,
     slot: null, run: null, last: null, pending: null, change: null,
-    data: {}, key: STORE_NAME, backend: null, live: false, rules: null, unlocked: { down: false, up: false },
+    data: {}, key: STORE_NAME, backend: null, live: false, rules: null, unlocked: { down: false, up: false, boot: false },
     // the online flow (or null)
     on: null,
     // the raw ?ui= value read at boot (a string), or undefined when the page had none (THE LOOKS)
@@ -518,6 +562,21 @@
     return st && st.length ? st.map((x) => x.id) : RIVAL_IDS;
   }
   function rivalOf(v) { return typeof v === 'string' && styleIds().indexOf(v) >= 0 ? v : undefined; }
+  // The brain's dials of difficulty index lv (contract G3), or null: null unless TWC.rivalBrain is an object with the functions
+  // bot and levelDials and levelDials(LEVEL_IDS[lv]) returns an object; a throw reads as null.
+  function tunedDials(lv) {
+    const B = TWC.rivalBrain;
+    if (!isObj(B) || !isFn(B.bot) || !isFn(B.levelDials)) return null;
+    const id = LEVEL_IDS[lv];
+    if (id === undefined) return null;
+    try { const d = B.levelDials(id); return isObj(d) ? d : null; } catch (e) { return null; }
+  }
+  // The name of the brain's LEVELS entry with this id, when it is a non-empty string, else null.
+  function tunedName(id) {
+    const B = TWC.rivalBrain;
+    const L = isObj(B) && Array.isArray(B.LEVELS) ? B.LEVELS.find((x) => isObj(x) && x.id === id) : null;
+    return L && typeof L.name === 'string' && L.name ? L.name : null;
+  }
   function entry(id) {
     if (id === 'match') return null;
     const e = TWC.slotsScreens && TWC.slotsScreens[id];
@@ -744,12 +803,22 @@
   function hostedMatch(opts) {
     const kind = opts.kind === 'gauntlet' ? 'gauntlet' : 'solo';
     const lv = level();
-    const rival = rivalOf(opts.rival) || (kind === 'solo' ? S.rival || LEVELS[lv] : 'mix');
+    // a Gauntlet fight carries its own level (plan .plans/ltw-gauntlet-road-map.md, contract C2); null when missing or invalid
+    const own = kind === 'gauntlet' && Number.isInteger(opts.level) && opts.level >= 0 && opts.level < LEVEL_IDS.length ? opts.level : null;
+    // the level the tuner's Rival plays when the brain is loaded: a Solo Match's stored difficulty (contract G3), a Gauntlet
+    // fight's own level; null (a style bot) for an explicit opts.rival or ?rival=<style> on a solo match and a Gauntlet match
+    // with no level
+    const at = kind === 'solo' ? (rivalOf(opts.rival) === undefined && !S.rival ? lv : null) : own;
+    const dials = at === null ? null : tunedDials(at);
+    const rival = dials ? TUNED_STYLE
+      : own !== null ? LEVELS[own]
+        : rivalOf(opts.rival) || (kind === 'solo' ? S.rival || LEVELS[lv] : 'mix');
     const given = typeof opts.seed === 'number' && Number.isFinite(opts.seed);
     const seed = given ? Math.max(1, Math.round(opts.seed)) : nextSeed();
     const run = {
-      kind, rival, seed, level: kind === 'solo' ? lv : null,
+      kind, rival, seed, level: kind === 'solo' ? lv : null, tuned: dials ? LEVEL_IDS[at] : null,
       stage: opts.stage === undefined ? null : opts.stage,
+      enemy: typeof opts.enemy === 'string' && opts.enemy ? opts.enemy : null,   // a Gauntlet fight's race (enemyFor)
       mods: isObj(opts.mods) ? opts.mods : null,
       buttons: buttonsOf(opts.buttons, kind),
       onButton: isFn(opts.onButton) ? opts.onButton : null,
@@ -759,6 +828,12 @@
     S.last = run;
     const host = { rival, seed, card: false, onEnd(result) { ended(run, result); } };
     if (run.mods) host.mods = run.mods;
+    if (dials) {
+      // the session calls it once per match it creates (the first and every restart), each time with the new match
+      host.bot = (m) => TWC.rivalBrain.bot(m, dials);
+      const name = tunedName(run.tuned);
+      if (name) host.name = name;
+    }
     if (!battleApi()) {
       // no wrapper to draw the card: the session draws its own, with the run's buttons (as before contract D)
       delete host.card;
@@ -1494,18 +1569,26 @@
   }
   // The pick: others[mix(n) % others.length], n = the store's seedNext as read now (not written) plus the memory counter, which
   // then goes up by one. Deterministic: the same seedNext and counter give the same pick.
-  function mixOf(n) { return Math.imul(n, PICK_MIX) >>> 0; }
+  function mixOf(n) {
+    let h = Math.imul(n, PICK_MIX);
+    h ^= h >>> 15;
+    h = Math.imul(h, PICK_MIX_2);
+    h ^= h >>> 13;
+    return h >>> 0;
+  }
   function pickFrom(others) {
     const n = int(store.get('seedNext', 1), 1, 1, 1e9) + S.picks;
     S.picks++;
     return others[mixOf(n) % others.length];
   }
   // The enemy while Looks is open (plan .plans/ltw-slots-online-mirror.md, "Who wears what"): online, the opponent's pick when it is
-  // any listed pack, also when it equals mine (S.enemy is neither read nor written then); else the others (a pack that is not mine):
+  // any listed pack, also when it equals mine (S.enemy is neither read nor written then); a Gauntlet fight's own enemy (run.enemy) in
+  // the same way (plan .plans/ltw-gauntlet-road-map.md, contract C2); else the others (a pack that is not mine):
   // no other pack: the Rival's red copy; else the kept enemy S.enemy when it is one of the others; else a new pick from the others,
   // kept in S.enemy (cleared at every swap to the menu, so a rematch keeps it and a fresh match from the menu rolls again).
   function enemyFor(P, mine, run) {
     if (run && run.kind === 'online' && typeof run.opponentLook === 'string' && listedPacks(P).includes(run.opponentLook)) return run.opponentLook;
+    if (run && run.kind === 'gauntlet' && typeof run.enemy === 'string' && listedPacks(P).includes(run.enemy)) return run.enemy;
     const others = otherPacks(P, mine);
     if (!others.length) return rivalLook(P, mine);
     if (typeof S.enemy === 'string' && others.includes(S.enemy)) return S.enemy;
@@ -1610,8 +1693,42 @@
     if (mu && typeof mu === 'object' && isFn(mu.unlock)) { try { mu.unlock(); } catch (e) { log('music unlock', e); } }
   }
 
+  // Is the page running inside the Android app? window.Capacitor (read through S.win like appPlugin) reports a native platform:
+  // isNativePlatform() true, or getPlatform() a string other than 'web' where isNativePlatform is missing. Any error reads as false.
+  function inApp() {
+    try {
+      const w = S.win || g;
+      const C = w && w.Capacitor;
+      if (!C) return false;
+      if (isFn(C.isNativePlatform)) return !!C.isNativePlatform();
+      if (isFn(C.getPlatform)) { const p = C.getPlatform(); return typeof p === 'string' && p !== 'web'; }
+      return false;
+    } catch (e) { log('in app', e); return false; }
+  }
+
+  // Sound at boot, inside the app only (contract M): the same unlock the first touch runs, once, with no touch. When the effects'
+  // audio context was made but is not 'running' yet, one statechange listener calls the music's unlock again when it turns
+  // 'running' (the music's unlock restarts a tune that is not running). No timer.
+  function unlockAtBoot() {
+    unlockMusic('boot');
+    try {
+      const fx = TWC.slotsSfx;
+      const ctx = fx && typeof fx === 'object' && isFn(fx.context) ? fx.context() : null;
+      if (!ctx || ctx.state === 'running' || !isFn(ctx.addEventListener)) return;
+      let again = false;
+      const onChange = () => {
+        if (again || ctx.state !== 'running') return;
+        again = true;
+        if (isFn(ctx.removeEventListener)) { try { ctx.removeEventListener('statechange', onChange); } catch (e) { /* ignore */ } }
+        const mu = TWC.slotsMusic;
+        if (mu && typeof mu === 'object' && isFn(mu.unlock)) { try { mu.unlock(); } catch (e) { log('music unlock', e); } }
+      };
+      ctx.addEventListener('statechange', onChange);
+    } catch (e) { log('boot unlock', e); }
+  }
+
   // THE ROSTER (plan .plans/ltw-slots-humans-orcs.md, contract E, "Roster at boot"): which packs the game has, decided once, first
-  // thing at boot: TWC.slotsRoster.apply() retires Neon and installs Orcs (slots-roster.js). A roster that is missing or has no
+  // thing at boot: TWC.slotsRoster.apply() retires Neon and installs Orcs, then Aliens (slots-roster.js). A roster that is missing or has no
   // apply function is skipped; one that throws is logged. Either way boot goes on (with no roster the packs stay as slots-packs.js lists them).
   function applyRoster() {
     try {
@@ -1688,6 +1805,8 @@
     app.ready = true;
     // the phone's back (Android): one listener, only where Capacitor's App plugin is there
     listenBackKey();
+    // the app only: the sound starts now, with no touch (contract M); a website waits for its first touch
+    if (TWC.capture !== true && inApp()) unlockAtBoot();
   }
 
   const app = {
@@ -1695,7 +1814,12 @@
     leaveAsk, leaveKeep, leaveMatch, online: onlineStatus, version,
     ready: false, storage: null,
     levels: LEVELS.slice(),
+    levelIds: LEVEL_IDS.slice(),
     level,
+    tuned() {
+      for (let i = 0; i < LEVEL_IDS.length; i++) if (!tunedDials(i)) return false;
+      return true;
+    },
     rules() {
       if (!S.rules && TWC.slots && isFn(TWC.slots.create)) S.rules = TWC.slots.create({ system: SYSTEM, seed: 1 }).R;
       return S.rules;

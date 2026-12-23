@@ -1,353 +1,435 @@
-/* Tower slots inside the game: slots-gauntlet.js, the Gauntlet screen (plan .plans/ltw-tower-slots-full-ui.md, step 4, "The
-   Gauntlet"). Registers TWC.slotsScreens.gauntlet and exposes the stage table as TWC.slotsGauntlet = { stages }.
+/* Tower slots inside the game: slots-gauntlet.js, the Gauntlet screen (plan .plans/ltw-gauntlet-road-map.md, step 3, contract C3).
+   Registers TWC.slotsScreens.gauntlet and exposes TWC.slotsGauntlet = { fights, resultButtons, read }. It replaced the older screen
+   of eight stages with rule twists (concept sheet 2's map).
 
-   A classic script on the one global TWC, loaded after gauntlet-kit.js, slots-ui.js and slots-app.js. Nothing runs at load but
-   building the stage table: no DOM, no drawing, no match. Deterministic: no system random, no wall clock, no network; the map's
-   clocks and the card's pulse advance in step, never in draw. It never reads the Rival's dock, never sets TWC.host, TWC.rival or
-   TWC.capture, and writes only the store key it owns, gauntlet.
+   A classic script on the one global TWC, loaded after slots-ui.js, slots-app.js and slots-road.js. Nothing runs at load but building
+   the table of fights: no DOM, no drawing, no match, no look is made. Deterministic: no system random, no wall clock, no network, no
+   timer; every motion (the scroll, the glide, the ring, the marker) advances in step, never in draw. It never reads the Rival's dock,
+   never sets TWC.host, TWC.rival or TWC.capture, and writes only the store key it owns, gauntlet.
 
-   THE MAP. Sheet 2's toy Gauntlet map, drawn by gauntlet-kit.js (TWC.gauntletKit, a byte-identical copy of
-   concepts/sheet-2/gauntlet-kit.js written only by tools/sync-slots.mjs; it runs on sheet 7's engine unchanged, which is
-   byte-identical to sheet 2's). This file drives the kit's map runnable (create, step, draw, select) and never uses its DOM
-   parts (mountStep). Kit settings: road variant 0 (the zig-zag up to the boss), cleared = the stages won in a row from stage 1,
-   current = the highest unlocked stage (the gold marker with the token), the plain trees and rocks, an emblem per stage, and an
-   overlay hook that puts a padlock badge on every locked marker. Logical layout (360 x 640): the top bar 0..46 (title "The
-   Gauntlet" and eight progress dots), the eight markers bottom to top at (100, 560) (254, 506) (108, 446) (250, 384)
-   (106, 322) (254, 260) (110, 198) and the boss (180, 140) under the enemy gate at (180, 92), the footer pill at y 620.
+   THE FIGHTS (TWC.slotsGauntlet.fights, frozen, 15 entries { n, area, level, enemy }): three in each of the five areas of
+   TWC.slotsRoad.AREAS, bottom to top; level = area, an index into app.levelIds (0 Very easy to 4 Very hard); enemy = the pack ids toy,
+   orcs, aliens in turn (Blobbins, D'Orks, Inkvaders). Plain matches: no twist, no rules override. One fight in each area is against
+   your own race.
 
-   THE STAGE CARD (drawn here, on the canvas). A panel 344 x 230 at x 8: at y 50 (under the top bar) while stage 1, 2, 3 or 4 is
-   selected, at y 404 (to the bottom edge less 6) while stage 5, 6, 7 or 8 is, so the selected marker and the marker next to the
-   card (5 or 4) stay in view. Inside, top to bottom: a gold pill "Stage n", the name, a status pill on the right ("Cleared",
-   "Open" or "Locked"); the theme line; four wrapped rows "Twist: ..." (or "No twist"), "They like to: ..." (the Rival style's how
-   line, app.styles()), "You win: Break their gate, or have more HP at the m:ss time cap." (the time from app.rules().timeCap) on a capped system, and
-   "You win: Break their gate." on an open one (app.rules().open === true: no time limit; Round four and Lighter wall),
-   "Reward: Opens stage n + 1" (stage 8: "Reward: The Gauntlet is cleared"); then, centred at the bottom, the gold "Fight" button
-   (160 x 48, menuKit.button) or, on a locked stage, a plate "Locked: clear stage n - 1 first" (no button). The rows shrink from 12.5 px down to
-   11 px until they fit; every line is measured with the kit's estimate (TWC.slotsUI.wrap with no ctx), so layout, drawing,
-   pointer and targets agree.
+   THE MAP. TWC.slotsRoad (slots-road.js) draws the land, the road and the stones; this file scrolls it. s.top is the world y at the
+   canvas's top edge, 0 (the enemy castle) to TWC.slotsRoad.H - 640 (your own castle). The land gets state(n): 'beaten' (won), 'open' or
+   'locked'. On every stone in view this file draws the enemy's race icon (TWC.slotsPacks.draw.icon, ICON.size; without a ready picture a
+   plain tile with the race's first letter), greyed on a locked one; a round badge at the stone's lower right, a tick when beaten, a
+   padlock when locked; a gold ring that breathes round the selected stone; a bobbing gold arrow over the current fight (unlocked).
+   Along the top a pill, centred, y 8 to 44, clear of the app's corner Back (4, 4, 44, 44): the area at canvas y 290, the middle of the free view, and its
+   level, "Deep woods <middle dot> Easy".
 
-   POINTER ('down' only; nothing while TWC.capture is true): the Fight button starts the stage; any other touch on the card does
-   nothing; a touch on a marker's box (60 x 60, the boss 68 x 68, clipped where the card covers it) selects that marker through
-   the kit (a locked one too, to read its card). targets(s): 'fight' (when the selected stage is open) and 'stage1'..'stage8'
-   for every marker box at least 44 tall outside the card. The runnable also carries layout(s) (the card, its rows as fitted, the
-   Fight rect or null, the marker boxes) and kit (the kit object) for the check and the capture tool; read them, never write.
+   THE CARD (x 8, y 510, 344 x 124, 6 above the bottom edge): left the enemy's icon in a frame; middle "Fight 5 of 15", "vs D'Orks", then
+   the level's name and a status pill (Beaten, Open, Locked); right the gold Fight button (TWC.menuKit.button, 100 x 56, centre, pulse; the
+   older slotsUI button without TWC.menuKit) or, on a locked fight, a plate with a padlock and "Beat fight 6 first" (the fight before
+   it). A beaten fight can be played again.
 
-   ON ENTRY the selected stage is app.params.stage (1 to 8) when given, else the highest unlocked stage.
+   POINTER (nothing while TWC.capture is true). A 'down' starts a press and stops any motion of the land. A 'move' more than DRAG_AT (8)
+   units from where it went down makes the press a drag: from then on the land follows the finger, up to its ends, wherever the press
+   began (the card and Fight included). An 'up' without a drag is a tap; it acts when it went down on the same control: Fight starts the
+   fight; a stop's box selects that fight, a locked one too; the rest of the card and the pill do nothing. A drag let go keeps gliding at
+   the speed the finger had in the last steps, slows down (GLIDE) and stops at the ends. Selecting leaves the scroll alone unless the
+   card or the top bar covers part of the stop's box: then the land glides just far enough to show it.
+   targets(s): 'fight' (label "Fight", when the selected fight is open or beaten), then 'stop<n>' (label "Fight <n>") for every stop whose
+   box (72 x 60) is at least 44 tall inside the free band between the top bar (y 50) and the card (y 508); the app's corner Back follows.
+   layout(s), read never write: { n, status, card, fight (rect or null), lock (rect or null), pill (rect plus text), top, stops: [{ n, id,
+   label, status, x, y (the stone's centre on the canvas), rect }] (the stops of targets only) }.
 
-   THE SCREEN'S ENTRY (plan .plans/ltw-slots-menu-into-game.md, step 8): { title: 'Gauntlet', back: 'menu', corner, make }. The
-   corner is the round blue Back button (id 'back', icon 'back', onTap app.back(), which goes to the menu) that the app has
-   TWC.menuBattle.wrap draw and touch in the top left 44 x 44 square; it is the last of app.targets(). The map is entered with a
-   fade (the app's default kind); the screen has no doors of its own, the match it starts has. The fallback screen, when the kit
-   did not load, is a list with a Back that goes to 'menu'. The Fight button is TWC.menuKit.button (gold, centre: true, the same
-   160 x 48 rect, the pulse and the press as before); without TWC.menuKit it is the old slotsUI button.
+   ON ENTRY the selected fight is app.params.stage (1 to 15) when given, else the current one, and the map is already scrolled so that
+   its stone sits at canvas y 290 (or as near as the ends allow). The three races' looks are prepared in create, never in draw.
 
-   A MATCH. Fight calls app.play({ kind: 'gauntlet', stage, rival, mods, title: 'Stage n', buttons, onEnd, onButton }). The app
-   enters it through the doors (enter 'gate', the default), whose card reads "Stage n" instead of "Get ready!", and wraps the match
-   in TWC.menuBattle, which draws the result card and hands its button taps to onButton:
-     onEnd(result)    a win (result.won === true) saves progress: stage n joins cleared and unlocked becomes at least n + 1
-                      (at most 8). A loss or a draw saves nothing. Never changes screens.
-     buttons(result)  resolved on the end frame after onEnd: a win on stages 1 to 7 "Next stage" (next) and "Map" (map); a win
-                      on stage 8 "Map" only; a loss or a draw "Try again" (retry) and "Map".
-     onButton(id)     next: plays stage n + 1 at once, through the doors with its own title "Stage n + 1"; retry: plays stage n
-                      again on a new seed (the app's seedNext) with enter 'again' (the doors shut and open, no card) and the same
-                      title; map: a fade back to this screen with stage n selected (app.go('gauntlet', { stage: n })).
-   THE STORE KEY gauntlet (owned here): { unlocked: 1..8, cleared: [stage numbers won, ascending] }. Read with repairs: cleared
-   keeps whole numbers 1..8 once each, ascending; unlocked is at least the stages won in a row + 1 and at most 8.
+   THE SCREEN'S ENTRY: { title: 'Gauntlet', back: 'menu', corner, make }. The corner is the round blue Back button (id 'back', icon
+   'back', onTap app.back(), which goes to the menu) that the app has TWC.menuBattle.wrap draw and touch in the top left 44 x 44 square;
+   it is the last of app.targets(). The map is entered with the app's default doors; the screen has no doors of its own, the match it
+   starts has. Without TWC.slotsRoad or TWC.slotsPacks the screen is a plain list with a Back that goes to 'menu'.
 
-   THE STAGES (STAGES below; every match is the round4 rules, a twist is a rules override for both sides through mods.R):
-     1 First steps   Army only    no twist
-     2 Glass gates   Buffs only   both gates start at 50 HP                 mods.R { gateHp: 50 }
-     3 Full pockets  First card   energy starts at 8                        mods.R { energy: { start: 8 } }
-     4 The Keeper    Best bot     no twist
-     5 The long war  Planner      both gates start at 110 HP                mods.R { gateHp: 110 }
-     6 Slow coin     Reactor      a point of energy takes 1.5 times as long mods.R { energy: { every: 2.25 } } (round4: 1.5)
-     7 Sudden death  Mix          damage doubles from 0:30                  mods.R { late: { at: 30, mult: 2, every: 60, add: 1 } }
-     8 Thin walls    Coin flip    at most two guards a side                 mods.R { post: { max: 2 } } (the boss)
-   Each stage's twist line on the card says the normal value too, read from app.rules() (the round4 rules). */
+   A MATCH. Fight calls app.play({ kind: 'gauntlet', stage, level, enemy, title: 'Fight n', buttons, onEnd, onButton }) (contract C2 of the
+   plan; slots-app.js, THE HOSTED MATCH). The app enters it through the doors (enter 'gate', the default), whose card reads "Fight n", and
+   wraps the match in TWC.menuBattle, which draws the result card and hands its button taps to onButton:
+     onEnd(result)    a win (result.won === true) saves progress: fight n joins cleared and unlocked becomes at least n + 1 (at most
+                      15). A loss or a draw saves nothing. Never changes screens.
+     buttons(result)  resolved on the end frame after onEnd: a win on fights 1 to 14 "Next fight" (next) and "Map" (map); a win on
+                      fight 15 "Map" only; a loss or a draw "Try again" (retry) and "Map".
+     onButton(id, result)   next: plays fight n + 1 at once, through the doors with its own title; retry: plays fight n again on a new
+                      seed (the app's seedNext) with enter 'again' (the doors shut and open, no card) and the same title; map: back to
+                      this screen (app.go('gauntlet', { stage })) with fight n + 1 selected after a win on 1 to 14, else fight n.
+   THE STORE KEY gauntlet (owned here): { v: 2, unlocked: 1..15, cleared: [fight numbers won, ascending] }. The current fight is unlocked.
+   read(raw) -> { v: 2, unlocked, cleared } repairs a stored value: anything without v: 2 (the older eight stages, or nothing) is a fresh
+   start; cleared keeps whole numbers 1 to 15 once each, ascending; unlocked is at least the fights won in a row plus 1 and at most 15.
+   slots-screens.js (Records) reads the key through it. */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
   TWC.slotsScreens = TWC.slotsScreens || {};
 
-  /* ------------------------------------------------------------------ the stage table */
+  /* ------------------------------------------------------------------ the table of fights */
 
-  // twist: the plan's words. normal(R): the value the twist replaces, from the round4 rules (shown as "normally ...").
-  // 2026-12-04 (plan .plans/ltw-slots-timeup-hp-only-gauntlet-swap.md): stages 4 and 8 swapped. Baz played all eight by hand: Thin walls took about ten tries and the rest, the Keeper included, fell at once, so Thin walls is the boss for now. Not measured.
-  const STAGES = [
-    { n: 1, name: 'First steps', theme: 'A quiet field to learn the ropes.', rival: 'armyOnly', twist: null, mods: null },
-    { n: 2, name: 'Glass gates', theme: 'Thin gates. Every hit counts.', rival: 'buffsOnly',
-      twist: 'Both gates start at 50 HP', normal: (R) => R.gateHp + ' HP', mods: { R: { gateHp: 50 } } },
-    { n: 3, name: 'Full pockets', theme: 'Everyone starts rich. Spend it fast.', rival: 'firstCard',
-      twist: 'Energy starts at 8', normal: (R) => String(R.energy.start), mods: { R: { energy: { start: 8 } } } },
-    { n: 4, name: 'The Keeper', theme: 'The best bot bars the road.', rival: 'adaptive', twist: null, mods: null },
-    { n: 5, name: 'The long war', theme: 'Thick gates. Dig in for a long fight.', rival: 'planner',
-      twist: 'Both gates start at 110 HP', normal: (R) => R.gateHp + ' HP', mods: { R: { gateHp: 110 } } },
-    { n: 6, name: 'Slow coin', theme: 'Energy trickles in. Make every card count.', rival: 'reactor',
-      twist: 'One energy every 2.25 s', normal: (R) => R.energy.every + ' s', mods: { R: { energy: { every: 2.25 } } } },
-    { n: 7, name: 'Sudden death', theme: 'The towers bite hard, and early.', rival: 'mix',
-      twist: 'Damage doubles from 0:30', normal: () => 'no double damage', mods: { R: { late: { at: 30, mult: 2, every: 60, add: 1 } } } },
-    { n: 8, name: 'Thin walls (boss)', theme: 'Few guards at home, so raids sting.', rival: 'coinFlip',
-      twist: 'At most two guards a side', normal: (R) => String(R.post.max), mods: { R: { post: { max: 2 } } } },
-  ];
+  const LAST = 15, PER_AREA = 3, VERSION = 2;
+  const ENEMIES = ['toy', 'orcs', 'aliens'];
+  const FIGHTS = [];
+  for (let n = 1; n <= LAST; n++) {
+    const area = Math.floor((n - 1) / PER_AREA);
+    FIGHTS.push(Object.freeze({ n, area, level: area, enemy: ENEMIES[(n - 1) % ENEMIES.length] }));
+  }
+  Object.freeze(FIGHTS);
+  // the words when the brain or the pack list does not give them (the names slots-screens.js and slots-roster.js use), and the
+  // colour of the plain tile that stands in for a missing icon
+  const LEVEL_NAMES = ['Very easy', 'Easy', 'Normal', 'Hard', 'Very hard'];
+  const RACES = {
+    toy: { name: 'Blobbins', colour: 'you' }, orcs: { name: "D'Orks", colour: 'hp' }, aliens: { name: 'Inkvaders', colour: 'crystal' },
+  };
+  const STATUS = {
+    beaten: { word: 'Beaten', colour: 'hp' }, open: { word: 'Open', colour: 'you' }, locked: { word: 'Locked', colour: 'iron' },
+  };
 
-  const W = 360, H = 640, LAST = 8;
-  const CARD = { x: 8, w: 344, h: 230, topY: 50, bottomY: 404, pad: 14, radius: 16 };
-  const FIGHT = { w: 160, h: 48, below: 12 };
-  const ROW = { sizes: [12.5, 12, 11.5, 11], gap: 3, maxLines: 3 };
-  const MARK_BOX = 60, BOSS_BOX = 68, MIN_H = 44;
-  const EMBLEMS = ['boot', 'heart', 'bolt', 'shield', 'heart', 'coin', 'clock', 'sword'];
+  /* ------------------------------------------------------------------ sizes and motion */
+
+  const W = 360, H = 640, MIN_H = 44;
+  const INK = '#2b2238', LIP = '#d9c29a', DOT = ' \u00B7 ';
+  const CARD = { x: 8, y: 510, w: 344, h: 124 };
+  const FACE_H = 118;                                              // the card's face: the kit's panel keeps 6 for its lip
+  const FRAME = { x: 18, w: 66, icon: 62 };                        // the icon's frame on the card
+  const TEXT = { x: 93, w: 140 };                                  // the card's middle column
+  const FIGHT = { x: 240, w: 100, h: 56 };
+  const PILL = { y: 8, h: 36, lip: 4, size: 15, pad: 16, maxW: 252 };  // x 54 to 306 at its widest: clear of the corner Back
+  const BAND = { y0: 50, y1: CARD.y - 2 };                         // where a stop can be touched
+  const BOX = { w: 72, up: 32, down: 28 };                         // a stop's box round its stone's centre (72 x 60)
+  const SHOW = { up: 62, down: 38 };                               // the room a covered stop is given when it is selected
+  const ICON = { size: 38, up: 8 };                                // on a stone: the tile it shows is about 32 wide
+  const TILE = { inset: 15 / 256, r: 43 / 256 };                   // the rounded tile inside a pack's icon picture
+  const BADGE = { x: 20, y: 12, r: 9 };
+  const ENTRY_Y = 290;
+  const DRAG_AT = 8;
+  // the glide: slow (per second), its smallest and largest speed (units a second), the time the finger's speed is averaged over
+  const GLIDE = { slow: 3.6, min: 24, max: 2200, average: 0.045 };
+  const PAN = { rate: 9, done: 0.5 };                              // the glide to a covered stop
 
   /* ------------------------------------------------------------------ small helpers */
 
   function num(v, d) { return typeof v === 'number' && Number.isFinite(v) ? v : d; }
   function clamp(v, lo, hi) { v = num(v, lo); return v < lo ? lo : v > hi ? hi : v; }
   function isFn(v) { return typeof v === 'function'; }
-  function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
-  function clock(sec) {
-    const s = Math.max(0, Math.round(num(sec, 0)));
-    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  }
-  function stageNo(v) {
+  function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  function fightNo(v) {
     const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
     return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= LAST ? n : null;
   }
   function log(what, e) {
     try { if (g.console) g.console.error('[tower slots gauntlet] ' + what + ':', e); } catch (x) { /* ignore */ }
   }
+  function sound() {
+    const S = TWC.slotsSfx;
+    if (!S || !isFn(S.play)) return;
+    try { if (isFn(S.unlock)) S.unlock(); S.play('tap'); } catch (e) { /* no sound here */ }
+  }
+  function roadApi() {
+    const R = TWC.slotsRoad;
+    return isObj(R) && isFn(R.draw) && Array.isArray(R.STOPS) && R.STOPS.length === LAST && Array.isArray(R.AREAS) && R.AREAS.length ? R : null;
+  }
+  function packsApi() {
+    const P = TWC.slotsPacks;
+    return isObj(P) && isFn(P.list) && isFn(P.get) && P.draw && isFn(P.draw.icon) ? P : null;
+  }
+  function raceName(id) {
+    const P = packsApi();
+    if (P) {
+      try {
+        const p = P.list().find((x) => x && x.id === id);
+        if (p && typeof p.name === 'string' && p.name) return p.name;
+      } catch (e) { log('pack list', e); }
+    }
+    return RACES[id] ? RACES[id].name : String(id);
+  }
+  // the brain's name of a level (the name the match shows), else the same words here
+  function levelName(i) {
+    const B = TWC.rivalBrain, L = isObj(B) && Array.isArray(B.LEVELS) ? B.LEVELS[i] : null;
+    return L && typeof L.name === 'string' && L.name ? L.name : LEVEL_NAMES[i] || '';
+  }
 
   /* ------------------------------------------------------------------ progress (store key gauntlet) */
 
-  function progressOf(app) {
-    const v = app.store.get('gauntlet') || {};
+  function read(raw) {
+    const o = isObj(raw) && raw.v === VERSION ? raw : {};
     const seen = {};
-    const cleared = (Array.isArray(v.cleared) ? v.cleared : []).map(stageNo).filter((n) => n && !seen[n] && (seen[n] = true)).sort((a, b) => a - b);
+    const cleared = (Array.isArray(o.cleared) ? o.cleared : [])
+      .filter((n) => typeof n === 'number' && fightNo(n) && !seen[n] && (seen[n] = true)).sort((a, b) => a - b);
     let run = 0;
     while (run < LAST && seen[run + 1]) run++;
-    const unlocked = Math.round(clamp(Math.max(num(v.unlocked, 1), run + 1), 1, LAST));
-    return { unlocked, cleared, run };
+    return { v: VERSION, unlocked: clamp(Math.max(Math.floor(num(o.unlocked, 1)), run + 1), 1, LAST), cleared };
   }
   function saveWin(app, n) {
-    const p = progressOf(app);
-    const cleared = p.cleared.indexOf(n) >= 0 ? p.cleared : p.cleared.concat([n]).sort((a, b) => a - b);
-    app.store.set('gauntlet', { unlocked: Math.max(p.unlocked, Math.min(LAST, n + 1)), cleared });
-  }
-
-  /* ------------------------------------------------------------------ the words */
-
-  function twistLine(st, R) {
-    if (!st.twist) return 'No twist';
-    let was = '';
-    try { was = R && isFn(st.normal) ? st.normal(R) : ''; } catch (e) { was = ''; }
-    return 'Twist: ' + st.twist + (was ? ' (normally ' + was + ')' : '') + '.';
-  }
-  function howOf(app, id) {
-    const st = (app.styles() || []).find((x) => x.id === id);
-    return st && st.how ? st.how : 'Plays its own way.';
-  }
-  // an open system (R.open === true: Round four and Lighter wall) has no time limit, so its win line has no time cap
-  function isOpen(R) { return !!R && R.open === true; }
-  function rows(app, st, R) {
-    const cap = R && num(R.timeCap, 0) > 0 ? R.timeCap : 120;
-    return [
-      twistLine(st, R),
-      'They like to: ' + howOf(app, st.rival),
-      isOpen(R) ? 'You win: Break their gate.' : 'You win: Break their gate, or have more HP at the ' + clock(cap) + ' time cap.',
-      st.n < LAST ? 'Reward: Opens stage ' + (st.n + 1) : 'Reward: The Gauntlet is cleared',
-    ];
+    const p = read(app.store.get('gauntlet'));
+    const cleared = p.cleared.indexOf(n) >= 0 ? p.cleared : p.cleared.concat([n]);
+    app.store.set('gauntlet', read({ v: VERSION, unlocked: Math.max(p.unlocked, n + 1), cleared }));
   }
 
   /* ------------------------------------------------------------------ the result buttons */
 
   function resultButtons(n, result) {
-    if (result && result.won === true) {
-      return n < LAST ? [{ id: 'next', label: 'Next stage' }, { id: 'map', label: 'Map' }] : [{ id: 'map', label: 'Map' }];
+    const map = { id: 'map', label: 'Map' };
+    if (result && result.won === true) return n < LAST ? [{ id: 'next', label: 'Next fight' }, map] : [map];
+    return [{ id: 'retry', label: 'Try again' }, map];
+  }
+
+  /* ------------------------------------------------------------------ drawing pieces */
+
+  // A race's icon, size px square, centred on cx, cy; locked: greyed. Without a ready picture a plain tile with its first letter.
+  function drawRace(ctx, th, id, cx, cy, size, locked) {
+    const P = packsApi(), x = cx - size / 2, y = cy - size / 2;
+    const inset = size * TILE.inset, tile = size - inset * 2, r = size * TILE.r;
+    let done = false;
+    ctx.save();
+    if (P) { try { done = P.draw.icon(ctx, P.get(id), x, y, size) === true; } catch (e) { done = false; } }
+    if (!done) {
+      const race = RACES[id] || RACES.toy;
+      TWC.shape.rrect(ctx, th, x + inset, y + inset, tile, tile, r, race.colour, { stroke: 'ink', lw: 0.8 });
+      TWC.draw.text(ctx, th, raceName(id).charAt(0), cx, cy + 0.5, { size: size * 0.5, weight: 900, colourKey: 'white', outline: true, role: 'head', glow: false });
     }
-    return [{ id: 'retry', label: 'Try again' }, { id: 'map', label: 'Map' }];
+    if (locked) {
+      ctx.beginPath(); TWC.path.rrect(ctx, x + inset, y + inset, tile, tile, r); ctx.clip();
+      // the colour is taken out where the canvas can do it (a context that does not know the mode keeps its old one)
+      ctx.globalCompositeOperation = 'saturation';
+      if (ctx.globalCompositeOperation === 'saturation') { ctx.fillStyle = '#808080'; ctx.fillRect(x, y, size, size); }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = 'rgba(126,134,148,0.5)'; ctx.fillRect(x, y, size, size);
+    }
+    ctx.restore();
+  }
+  function drawBadge(ctx, th, x, y, status) {
+    const beaten = status === 'beaten';
+    TWC.shape.circle(ctx, th, x, y, BADGE.r, beaten ? '#5ccf61' : '#e3e8ec', { stroke: 'ink', lw: 0.7 });
+    if (!beaten) TWC.draw.icon(ctx, th, 'lock', x, y - 0.3, 5.4, 'iron');
+    else if (TWC.menuKit && isFn(TWC.menuKit.icon)) TWC.menuKit.icon(ctx, th, 'check', x, y, 13);
+    else TWC.shape.line(ctx, th, [x - 4, y, x - 1, y + 3.5, x + 4.5, y - 3.5], 'white', 2.5);
+  }
+  // the gold ring round a stone: outside it, breathing on t
+  function drawRing(ctx, x, y, stone, t) {
+    const b = 0.5 + 0.5 * Math.sin(t * 4.2);
+    const rx = stone.rx + 6 + 2.5 * b, ry = stone.ry + stone.depth / 2 + 5 + 2 * b;
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(x, y + stone.depth / 2, rx, ry, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = INK; ctx.lineWidth = 7.5; ctx.stroke();
+    ctx.strokeStyle = b > 0.5 ? '#ffd75e' : '#ffc83a'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.restore();
+  }
+  // the arrow over the current fight, its tip at tipY
+  function drawMarker(ctx, th, x, tipY) {
+    TWC.shape.poly(ctx, th, [x, tipY, x - 12, tipY - 11, x - 5, tipY - 11, x - 5, tipY - 21, x + 5, tipY - 21, x + 5, tipY - 11, x + 12, tipY - 11], 'gold', { stroke: 'ink', lw: 0.9 });
   }
 
   /* ------------------------------------------------------------------ the screen */
 
   function make(app) {
-    const U = TWC.slotsUI, K = TWC.gauntletKit;
-    if (!K || !isFn(K.make)) {
+    const U = TWC.slotsUI, road = roadApi();
+    if (!road || !packsApi()) {
       return U.listScreen({
         id: 'slots-gauntlet', title: 'Gauntlet', lines: ['The Gauntlet map did not load.'],
         buttons: [{ id: 'back', label: 'Back', colour: 'iron', size: 'small', onTap: () => app.go('menu') }],
       });
     }
-    const R = app.rules() || null;
-    const prog = progressOf(app);
-    const open = (n) => n >= 1 && n <= prog.unlocked;
-    const first = stageNo(app.params.stage) || prog.unlocked;
-    const kitStages = STAGES.map((st) => ({
-      n: st.n, name: st.name, theme: st.theme, twist: st.twist ? st.twist.toLowerCase() : 'no twist',
-      theyLike: howOf(app, st.rival), youWin: isOpen(R) ? 'break their gate' : 'break their gate, or have more HP at the time cap',
-      reward: st.n < LAST ? 'opens stage ' + (st.n + 1) : 'the Gauntlet is cleared',
-    }));
-    const kit = K.make({
-      id: 'slots-gauntlet', title: 'The Gauntlet', stages: kitStages, variant: 0,
-      cleared: Math.min(prog.run, LAST), current: prog.unlocked,
-      emblem(ctx, th, n, x, y) {
-        const name = EMBLEMS[n - 1] || 'star';
-        TWC.draw.icon(ctx, th, name, x, y, n === 2 ? 4.8 : n === 5 ? 7.6 : 6.4);
-      },
-      overlay(ctx, th) {
-        for (const mk of kit.markers) {
-          if (open(mk.n)) continue;
-          const r = mk.n === LAST ? 22 : 18, bx = mk.x + r * 0.78, by = mk.y + r * 0.62;
-          TWC.path.begin(ctx); TWC.path.circle(ctx, bx, by, 8.5);
-          TWC.paint(ctx, th, 'panel', { lw: 0.8 });
-          TWC.draw.icon(ctx, th, 'lock', bx, by + 0.5, 5.2);
-        }
-      },
-    });
-    const map = kit.map;
+    const prog = read(app.store.get('gauntlet'));
+    const maxTop = Math.max(0, num(road.H, H) - H);
+    const st0 = road.STONE || {};
+    const stone = { rx: num(st0.rx, 34), ry: num(st0.ry, 20), depth: num(st0.depth, 10) };
+    const first = fightNo(app.params && app.params.stage) || prog.unlocked;
 
-    // One stage's rows, wrapped at the largest size that fits the room between the theme line and the button.
-    const fitCache = {};
-    function fitRows(n, room) {
-      if (fitCache[n]) return fitCache[n];
-      const list = rows(app, STAGES[n - 1], R), maxW = CARD.w - CARD.pad * 2;
-      let out = null;
-      for (const size of ROW.sizes) {
-        const lineH = Math.round(size * 1.25);
-        const wrapped = list.map((t) => U.wrap(null, null, t, maxW, { size, weight: 800 }).slice(0, ROW.maxLines));
-        const h = wrapped.reduce((a, w) => a + w.length * lineH, 0) + ROW.gap * (wrapped.length - 1);
-        out = { size, lineH, wrapped, h };
-        if (h <= room) break;
-      }
-      fitCache[n] = out;
-      return out;
-    }
+    function statusOf(n) { return prog.cleared.indexOf(n) >= 0 ? 'beaten' : n <= prog.unlocked ? 'open' : 'locked'; }
+    function topOf(v) { return clamp(v, 0, maxTop); }
+    function areaAt(y) { return road.AREAS.find((a) => y >= a.y0 && y < a.y1) || road.AREAS[y < H ? road.AREAS.length - 1 : 0]; }
 
-    function selectedOf(s) { return (s && kit.selected(s.map)) || first; }
     function layout(s) {
-      const n = selectedOf(s), mk = kit.markers[n - 1];
-      const card = { x: CARD.x, y: mk.y >= 360 ? CARD.topY : CARD.bottomY, w: CARD.w, h: CARD.h };
-      const headY = card.y + 22, themeY = card.y + 46;
-      const btn = { x: W / 2 - FIGHT.w / 2, y: card.y + card.h - FIGHT.below - FIGHT.h, w: FIGHT.w, h: FIGHT.h };
-      const rowsTop = card.y + 60, room = btn.y - 8 - rowsTop;
-      const fit = fitRows(n, room);
-      const markers = [];
-      for (const m of kit.markers) {
-        const sz = m.n === LAST ? BOSS_BOX : MARK_BOX;
-        let y0 = m.y - sz / 2, y1 = m.y + sz / 2;
-        const x0 = Math.max(0, m.x - sz / 2), x1 = Math.min(W, m.x + sz / 2);
-        if (y1 > card.y && y0 < card.y + card.h) {
-          if (m.y < card.y) y1 = Math.min(y1, card.y); else if (m.y > card.y + card.h) y0 = Math.max(y0, card.y + card.h); else continue;
-        }
-        y0 = Math.max(0, y0); y1 = Math.min(H, y1);
-        if (y1 - y0 >= MIN_H) markers.push({ n: m.n, id: 'stage' + m.n, label: 'Stage ' + m.n, x: m.x, y: m.y, rect: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
+      const n = s ? s.n : first, top = s ? s.top : topOf(road.STOPS[n - 1].y - ENTRY_Y), status = statusOf(n);
+      const card = { x: CARD.x, y: CARD.y, w: CARD.w, h: CARD.h };
+      const btn = { x: FIGHT.x, y: CARD.y + (FACE_H - FIGHT.h) / 2, w: FIGHT.w, h: FIGHT.h };
+      const area = areaAt(top + ENTRY_Y);   // where the picked stop sits on entry, so the pill names its own area
+      const text = area.name + DOT + levelName(area.level);
+      const pw = Math.min(PILL.maxW, Math.ceil(U.measure(null, null, text, { size: PILL.size, weight: 900 })) + PILL.pad * 2);
+      const stops = [];
+      for (const p of road.STOPS) {
+        const y = p.y - top;
+        const y0 = Math.max(BAND.y0, y - BOX.up), y1 = Math.min(BAND.y1, y + BOX.down);
+        if (y1 - y0 < MIN_H) continue;
+        const x0 = Math.max(0, p.x - BOX.w / 2), x1 = Math.min(W, p.x + BOX.w / 2);
+        stops.push({ n: p.n, id: 'stop' + p.n, label: 'Fight ' + p.n, status: statusOf(p.n), x: p.x, y, rect: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
       }
-      return { n, open: open(n), card, headY, themeY, rowsTop, fit, fight: open(n) ? btn : null, lockRect: open(n) ? null : btn, markers };
+      return {
+        n, status, card, fight: status === 'locked' ? null : btn, lock: status === 'locked' ? btn : null,
+        pill: { x: (W - pw) / 2, y: PILL.y, w: pw, h: PILL.h, text }, top, stops,
+      };
     }
 
-    // enter: undefined for the doors (the default 'gate', its card reading "Stage n"), 'again' for a replay of the same stage
+    // enter: undefined for the doors (the default 'gate', its card reading "Fight n"), 'again' for a replay of the same fight
     function start(n, enter) {
-      const st = STAGES[n - 1];
-      if (!st) return;
+      const f = FIGHTS[n - 1];
+      if (!f) return;
       const opts = {
-        kind: 'gauntlet', stage: n, rival: st.rival, title: 'Stage ' + n,
+        kind: 'gauntlet', stage: n, level: f.level, enemy: f.enemy, title: 'Fight ' + n,
         buttons: (result) => resultButtons(n, result),
         onEnd(result) { if (result && result.won === true) saveWin(app, n); },
-        onButton(id) {
+        onButton(id, result) {
           if (id === 'next' && n < LAST) start(n + 1);
           else if (id === 'retry') start(n, 'again');
-          else app.go('gauntlet', { stage: n });
+          else app.go('gauntlet', { stage: result && result.won === true && n < LAST ? n + 1 : n });
         },
       };
       if (enter) opts.enter = enter;
-      if (st.mods) opts.mods = clone(st.mods);
       app.play(opts);
     }
 
+    // Select fight n. The land stays where it is unless the top bar or the card covers part of the stop's box.
+    function select(s, n) {
+      s.n = n;
+      const y = road.STOPS[n - 1].y;
+      let to = s.top;
+      if (y - s.top - BOX.up < BAND.y0) to = y - SHOW.up - BAND.y0;
+      else if (y - s.top + BOX.down > BAND.y1) to = y + SHOW.down - BAND.y1;
+      to = topOf(to);
+      s.pan = Math.abs(to - s.top) > PAN.done ? to : null;
+    }
+    // the control under x, y: 'fight', 'stop<n>', 'card' or 'pill' (which do nothing), or null
+    function under(L, x, y) {
+      if (L.fight && U.inRect(x, y, L.fight)) return 'fight';
+      if (U.inRect(x, y, L.card)) return 'card';
+      if (U.inRect(x, y, L.pill)) return 'pill';
+      const h = U.hit(L.stops, x, y);
+      return h ? h.id : null;
+    }
+    // the land's speed while a finger drags it, averaged over the last steps
+    function track(s, dt) {
+      if (!(dt > 0)) return;
+      const now = (s.top - s.was) / dt;
+      s.v += (now - s.v) * (1 - Math.exp(-dt / GLIDE.average));
+      s.was = s.top;
+    }
+
+    function drawPill(ctx, th, r) {
+      const fh = r.h - PILL.lip;
+      TWC.shape.rrect(ctx, th, r.x, r.y + PILL.lip, r.w, fh, fh / 2, LIP, { stroke: 'ink', lw: 0.9 });
+      TWC.shape.rrect(ctx, th, r.x, r.y, r.w, fh, fh / 2, 'panel', { stroke: 'ink', lw: 0.9 });
+      TWC.draw.text(ctx, th, r.text, r.x + r.w / 2, r.y + fh / 2 + 0.5, { size: PILL.size, weight: 900, colourKey: 'ink', role: 'head', maxW: r.w - PILL.pad, glow: false });
+    }
+    function drawStops(ctx, th, s) {
+      const shown = road.STOPS.filter((p) => p.y - s.top > -70 && p.y - s.top < H + 70);
+      for (const p of shown) {
+        const y = p.y - s.top, status = statusOf(p.n);
+        if (p.n === s.n) drawRing(ctx, p.x, y, stone, s.t);
+        ctx.fillStyle = 'rgba(43,34,56,0.28)';
+        ctx.beginPath(); ctx.ellipse(p.x, y + 9, 17, 5, 0, 0, Math.PI * 2); ctx.fill();
+        drawRace(ctx, th, FIGHTS[p.n - 1].enemy, p.x, y - ICON.up, ICON.size, status === 'locked');
+        if (status !== 'open') drawBadge(ctx, th, p.x + BADGE.x, y + BADGE.y, status);
+        if (p.n === prog.unlocked) drawMarker(ctx, th, p.x, y - ICON.up - ICON.size / 2 - 5 - 3 * Math.sin(s.t * 4.2));
+      }
+    }
     function drawCard(ctx, th, s, L) {
-      const D = TWC.draw, st = STAGES[L.n - 1], c = L.card, left = c.x + CARD.pad, right = c.x + c.w - CARD.pad;
-      U.panel(ctx, th, c, { radius: CARD.radius });
-      // the head: "Stage n", the name, the status
-      const pw = D.pill(ctx, th, left, L.headY, 'Stage ' + st.n, { size: 13, colourKey: 'gold', align: 'left' });
-      const done = prog.cleared.indexOf(st.n) >= 0;
-      const status = done ? 'Cleared' : L.open ? 'Open' : 'Locked';
-      const sw = D.pill(ctx, th, right, L.headY, status, { size: 12, colourKey: done ? 'hp' : L.open ? 'you' : 'iron', align: 'right', icon: L.open ? undefined : 'lock' });
-      const nameX = left + pw + 10, nameW = Math.max(40, right - sw - 10 - nameX);
-      D.text(ctx, th, st.name, nameX, L.headY + 0.5, { size: 19, weight: 900, colourKey: 'ink', role: 'head', align: 'left', maxW: nameW, glow: false });
-      // the theme line
-      D.text(ctx, th, st.theme, c.x + c.w / 2, L.themeY, { size: 12.5, weight: 700, colourKey: 'ink', alpha: 0.7, maxW: c.w - CARD.pad * 2, glow: false });
-      // the four rows
-      const f = L.fit;
-      let y = L.rowsTop;
-      f.wrapped.forEach((lines, i) => {
-        if (i) y += ROW.gap;
-        lines.forEach((ln) => {
-          D.text(ctx, th, ln, left, y + f.lineH / 2, { size: f.size, weight: 800, colourKey: 'ink', align: 'left', maxW: c.w - CARD.pad * 2, glow: false });
-          y += f.lineH;
-        });
-      });
-      // the Fight button, or the locked plate
+      const D = TWC.draw, K = TWC.menuKit, f = FIGHTS[L.n - 1], c = L.card, cy = c.y + FACE_H / 2;
+      if (K && isFn(K.panel)) K.panel(ctx, th, c, { radius: 18 });
+      else U.panel(ctx, th, c, { radius: 18 });
+      // left: the enemy in its frame
+      TWC.shape.rrect(ctx, th, FRAME.x, cy - FRAME.w / 2, FRAME.w, FRAME.w, 14, 'panelDark', { stroke: 'ink', lw: 0.8 });
+      drawRace(ctx, th, f.enemy, FRAME.x + FRAME.w / 2, cy, FRAME.icon, false);
+      // middle: which fight, the race, the level and the status
+      const line = (str, y, size, o) => D.text(ctx, th, str, TEXT.x, y, Object.assign({ size, weight: 800, colourKey: 'ink', align: 'left', maxW: TEXT.w, glow: false }, o));
+      line('Fight ' + L.n + ' of ' + LAST, cy - 28, 13, { alpha: 0.72 });
+      line('vs ' + raceName(f.enemy), cy - 5, 20, { weight: 900, role: 'head' });
+      const lw = line(levelName(f.level), cy + 22, 13, { maxW: 66 });
+      D.pill(ctx, th, TEXT.x + lw + 7, cy + 22, STATUS[L.status].word, { size: 11, colourKey: STATUS[L.status].colour, align: 'left' });
+      // right: the Fight button, or the locked plate
       if (L.fight) {
-        const pressed = s.press ? U.pressK(s.t, s.press.t0, 0.15) : 0;
-        if (TWC.menuKit && isFn(TWC.menuKit.button)) {
-          TWC.menuKit.button(ctx, th, L.fight, 'Fight', { colour: 'gold', centre: true, pulse: true, t: s.t, pressed });
-        } else {
-          U.button(ctx, th, { rect: L.fight, label: 'Fight', colour: 'you', size: 'mid', pulse: true, pressed }, s.t);
-        }
+        const held = s.press && s.press.id === 'fight' && !s.press.drag;
+        const pressed = held ? 1 : s.tap === null ? 0 : U.pressK(s.t, s.tap, 0.15);
+        if (K && isFn(K.button)) K.button(ctx, th, L.fight, 'Fight', { colour: 'gold', centre: true, pulse: true, t: s.t, pressed });
+        else U.button(ctx, th, { rect: L.fight, label: 'Fight', colour: 'you', size: 'mid', pulse: true, pressed }, s.t);
       } else {
-        const r = { x: c.x + 20, y: L.lockRect.y, w: c.w - 40, h: L.lockRect.h };
-        TWC.shape.rrect(ctx, th, r.x, r.y, r.w, r.h, 12, 'panelDark', { stroke: 'ink', lw: 0.8 });
-        const txt = 'Locked: clear stage ' + (st.n - 1) + ' first';
-        const tw = U.measure(null, th, txt, { size: 15, weight: 900 });
-        const x0 = r.x + r.w / 2 - (tw + 22) / 2;
-        D.icon(ctx, th, 'lock', x0 + 8, r.y + r.h / 2, 7);
-        D.text(ctx, th, txt, x0 + 22, r.y + r.h / 2 + 0.5, { size: 15, weight: 900, colourKey: 'ink', align: 'left', maxW: r.w - 44, glow: false });
+        const r = L.lock, x = r.x + r.w / 2;
+        TWC.shape.rrect(ctx, th, r.x, r.y - 4, r.w, r.h + 8, 12, 'panelDark', { stroke: 'ink', lw: 0.8 });
+        D.icon(ctx, th, 'lock', x, r.y + 11, 9);
+        D.text(ctx, th, 'Beat fight ' + (L.n - 1), x, r.y + 33, { size: 12.5, weight: 900, colourKey: 'ink', maxW: r.w - 12, glow: false });
+        D.text(ctx, th, 'first', x, r.y + 48, { size: 12.5, weight: 900, colourKey: 'ink', maxW: r.w - 12, glow: false });
       }
     }
 
     return {
       id: 'slots-gauntlet', title: 'Gauntlet', length: 0,
-      create(seed) {
-        const s = { t: 0, map: map.create(num(seed, 1)), press: null };
-        kit.select(s.map, first, true);
-        return s;
+      // s { t (screen seconds), n (the selected fight), top (the scroll), v (the land's speed, units a second), was (top at the last
+      // step of a drag), pan (the scroll a selected stop asked for, or null), press { id, x, y, last, drag } | null, tap (when Fight
+      // was tapped, or null) }
+      create() {
+        const P = packsApi();
+        if (P && isFn(P.prepare)) for (const id of ENEMIES) { try { P.prepare(id); } catch (e) { log('prepare', e); } }
+        const top = topOf(road.STOPS[first - 1].y - ENTRY_Y);
+        return { t: 0, n: first, top, v: 0, was: top, pan: null, press: null, tap: null };
       },
       step(s, dt) {
         if (!s) return;
         dt = clamp(dt, 0, 0.25);
         s.t += dt;
-        map.step(s.map, dt);
+        if (s.press) { if (s.press.drag) track(s, dt); return; }
+        if (s.pan !== null) {
+          s.top = topOf(s.top + (s.pan - s.top) * (1 - Math.exp(-PAN.rate * dt)));
+          if (Math.abs(s.pan - s.top) <= PAN.done) { s.top = s.pan; s.pan = null; }
+          return;
+        }
+        if (s.v === 0) return;
+        const k = Math.exp(-GLIDE.slow * dt), want = s.top + (s.v * (1 - k)) / GLIDE.slow;
+        s.top = topOf(want);
+        s.v = s.top !== want || Math.abs(s.v * k) < GLIDE.min ? 0 : s.v * k;
       },
       draw(ctx, s, th) {
         th = U.theme(th);
         const L = layout(s);
         ctx.save();
-        map.draw(ctx, s.map, th);
+        road.draw(ctx, th, { top: s.top, height: H, t: s.t, state: statusOf });
+        drawStops(ctx, th, s);
+        drawPill(ctx, th, L.pill);
         drawCard(ctx, th, s, L);
         ctx.restore();
       },
       onPointer(s, type, x, y) {
-        if (!s || type !== 'down' || TWC.capture === true) return;
+        if (!s || TWC.capture === true) return;
         x = num(x, -1); y = num(y, -1);
-        const L = layout(s);
-        if (L.fight && U.inRect(x, y, L.fight)) {
-          s.press = { t0: s.t };
-          try { start(L.n); } catch (e) { log('start', e); }
+        if (type === 'down') {
+          s.v = 0; s.pan = null; s.was = s.top;
+          s.press = { id: under(layout(s), x, y), x, y, last: y, drag: false };
           return;
         }
-        if (U.inRect(x, y, L.card)) return;
-        const m = U.hit(L.markers, x, y);
-        if (m) map.onPointer(s.map, 'down', m.x, m.y);
+        const p = s.press;
+        if (!p) return;
+        if (type === 'move') {
+          if (!p.drag && Math.hypot(x - p.x, y - p.y) > DRAG_AT) p.drag = true;
+          if (p.drag) { s.top = topOf(s.top - (y - p.last)); p.last = y; }
+          return;
+        }
+        if (type !== 'up') return;
+        s.press = null;
+        if (p.drag) {
+          // the last moves may not have seen a step yet: they count as one frame of it
+          if (s.top !== s.was) track(s, 1 / 60);
+          s.v = Math.abs(s.v) < GLIDE.min ? 0 : clamp(s.v, -GLIDE.max, GLIDE.max);
+          return;
+        }
+        const id = under(layout(s), x, y);
+        if (!id || id !== p.id) return;
+        if (id === 'fight') {
+          s.tap = s.t;
+          sound();
+          try { start(s.n); } catch (e) { log('start', e); }
+        } else if (id.indexOf('stop') === 0) {
+          sound();
+          select(s, Number(id.slice(4)));
+        }
       },
       targets(s) {
         const L = layout(s), out = [];
         if (L.fight) out.push({ id: 'fight', label: 'Fight', rect: Object.assign({}, L.fight) });
-        for (const m of L.markers) out.push({ id: m.id, label: m.label, rect: Object.assign({}, m.rect) });
+        for (const p of L.stops) out.push({ id: p.id, label: p.label, rect: Object.assign({}, p.rect) });
         return out;
       },
       layout,
-      kit,
     };
   }
 
-  TWC.slotsGauntlet = { stages: STAGES, resultButtons };
+  TWC.slotsGauntlet = { fights: FIGHTS, resultButtons, read };
   TWC.slotsScreens.gauntlet = {
     title: 'Gauntlet', back: 'menu',
     corner: (app) => ({ id: 'back', icon: 'back', onTap: () => app.back() }),

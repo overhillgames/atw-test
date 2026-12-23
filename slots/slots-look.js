@@ -8,10 +8,10 @@
    no system random, no wall clock, no network. Every use of TWC.slotsPacks is behind a guard, so a page without it shows the
    screen with no rows and wears nothing.
 
-   WORDS (slots-packs.js). A pack is three pictures and a few facts about them (Blobbins is made in code; Orcs is drawn in code into
-   a sheet at boot by the roster, slots-roster.js, which also retires Neon). A look is a pack made ready to draw. A match wears the
+   WORDS (slots-packs.js). A pack is three pictures and a few facts about them (Blobbins is made in code; Orcs and Aliens are each
+   drawn in code into a sheet at boot by the roster, slots-roster.js, which also retires Neon). A look is a pack made ready to draw. A match wears the
    look you picked here, and you always fight a pack that is not yours: online the opponent's pick when it differs from yours,
-   otherwise a pack the app picks from the others (with two packs, the other one). The Rival's red copy is worn only when there is
+   otherwise a pack the app picks from the others (with one other pack, that one). The Rival's red copy is worn only when there is
    no other pack (plan .plans/ltw-slots-humans-orcs.md, contract E; the app wears both, this file only stores the pick). One UI
    (the Tower style) is drawn whatever is worn.
 
@@ -20,7 +20,7 @@
                   store is not rewritten); null only when TWC.slotsPacks is missing or lists nothing
      set(id)      stores id (true) when it is a pack id of the list, else changes nothing (false)
      rival(id)    TWC.slotsPacks.other(id) (id left out: of the stored pick); null without TWC.slotsPacks. Kept as it was; the app no
-                  longer reads it, the Rival is always TWC.slotsPacks.RIVAL
+                  longer reads it, it picks the Rival's pack itself (see WORDS: the red copy TWC.slotsPacks.RIVAL only when no other pack)
      match()      the stored switch that was "Match my pack": true or false; a missing or non-boolean stored value reads as false (the
                   store is not rewritten). Kept only so nothing breaks: nothing reads it, since "Match my pack" went (the game has one UI)
      setMatch(v)  stores v === true (any other value stores false) and returns true when it was stored, false when the store threw.
@@ -40,8 +40,9 @@
    THE SCREEN 'look' (title "Looks", back 'menu'; the menu's brush opens it): a
    TWC.menuList.listScreen spec (menu-list.js: the menu's look, centred labels, a touch that counts when it goes down and comes up
    on the same button). One row per TWC.slotsPacks.list() entry (id 'look:<pack id>', the pack's name, size mid; its colour by pack
-   id, Blobbins ('toy') blue and Orcs ('orcs') green, and any other pack by its place in the list, blue first and purple second, as
-   the practice page's Looks screen has them; Orcs is shown as D'Orks, its id stays 'orcs'), the stored one drawn selected (a gold
+   id, Blobbins ('toy') blue, Orcs ('orcs') green and Inkvaders ('aliens') purple, and any other pack by its place in the list, blue
+   first and purple second, as the practice page's Looks screen has them; Orcs is shown as D'Orks, its id stays 'orcs'; Aliens is
+   shown as Inkvaders, its id stays 'aliens'), the stored one drawn selected (a gold
    ring) and carrying a tick; a tap stores that pack (and prepares its look). Each row carries its pack's icon at its left end
    (ROW_ICON px, the same TWC.slotsPacks.draw.icon picture as the tile) and the chosen row a tick at its right end (field tick on
    the row), both drawn by this screen's draw hook (drawRowMarks) on top of the list screen's buttons, moving with the button's press
@@ -74,8 +75,9 @@
   // copies lipFor in menu-kit.js (the button's lip under its face), so the marks sit on the face and sink with it
   function lipFor(h) { return h >= 68 ? 7 : h >= 56 ? 6 : 5; }
   // the pack rows' menuKit colours: by pack id (Blobbins blue, Orcs green; plan .plans/ltw-slots-humans-orcs.md, contract E, "The
-  // Looks screen"), and any other pack by its place in the list, as before (the practice page's Looks)
-  const ID_COLOURS = Object.freeze({ toy: 'blue', orcs: 'green' });
+  // Looks screen"; Inkvaders, id 'aliens', purple; plan .plans/ltw-slots-inkvaders-in-game.md, step 3), and any other pack by its
+  // place in the list, as before (the practice page's Looks)
+  const ID_COLOURS = Object.freeze({ toy: 'blue', orcs: 'green', aliens: 'purple' });
   const PACK_COLOURS = ['blue', 'purple'];
   function rowColour(id, i) {
     return Object.prototype.hasOwnProperty.call(ID_COLOURS, id) ? ID_COLOURS[id] : PACK_COLOURS[i % PACK_COLOURS.length];

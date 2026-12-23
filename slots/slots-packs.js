@@ -11,7 +11,8 @@
                       'glow', made 'code', ui 'neon' }. The first is the default. ui is the UI style a code pack's UI sheet is drawn in
                       (Blobbins has none). The id 'toy' and the theme 'toy' stay; only the shown name is Blobbins (it was Humans until .plans/ltw-board-round-2.md, step 4; plan
                       .plans/ltw-slots-humans-orcs.md, step 2, made that the shown name).
-     RIVAL            'rival': the id of the red Blobbins, the pack the Rival wears (plan .plans/ltw-slots-sheet-8-base-ui.md, step 3).
+     RIVAL            'rival': the id of the red Blobbins (plan .plans/ltw-slots-sheet-8-base-ui.md, step 3), the pack the Rival
+                      wears only when there is no other pack or Looks is closed.
                       A hidden code pack { id 'rival', name 'Blobbins', made 'code' }: not in PACKS, list() or other() (so the pickers
                       and "the next pack" do not change), and add() refuses its id; prepare, get and wear know it. Its look's th is a
                       copy of the toy theme made once, id and name 'toy-rival', in which every colour key starting with 'you' takes
@@ -167,8 +168,10 @@
    own code flag. flagOf(look) is that picture: a fresh { image: look.sheet, x, y, w, h } (the flag cell's rectangle in the sheet's own
    pixels, from look.cells.flag) when ART is not 'code', the look has a sheet (ready, with its sheet and cells), the look was not made in
    code (made is not 'code'), its cells have a flag and look.flagSeen is not false; otherwise null, so the view keeps drawing the take's
-   own flag in the side's colour. A code pack (Blobbins, the red Rival, Neon) therefore never brings one, and neither does a file pack
-   whose flag cell is empty (a sheet made from the older template, where that cell was "not used"). Each call hands out a new object.
+   own flag, handing the take the look's own theme (opts.wear, plan .plans/ltw-lock-rule-flag-music.md, Contract F) so its cloth is
+   the look's own 'you' colour from either seat (a look with no theme of its own keeps the seat's colour). A code pack (Blobbins, the
+   red Rival, Neon) therefore never brings one, and neither does a file pack whose flag cell is empty (a sheet made from the older
+   template, where that cell was "not used"). Each call hands out a new object.
    look.flagSeen is set by makeFiles' last step, before the look is ready: true when any of eight probe points of the flag cell has an alpha
    above 0, false when none has, null when there is no canvas or the browser refuses the read (the same 1 x 1 canvas as the UI pieces'
    read; null counts as drawn, as a refused read counts every UI piece present). The points, in cell pixels times the sheet's scale

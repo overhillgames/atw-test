@@ -99,10 +99,17 @@
 //   {"R":{"cards":{"spark":{"cloud":{"back":3,"fwd":15,"delay":0.3}}}}}). ROUND FIVE (2026-12-14, .plans\ltw-flags-meteor-cloud-into-game.md
 //   step 1): data only, no code line: the lines the lab header's PORT NOTES "ROUND FIVE" lists (the round5 entry of SYSTEMS and a comment line
 //   above it, SHIP with seven ids, ADAPT_SYS.round5 with a comment line, MIX_SYS.round5) changed or were added in the lab and the whole range
-//   was re-ported by a script with no hand edit (the same replacement); the range is now lab lines 1967 to 3416 (1450 lines). No export
+//   was re-ported by a script with no hand edit (the same replacement); the range was then lab lines 1967 to 3416 (1450 lines). No export
 //   changed (45 names). New for a reader of this file: round5 is the first system that reaches the Meteor's meteor event and gateHit cast,
 //   and the cloud's storm event and spark fields cloud, a and b (its pool deals meteor and it sets cards.spark.cloud), and the first whose
-//   buffs.mode is 'refresh' (a replayed Rally, Quick march or Overclock: buff { until: t + time, was }).
+//   buffs.mode is 'refresh' (a replayed Rally, Quick march or Overclock: buff { until: t + time, was }). THE LOCK COSTS A RE-ROLL
+//   (2026-12-18, .plans\ltw-lock-rule-flag-music.md step 1): data and comments only, no code line: the lines the lab header's PORT NOTES
+//   "THE LOCK COSTS A RE-ROLL" lists (RULES.slots' lockDeal comment, a comment line above the round5 entry, the round5 entry with its rule
+//   string and slots { lockDeal: 'empty' }, one comment line added above lockSlot, ADAPT_SYS.round5 with lockSkip 0 and a comment line)
+//   changed or were added in the lab and the whole range was re-ported by a script with no hand edit (the same replacement; first run on
+//   the lab and this file as found, it reproduced this file byte for byte); the range is now lab lines 2001 to 3453 (1453 lines). No
+//   export changed (45 names). New for a reader of this file: round5 is the first shipped system whose slots.lockDeal is 'empty' (PAGE
+//   NOTES, ROUND FIVE).
 //   Round two's port took lab lines 811 to
 //   2008 (1198 lines) and round one's (sheet 7 build step 2) lab lines 585 to 1763 (1179 lines); this re-port replaced the block
 //   whole, by a script, with no hand edit. What round three changed inside the range is listed in the lab header's PORT NOTES
@@ -142,6 +149,10 @@
 //     { back: 3, fwd: 15, delay: 0.3 }, so every Spark play is a storm event and its strike a spark { cloud: true, a, b } (never a plain
 //     spark); R.buffs.mode is 'refresh', so a Rally, Quick march or Overclock played while it runs restarts at its time (buff { until:
 //     t + time, was }) where round4 adds time up to 2 x. Read all three from m.R, never from the tab id. ROUND FIVE at the end of MEASURED.
+//     Since 2026-12-18 (THE LOCK COSTS A RE-ROLL at the end of MEASURED; NOT MEASURED): R.slots.lockDeal is 'empty' on round5 ('unlocked'
+//     everywhere else): while a card is locked no deal { why: 'auto' } comes, the empty slots fill only by a Re-roll (deal { why:
+//     'reroll', kept }), a lock on your last held card deals nothing, and playing the locked card with the other slots empty deals three
+//     free (deal { why: 'auto' }, no kept). Read it from m.R.slots.lockDeal, never from the tab id. No event, view or dock field is new.
 //   ROUND FOUR (round4 "Round four", round4b "Lighter wall"): round3's fields and cues exactly, with R.over null: no option carries
 //     big / bigAt, no event carries big, no unit is big. round4b also has post.max 3 (three guards at most), post.push 1.5 and
 //     cards.gshield.hp 10. Everything said below for round3 and round3b about guardHit holds for round4 and round4b too; what is said
@@ -436,8 +447,9 @@
 //   frees the lock. A Re-roll and the auto deal leave the locked card where it is.
 //   Because the auto deal looks only at the unlocked slots, locking your LAST held card gets you two new cards at once, free (the
 //   "lock-skip"; lab counter side.lab.skips). That is the rule as settled in chat and it is strong: see THE ANSWERS, question 2.
-//   slots.lockDeal 'empty' (a measured variant, not shipped): the auto deal waits until no card is held at all, so with a locked card
-//   the other slots are refilled by a paid Re-roll only.
+//   slots.lockDeal 'empty' (a measured variant; shipped on round5 since 2026-12-18, THE LOCK COSTS A RE-ROLL at the end of MEASURED; every other
+//   system keeps 'unlocked'): the auto deal waits until no card is held at all, so with a locked card the other slots are refilled by a
+//   paid Re-roll only, and locking your last card deals nothing.
 //
 // ===== THE ELEVEN SYSTEMS (SYSTEMS; all are Three slots; R = what each lays over RULES; "THE SIX", "SEVEN" and "NINE SYSTEMS" elsewhere = these) =====
 //   SHIP (what the page offers) = base, round2, round3, round3b, round4, round4b, round5 (round5 since 2026-12-14; round four, 2026-11-30: the page shows round4 and
@@ -488,6 +500,8 @@
 //   round5     "Round five" (r3: true; 2026-12-14; in SHIP since that day, the seventh tab): round4 with the Meteor in the pool (thirteen
 //              cards), cards.spark.cloud { back 3, fwd 15, delay 0.3 } and buffs.mode 'refresh' (a replayed Rally, Quick march or
 //              Overclock starts its time again). Not measured (ROUND FIVE at the end of MEASURED).
+//              Since 2026-12-18 also slots.lockDeal 'empty' (while a card is locked new cards come only by a Re-roll) and the Best
+//              bot's lockSkip 0. Not measured (THE LOCK COSTS A RE-ROLL at the end of MEASURED).
 //
 // ===== API =====
 //   create({ system, seed, mods }) -> m          systems: slots6, base, defence, charge, surge, overcharge, round2, round3, round3b, round4, round4b, round5. mods = { R: partial RULES,
@@ -670,7 +684,7 @@
 //   MIDDLE (2026-12-08): GUARDS WORK ON YOUR OWN HALF ONLY", copied the same way; appended 2026-12-09 after that: the lab header's block
 //   "THE GATE STOP (2026-12-09): A SIDE'S TOWERS STOP IN FRONT OF THEIR OWN GATE, AND THE LINE STOPS WITH THEM" and, the same day, its block
 //   "THE GATE STOP AT 10 (2026-12-09): THE STOP MOVES CLOSER TO THE GATE", copied the same way; appended 2026-12-09 after that: the lab header's block "BOMBARD (2026-12-09): NO CLIMBING
-//   GATE DAMAGE, AND A CARD THAT DOUBLES THE TOWERS' FIRE FOR A RAID", copied the same way; appended 2026-12-09 after that: the lab header's block "GUARDS PUSH 1.5 (2026-12-09): EACH GUARD PUSHES 1.5 ON ROUND FOUR", copied the same way; appended 2026-12-10 after that: the lab header's block "SHIELD 15, GUARD 2, QUICK MARCH 2 (2026-12-10): GATE SHIELD +15 ON ROUND FOUR, THE GUARD CARD AND QUICK MARCH COST 2", copied the same way; appended 2026-12-12 after that: the lab header's block "METEOR (2026-12-12; built that day as Fireball, renamed and priced the same day): A RARE CARD THAT HITS THE ENEMY GATE FOR 10, 1.4 S AFTER IT IS CAST", copied the same way; appended 2026-12-12 after that: the lab header's block "SPARK CLOUD (2026-12-12): NOT MEASURED. SPARK AS A STORM CLOUD, AN OPT-IN RULE NO SYSTEM SETS", copied the same way; appended 2026-12-14 after that: the lab header's block "ROUND FIVE (2026-12-14): NOT MEASURED", copied the same way (the METEOR and SPARK CLOUD blocks gained their "SINCE 2026-12-14" line the same day); "(RUN)" means the lab header's RUN section, and "above" in the copied blocks means the lab header) =====
+//   GATE DAMAGE, AND A CARD THAT DOUBLES THE TOWERS' FIRE FOR A RAID", copied the same way; appended 2026-12-09 after that: the lab header's block "GUARDS PUSH 1.5 (2026-12-09): EACH GUARD PUSHES 1.5 ON ROUND FOUR", copied the same way; appended 2026-12-10 after that: the lab header's block "SHIELD 15, GUARD 2, QUICK MARCH 2 (2026-12-10): GATE SHIELD +15 ON ROUND FOUR, THE GUARD CARD AND QUICK MARCH COST 2", copied the same way; appended 2026-12-12 after that: the lab header's block "METEOR (2026-12-12; built that day as Fireball, renamed and priced the same day): A RARE CARD THAT HITS THE ENEMY GATE FOR 10, 1.4 S AFTER IT IS CAST", copied the same way; appended 2026-12-12 after that: the lab header's block "SPARK CLOUD (2026-12-12): NOT MEASURED. SPARK AS A STORM CLOUD, AN OPT-IN RULE NO SYSTEM SETS", copied the same way; appended 2026-12-14 after that: the lab header's block "ROUND FIVE (2026-12-14): NOT MEASURED", copied the same way (the METEOR and SPARK CLOUD blocks gained their "SINCE 2026-12-14" line the same day); appended 2026-12-18 after that: the lab header's block "THE LOCK COSTS A RE-ROLL (2026-12-18): NOT MEASURED", copied the same way; "(RUN)" means the lab header's RUN section, and "above" in the copied blocks means the lab header) =====
 // ===== THE TARGETS (Claude's picks; a draw is half a win; the Best bot = adaptive, re-fitted per system) =====
 //   T1 raids a match within 15% of Base (Best bot mirrors; tabs 2 to 5).
 //   T2 the share of matches ending before the 2:00 cap within 15% of Base.
@@ -1805,6 +1819,32 @@
 //   pool 13 with meteor last, the cloud exactly { back 3, fwd 15, delay 0.3 } on round5 and absent elsewhere, buffs.mode 'refresh' on round5
 //   and 'topup' elsewhere; a replayed Rally, Quick march and Overclock end at t + time on round5 and at t + min(left + time, 2 x time) on
 //   round4; round5 plays round4's bot pairs, lab and page identical) and check.mjs --only rules.
+//   THE LOCK COSTS A RE-ROLL (2026-12-18): NOT MEASURED (step 1 of .plans\ltw-lock-rule-flag-music.md)
+//   WHAT CHANGED: round5 only, data only, no rules code. Its SYSTEMS entry gains slots { lockDeal: 'empty' }, merged over what it
+//   inherits; RULES keeps lockDeal 'unlocked' and no other system changes. The auto deal then waits until no card is held at all
+//   (DEALING, THE RE-ROLL AND THE LOCK below), so on round5: with a card locked, playing the other two deals nothing and leaves both
+//   slots empty, energy unchanged; a Re-roll in that state costs slots.flat (1), fills the two empty slots and leaves the locked card
+//   (a private deal { why: 'reroll', kept }); playing the locked card while the other two slots are empty frees the lock and deals
+//   three cards free (deal { why: 'auto' }, no kept); locking your last held card deals nothing (there is no lock-skip); with nothing
+//   locked, playing all three deals three free, as before. needDeal, autoDeal, lockSlot and refill are unchanged: they already read
+//   R.slots.lockDeal. The round5 rule string names it as the fourth change.
+//   WHOSE: the change is the designer's (2026-12-18, after playing the game: "when you lock a card and you use the other two, it also
+//   gives you a free re-roll. In that sense, I think you should have to press re-roll, and you shouldn't get a free re-roll."). Claude's:
+//   putting it on round5 through the switch the rules already had, rather than in RULES.
+//   THE BOTS WERE NOT RE-FITTED. Only round5's Best bot changed: ADAPT_SYS.round5.lockSkip 1 -> 0 (lockBar stays 4; nothing else in
+//   ADAPT_SYS, MIX_SYS, BOTS or any script). Why: with lockDeal 'empty' and lockSkip 1 the Best bot holding one unwanted card would
+//   lock it, get no cards, release it on its next decision (want is -1) and lock it again; with lockSkip 0 and lockBar 4 a locked card
+//   with empty slots beside it leads to a paid Re-roll (top is -99 when only the wanted card is held). The lockSkip script (fixed
+//   lockSkip 1; scriptOk still allows it on round5) was not changed and keeps that lock and release pattern on round5.
+//   THE OLDER MEASUREMENT (THE ANSWERS, question 2, and CHANGES, "Lock"; read on Base's rules on 2026-11-24, not on round5): under
+//   lockDeal 'empty' the lock cost the bot that used it (a lockBar 2 bot 40.8%, lockBar 0 40.0% and rareLock 37.0% against a bot that
+//   never locks) and the Best bot left it alone. Whether that holds on round5 is not known.
+//   NOT MEASURED: no bot match was played to measure round5 with this rule. Every figure in this header was read on other rules, and
+//   round5's Best bot loses the lock-skip its numbers were fitted with.
+//   PROOF AT BUILD: `--parity`, `--determinism`, tools\slots-parity.mjs (identity rule: round5 has lockDeal 'empty' and ADAPT_SYS.round5
+//   lockSkip 0, every other system 'unlocked'; on round5 no lock-skip deal and no auto deal that keeps a card, in the bot matches and the
+//   hand-driven lists) and check.mjs --only rules (round5's deal rules above by inputs, and six seeded Best bot mirrors on round5 with
+//   no lock and release repeated on one slot more than twice running and no wait over 15 s with an empty slot while a Re-roll is affordable).
 //
 
 (function (g) {
@@ -1812,7 +1852,7 @@
   const TWC = (g.TWC = g.TWC || {});
 
 // ======================================================================================================================================
-// RULES to playMatch: copied from tools\slots-sim.mjs (lab lines 1967 to 3416); only a leading `export ` dropped
+// RULES to playMatch: copied from tools\slots-sim.mjs (lab lines 2001 to 3453); only a leading `export ` dropped
 // ======================================================================================================================================
 const RULES = {
   dt: 0.1, lane: 100, gateHp: 75, timeCap: 120,                        // gateHp: first draft 30 (sheet 5); round 1 60; round 2 75 (pace after the short pin)
@@ -1877,7 +1917,7 @@ const RULES = {
   // locked (Re-roll and the auto deal leave it); surge { high, cool } = a paid Re-roll raises the price to `high` for `cool` s, and a
   // Re-roll inside that time restarts it
   // lockDeal: 'unlocked' = the auto deal comes when every UNLOCKED slot is empty (the rule settled in chat); 'empty' (a measured
-  // variant) = only when no card is held at all, so with a locked card the other slots are refilled by a paid Re-roll alone
+  // variant; round5 sets it since 2026-12-18) = only when no card is held at all, so with a locked card the other slots are refilled by a paid Re-roll alone
   slots: { n: 3, each: 1, fill: 0, auto: true, flat: 0, lock: false, lockDeal: 'unlocked', surge: null },
   belt: { n: 3, every: 2, clock: 3.5, bank: 2 },                         // first draft bank 1 (a reflex race: 100 v 450 ms 19 points)
   marks: [30, 45]
@@ -1945,10 +1985,11 @@ const SYSTEMS = [
                              cards: { barricade: { cost: 2, time: 4, reset: true, raid: false, half: false, shove: { speed: 100, inset: 1 } }, gshield: { hp: 10 }, rally: { guards: true, time: 6 }, march: { time: 6, cost: 2 }, garrison: { cost: 2 } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
                              over: null, capBy: 'hp', timeCap: 600, open: true, late: null, botSpan: 120, botLeast: 30, tower: { stop: 10 } }) },
   // ROUND FIVE (2026-12-14): round4 with three changes, all three the designer's: the pool deals the Meteor (thirteen cards, meteor last), Spark is a storm cloud (cards.spark.cloud { back 3, fwd 15, delay 0.3 }) and a buff played again starts its time again (buffs.mode 'refresh': Rally, Quick march and Overclock); not measured, the bots not re-fitted (ROUND FIVE in the header). In SHIP since 2026-12-14.
-  { id: 'round5', deal: 'slots', status: 'candidate', name: 'Round five', r3: true, rule: 'Round four with three changes: the Meteor is dealt, Spark is a storm cloud, and a buff played again starts its time again.',
+  // THE LOCK COSTS A RE-ROLL (2026-12-18): round5 only: slots.lockDeal 'empty', so while a card is locked new cards come only by a paid Re-roll (the designer's; not measured: THE LOCK COSTS A RE-ROLL in the header).
+  { id: 'round5', deal: 'slots', status: 'candidate', name: 'Round five', r3: true, rule: 'Round four with four changes: the Meteor is dealt, Spark is a storm cloud, a buff played again starts its time again, and while a card is locked new cards come only by a Re-roll.',
     R: merge(clone(BASE7), { pool: [...POOL8, 'garrison', 'gshield', 'barricade', 'bombard', 'meteor'], line: { guardMode: 'post', min: 22, max: 78 }, post: { start: 1, max: 4, push: 1.5, dps: 2, half: true },
                              cards: { barricade: { cost: 2, time: 4, reset: true, raid: false, half: false, shove: { speed: 100, inset: 1 } }, gshield: { hp: 15 }, rally: { guards: true, time: 6 }, march: { time: 6, cost: 2 }, garrison: { cost: 2 }, spark: { cloud: { back: 3, fwd: 15, delay: 0.3 } } }, units: { giant: { push: 6, hp: 100, dps: 3 } },
-                             over: null, capBy: 'hp', timeCap: 600, open: true, late: null, botSpan: 120, botLeast: 30, tower: { stop: 10 }, buffs: { mode: 'refresh' } }) }
+                             over: null, capBy: 'hp', timeCap: 600, open: true, late: null, botSpan: 120, botLeast: 30, tower: { stop: 10 }, buffs: { mode: 'refresh' }, slots: { lockDeal: 'empty' } }) }
 ];
 const CARD_IDS = ['brute', 'chargers', 'squad', 'rally', 'march', 'shield', 'upgrade', 'overclock', 'giant', 'spark', 'guards', 'archer', 'garrison', 'gshield', 'barricade', 'trap', 'bombard', 'meteor'];
 const ARMY = ['brute', 'squad', 'giant', 'archer'];
@@ -2341,7 +2382,8 @@ function refill(m, s, why) {                    // slots: every slot but the loc
 const needDeal = (m, s) => m.R.slots.auto && !s.slots.some((c, k) => c && (m.R.slots.lockDeal === 'empty' || k !== s.lock));
 function autoDeal(m, s) { if (needDeal(m, s)) refill(m, s, 'auto'); }
 // sheet 7: lock / unlock one held card. { type: 'lock', slot }: the slot holding the lock = unlock; another held slot = the lock moves there;
-// slot -1 = unlock. Free and instant. Locking your last other-than-empty card leaves every unlocked slot empty, so new cards are dealt.
+// slot -1 = unlock. Free and instant. Locking your last other-than-empty card leaves every unlocked slot empty, so new cards are dealt
+// (with slots.lockDeal 'empty', round5 since 2026-12-18, a card is still held, so nothing is dealt).
 function lockSlot(m, s, k) {
   if (SYS[m.system].deal !== 'slots' || !m.R.slots.lock) return false;
   if (k === -1) { if (s.lock < 0) return false; s.lock = -1; ev(m, 'lock', s.i, { slot: -1, card: null, private: true }); return true; }
@@ -3121,7 +3163,8 @@ const ADAPT_SYS = {
   round4: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":1,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6},
   round4b: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":1,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6},
   // ROUND FIVE (2026-12-14): round4's numbers copied as they are, not re-fitted (b_spark -99: the Best bot never plays the cloud)
-  round5: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":1,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6}
+  // THE LOCK COSTS A RE-ROLL (2026-12-18): lockSkip 1 -> 0 (round5 has lockDeal 'empty', so a lock-skip deals nothing); lockBar stays 4; not re-fitted
+  round5: {"bar":4,"perE":1.5,"saveGap":5,"waste":0.3,"rollBar":5,"rerollBar":4,"hurry":99,"b_overclock":99,"k_giant":0.5,"b_march":-1,"b_spark":-99,"b_chargers":-6,"b_rally":-4,"k_upgrade":0.75,"pinAware":0.5,"b_brute":1,"k_march":2,"lockSkip":0,"bigGap":0,"bigWait":6,"lockBar":4,"b_garrison":2,"k_garrison":2,"k_gshield":0.75,"b_gshield":4,"b_barricade":4,"h_giant":3,"h_spark":0,"b_giant":-1,"w_spark":0,"h_barricade":6}
 };
 // the default Rival's per-system numbers (a bot knob, not a rule): wrong = the share of its takes that are a random other option
 const MIX_SYS = { slots6: {}, base: {}, defence: {}, charge: {}, surge: {}, overcharge: {}, round2: {}, round3: {}, round3b: {}, round4: {}, round4b: {}, round5: {} };

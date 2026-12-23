@@ -57,6 +57,27 @@
    a was naming the three changes and one more wasNote sentence: the figures were measured on Round four and not again on Round five.
    This page does not draw the Meteor's streak, the cloud or the flags: the view's stand-ins show (a plain gate hit, the old Spark bolts).
 
+   ONE PADLOCK, THE LOCK'S JUICE AND THE RE-ROLL GUARD (2026-12-18, step 4 of .plans/ltw-lock-rule-flag-music.md, Contract D; step 1 made
+   round5's rule: R.slots.lockDeal 'empty'). On every tab with the lock, read from the dock as shown (dockOf, so a tap on its way counts):
+     D1  a held card's padlock tab is offered (drawn and touchable) only while no card is locked, or on the locked card itself
+         (offerOf); parts() gives tab null for a hidden one, keeps its lockHit (the corner stays out of the card's play area) and
+         says lockOn true or false.
+     D2  a touch on a hidden tab's place sends nothing and plays no card: the locked card's tab shakes with "One lock at a time"
+         (U.nopeLock is the locked slot). The rules still take a lock on any held card; only the dock no longer offers the move.
+     D3  targets().lock(i) is null for a hidden tab, and no hint points at one.
+     D4  the juice (DOCK_FEEL.lock and its numbers): a card that becomes locked squashes and pops its tab (lockPop, lockPopTime) and
+         its gold frame sweeps on (lockSweep); the other held cards' tabs shrink away (lockOut), lockStagger apart in slot order; when
+         the lock goes they pop back with a small overshoot (lockIn). A card dealt while a lock is on arrives with no tab. The clocks
+         (U.tabHid, U.tabT, U.popT / popSlot, U.sweepT / sweepSlot, U.lockPrev) are set in step whatever the switch says; with
+         lock false the tabs come and go at once and nothing pops.
+     D5  the Re-roll guard (DOCK_FEEL.guard, guardTime): for guardTime seconds after a free deal lands for you (U.autoT) a touch on
+         Re-roll sends nothing and says nothing, and the button is drawn dimmed, easing back to full by the end; not after a paid
+         Re-roll or the opening deal. With guard false the button behaves as before.
+     D6  the rule sentence follows R.slots.lockDeal: 'unlocked' keeps its words; 'empty' (round5) says new cards come free only when
+         all three slots are empty, so with a card locked the empty slots fill only by a Re-roll.
+     D7  FACTS.round5.was.lockDeal 'unlocked': the first "What the bots found" line says the figures were read before the lock change
+         of 2026-12-18, and the lock line among the weak lines says the free swap was measured before it.
+
    The match, the Rival, the start screen with the Rival picker, the hint bubble, the refusal ring, the result card and capture
    auto-play belong to the shared session (TWC.slotsView.session). This file supplies, once for all four tabs:
      FACTS        the measured lines each tab shows (top of the file; source: the lab header, tools\slots-sim.mjs, as round three's
@@ -195,6 +216,7 @@
                    and bombard (false: the figures were read with no Bombard in the pool; 2026-12-09)
                    and meteor (false: no Meteor in the pool), cloud (false: a Spark without cards.spark.cloud) and buffs (R.buffs.mode
                    at the time; round5, 2026-12-14)
+                   and lockDeal (R.slots.lockDeal at the time; round5, 2026-12-18: 'unlocked', before the lock change)
                    (any key may be left out). foundOf compares them with the tab's rules at load and, where any
                    differs, its first line says the figures are from the older rules and names each change (only the ones that
                    differ, numbers through fmt); with no was, or no difference, the line is as before. Update was (or drop it)
@@ -339,8 +361,10 @@
   // it, so its figures are round4's, every one, taken from FACTS.round4 as they stand. Its was is round4's plus the three changes (no Meteor
   // in the pool, no cloud, buffs that added their time), so wasOf names them in the first "What the bots found" line, and its wasNote adds
   // one sentence saying the figures were measured on Round four and not again on this tab.
+  // THE LOCK COSTS A RE-ROLL (2026-12-18, step 4 of .plans\ltw-lock-rule-flag-music.md, D7): round5 has slots.lockDeal 'empty' since that
+  // day and nothing was measured on it, so its was gains lockDeal 'unlocked' and wasOf says every figure was read before the lock change.
   FACTS.round5 = Object.assign({}, FACTS.round4, {
-    was: Object.assign({}, FACTS.round4.was, { meteor: false, cloud: false, buffs: 'topup' }),
+    was: Object.assign({}, FACTS.round4.was, { meteor: false, cloud: false, buffs: 'topup', lockDeal: 'unlocked' }),
     wasNote: FACTS.round4.wasNote + ' Every figure on this tab, the ones measured again included, was measured on Round four and not again on Round five: the Meteor, the Spark cloud and buffs that start their time again were never measured.',
   });
 
@@ -388,6 +412,7 @@
   const STACK = { name: 40, rows: [51, 61] };                                      // two stats on two rows (from the face top)
   const CARD_TAG = { y: 576, h: 12, px: 10 };                                      // a card's tag pill ("On 6 s", "BIG", "When raided"), under its middle
   const RAID_TAG = 'When raided';                                                  // the dimmed Barricade's tag (round three)
+  const LOCK_NOPE = 'One lock at a time';                                          // ONE PADLOCK (D2): a touch on a hidden tab's place
   const REROLL = { x: 242, y: 590, w: 106, h: 44 };
   const RR_PAD = 2;
   const EROW = { iconX: 21, numX: 31, pipX: 52, pipEnd: 234, pipY: 604, pipH: 16, gap: 2, tagY: 628 };
@@ -403,7 +428,14 @@
   // pip: the energy pip that has just filled swells by pipScale (a fraction) and eases back over pipTime seconds. hop: a card that has just
   // become payable (your energy first reaches its cost) lifts hopLift px and comes back once over hopTime seconds, ease-out. Both are small
   // transforms on the existing drawings, with no layout number touched; with both off the dock draws exactly what it drew before.
-  const DOCK_FEEL = { pip: true, pipTime: 0.26, pipScale: 0.45, hop: true, hopTime: 0.26, hopLift: 5 };
+  // ONE PADLOCK (2026-12-18, Contract D4 and D5 of .plans\ltw-lock-rule-flag-music.md): lock, the lock's juice: a card that becomes locked
+  // squashes and pops its tab (1 to 1 + lockPop and back over lockPopTime s) and its gold frame sweeps on over lockSweep s; the other held
+  // tabs shrink away over lockOut s, each lockStagger s after the one before it in slot order, and pop back over lockIn s with a small
+  // overshoot when the lock goes. guard, the Re-roll guard: for guardTime s after a free deal lands for you a Re-roll touch sends nothing
+  // and the button is dimmed, easing back. With lock false the tabs come and go at once; with guard false the button is as before.
+  const DOCK_FEEL = { pip: true, pipTime: 0.26, pipScale: 0.45, hop: true, hopTime: 0.26, hopLift: 5,
+    lock: true, lockOut: 0.15, lockIn: 0.22, lockStagger: 0.04, lockPop: 0.25, lockPopTime: 0.2, lockSweep: 0.25,
+    guard: true, guardTime: 0.5 };
   // The in-match hint bubbles (the pointing hand and the short line over a card or a padlock). Off by default since 2026-12-04 (Baz: the
   // hints "look like it wants me to click those" and confused the owner, who could not tell whether he was meant to buy what they point
   // at). The only switch is the `on` field below: no menu, no URL parameter sets it. `on: true` gives exactly the earlier behaviour.
@@ -429,6 +461,19 @@
   function shown(dk) { return (dk.slots || [null, null, null]).slice(0, 3); }
   function optAt(dk, slot) { return (dk.options || []).find((o) => o.slot === slot) || null; }
   function playPt(i) { return SLOT_R[i] ? K.centre(SLOT_R[i]) : null; }
+  // ONE PADLOCK (D1): slot i's padlock tab is offered (drawn and touchable) while it holds a card, the dock has the lock, and no card is
+  // locked or this is the locked card; hidden while another card is locked. dk: the dock as shown (dockOf).
+  function lockOf(dk) { return dk && dk.lockable ? num(dk.lock, -1) : -1; }
+  function offerOf(dk, i) { const l = lockOf(dk); return !!dk && !!dk.lockable && !!(dk.slots || [])[i] && (l < 0 || l === i); }
+  function hiddenOf(dk, i) { const l = lockOf(dk); return !!dk && !!dk.lockable && !!(dk.slots || [])[i] && l >= 0 && l !== i; }
+  // ONE PADLOCK (D5): how much of the Re-roll guard is left now, 1 when a free deal has just landed for you down to 0 at guardTime
+  // (0 outside it, or with DOCK_FEEL.guard off). Reads U.autoT, which step sets; never sets a clock.
+  function guardLeft(s) {
+    const U = s.ui;
+    if (!U || DOCK_FEEL.guard !== true) return 0;
+    const T = num(DOCK_FEEL.guardTime, 0), a = num(s.t, 0) - num(U.autoT, -9);
+    return T > 0 && a >= 0 && a < T ? 1 - a / T : 0;
+  }
   const FLY_TO = { x: (EROW.pipX + EROW.pipEnd) / 2, y: EROW.pipY + EROW.pipH / 2 };
   // The estimated width of a string at px (see EM_*), plus 3% for other fonts and rounding.
   function estW(str, px) {
@@ -543,7 +588,7 @@
     const cards = [];
     for (let i = 0; i < 3; i++) {
       const c = slots[i], r = SLOT_R[i];
-      if (!c) { cards.push({ slot: i, card: null, rect: r, play: null, lockHit: null, tab: null, locked: false, big: false, fill: 0, fill2: 0, tag: null, face: null, flame: null, needs: null, dim: 0 }); continue; }
+      if (!c) { cards.push({ slot: i, card: null, rect: r, play: null, lockHit: null, tab: null, lockOn: false, locked: false, big: false, fill: 0, fill2: 0, tag: null, face: null, flame: null, needs: null, dim: 0 }); continue; }
       const o = optAt(dk, i), cost = o ? num(o.cost, 0) : num(R.cards[c].cost, 0);
       const short = !!o && !o.playable && whyOf(s, c, dk) === 'energy';
       const hasBig = !!o && o.bigAt !== undefined, big = hasBig && !!o.big;
@@ -555,8 +600,11 @@
       const run = o ? runWord(o) : '';
       const tagText = big ? 'BIG' : raid ? RAID_TAG : run;
       const tw = big ? 34 : raid ? Math.ceil(estW(RAID_TAG, CARD_TAG.px)) + 12 : 46;
+      // ONE PADLOCK (D1): tab is the drawn tab while it is offered (null while another card is locked); lockHit stays the corner's
+      // touch area on every held card (a hidden tab's place answers "One lock at a time" and is never part of the card's play area)
+      const on = offerOf(dk, i);
       cards.push({
-        slot: i, card: c, rect: r, play: padR(r, CARD_PAD, CARD_PAD), lockHit: dk.lockable ? LOCK_HIT[i] : null, tab: dk.lockable ? TAB_R[i] : null,
+        slot: i, card: c, rect: r, play: padR(r, CARD_PAD, CARD_PAD), lockHit: dk.lockable ? LOCK_HIT[i] : null, tab: on ? TAB_R[i] : null, lockOn: on,
         locked: lock === i, big, bigAt: hasBig ? o.bigAt : null, cost, fill, fill2, needs,
         dim: !o ? 0.6 : o.playable ? 0 : fill > 0 ? 0.55 : 0.75,
         tag: tagText ? { text: tagText, key: big ? 'crystal' : raid ? 'stoneDark' : 'hp', size: CARD_TAG.px, rect: { x: r.x + r.w / 2 - tw / 2, y: CARD_TAG.y, w: tw, h: CARD_TAG.h } } : null,
@@ -596,6 +644,12 @@
       rivalT: -99, rivalRerollT: -99, rivalLast: null, rivalBig: false,
       nopeSlot: -1, nopeBtn: null, nopeLock: -1,
       ruleT: 0,                 // seconds the rule hint's condition has held (it stops after a while)
+      // ONE PADLOCK (D4): the tabs' clocks, set in step whatever DOCK_FEEL.lock says
+      lockPrev: lockOf(dk),     // the locked slot as shown on the last step (-1 none)
+      tabHid: [0, 1, 2].map((i) => hiddenOf(dk, i)),   // each slot's tab hidden (D1) as of the last step
+      tabT: [-9, -9, -9],       // when each tab's last shrink (hidden) or pop back (shown) starts; -99 hidden at once (dealt under a lock)
+      popT: -9, popSlot: -1,    // when a card last became locked, and which (its tab squashes and pops)
+      sweepT: -9, sweepSlot: -1,   // the same moment and slot, for the gold frame's sweep
     };
   }
 
@@ -663,6 +717,21 @@
       if (!s.m.over && was && was.short && was.card === c && o && o.playable && U.fillT[i] < s.t) U.hopT[i] = s.t;
       U.shortPrev[i] = { card: c || null, short };
     }
+    // ONE PADLOCK (D4): the lock's clocks, from the dock as shown, set here whatever DOCK_FEEL.lock says (a switch only decides what is
+    // drawn). A card that has just become locked: its tab pops and its frame sweeps on. A held tab that turns hidden with the same card
+    // in its slot shrinks away; one that turns hidden because its card was just dealt under the lock is hidden at once (no tab, no
+    // animation); one that comes back with the same card pops back. Each kind of change is staggered in slot order.
+    const lockNow = lockOf(dk), stg = Math.max(0, num(DOCK_FEEL.lockStagger, 0));
+    if (lockNow !== U.lockPrev && lockNow >= 0) { U.popT = s.t; U.popSlot = lockNow; U.sweepT = s.t; U.sweepSlot = lockNow; }
+    U.lockPrev = lockNow;
+    let nOut = 0, nIn = 0;
+    for (let i = 0; i < 3; i++) {
+      const hid = hiddenOf(dk, i);
+      if (hid === U.tabHid[i]) continue;
+      const same = !!now[i] && U.prev[i] === now[i];
+      U.tabT[i] = hid ? (same ? s.t + stg * nOut++ : -99) : (same ? s.t + stg * nIn++ : -9);
+      U.tabHid[i] = hid;
+    }
     U.prev = shown(dk);
     // SHOWN AHEAD (B4): a tap the rules refused after its look was shown comes back with the shake and the reason
     if (V.aheadDone) for (const d of V.aheadDone(s)) {
@@ -701,11 +770,16 @@
 
   /* ------------------------------------------------------------------ input (on 'down' only: one tap, one input) */
   // What a point touches: the Re-roll button, a held card's padlock tab, the rest of a card that is one of your options, or null.
+  // ONE PADLOCK (D1, D2): a held card's tab is touchable only while it is offered (offerOf); the place of a hidden one gives
+  // { id: 'lockNo<k>', refuse: <the locked slot> }, which sends nothing. The card's play area still leaves out that corner.
   function hitAt(s, x, y) {
     const dk = dockOf(s);
     if (K.inRect(x, y, padR(REROLL, RR_PAD, RR_PAD))) return { id: 'reroll' };
     if (dk.lockable) {
-      for (let k = 0; k < 3; k++) if (dk.slots[k] && K.inRect(x, y, LOCK_HIT[k])) return { id: 'lock' + k, lock: k, rect: TAB_R[k] };
+      for (let k = 0; k < 3; k++) {
+        if (!dk.slots[k] || !K.inRect(x, y, LOCK_HIT[k])) continue;
+        return offerOf(dk, k) ? { id: 'lock' + k, lock: k, rect: TAB_R[k] } : { id: 'lockNo' + k, refuse: lockOf(dk) };
+      }
     }
     for (const o of dk.options || []) {
       const r = SLOT_R[o.slot];
@@ -720,7 +794,14 @@
       const h = hitAt(s, x, y);
       s.ptr.id = h && h.id ? h.id : null;
       if (!h) return;
+      // ONE PADLOCK (D5): inside the Re-roll guard a touch on Re-roll sends nothing, shows no words and no press
+      if (h.id === 'reroll' && guardLeft(s) > 0) { s.ptr.id = null; return; }
       U.nopeSlot = -1; U.nopeBtn = null; U.nopeLock = -1;
+      // ONE PADLOCK (D2): a hidden tab's place sends nothing; the locked card's tab shakes and says why
+      if (h.refuse !== undefined) {
+        if (TAB_R[h.refuse]) { U.nopeLock = h.refuse; V.nope(s, TAB_R[h.refuse], LOCK_NOPE); }
+        return;
+      }
       if (h.id === 'reroll') {
         const dk = dockOf(s);
         if (!V.send(s, { type: 'reroll' })) { U.nopeBtn = 'reroll'; V.nope(s, REROLL, 'Need ' + fmt(dk.rerollCost)); }
@@ -746,7 +827,8 @@
   // The rule hint follows the rules in force: with a Barricade that works only when raided (round three) it is about locking a
   // dimmed one for the next raid; else with big versions (round two) about waiting for one; else (Base) about the lock.
   function raidOnly(R) { return !!(R.cards.barricade && R.cards.barricade.raid); }
-  function dimmedOpt(dk) { return (dk.options || []).find((o) => o.needs === 'raid' && o.slot !== num(dk.lock, -1)) || null; }
+  // ONE PADLOCK (D3): only a dimmed Barricade whose padlock is offered (no card locked), so no hint points at a hidden tab
+  function dimmedOpt(dk) { return (dk.options || []).find((o) => o.needs === 'raid' && o.slot !== num(dk.lock, -1) && offerOf(dk, o.slot)) || null; }
   function waitOpt(dk) { return (dk.options || []).find((o) => o.bigAt !== undefined && !o.big) || null; }
   function ruleWanted(s, dk) {
     if (num(s.ui.plays, 0) < 1) return false;
@@ -823,10 +905,16 @@
       TWC.path.begin(ctx); TWC.path.rrect(ctx, r.x + 1, r.y + lip + 3, r.w - 2, fh, 11);
       ctx.fillStyle = th.c.shade; ctx.fill();
     }
-    if (part.locked) {                                // the locked card: a gold frame round the whole button
-      TWC.path.begin(ctx); TWC.path.rrect(ctx, r.x - 3, r.y - 3, r.w + 6, r.h + 6, 14);
+    // the locked card: a gold frame round the whole button. ONE PADLOCK (D4): o.sweep (0 to 1, only just after the card became locked
+    // with DOCK_FEEL.lock on) draws that share of it, starting at the path's start and running round; otherwise the whole frame as before
+    const sweep = typeof o.sweep === 'number' ? K.c01(o.sweep) : 1;
+    if (part.locked && sweep > 0) {
+      const fw = r.w + 6, fh2 = r.h + 6, per = 2 * (fw + fh2) - (8 - 2 * Math.PI) * 14;   // the frame's length round its rounded corners
+      if (sweep < 1) { ctx.save(); ctx.setLineDash([per * sweep, per + 1]); }
+      TWC.path.begin(ctx); TWC.path.rrect(ctx, r.x - 3, r.y - 3, fw, fh2, 14);
       ctx.strokeStyle = TWC.rgba(th.c.ink, 0.8); ctx.lineWidth = 6; ctx.stroke();
       ctx.strokeStyle = TWC.col(th, 'gold'); ctx.lineWidth = 3.5; ctx.stroke();
+      if (sweep < 1) ctx.restore();
     }
     if (o.rareK > 0) {                                // a rare just arrived: a gold halo that fades
       TWC.path.begin(ctx); TWC.path.rrect(ctx, r.x - 5, top - 5, r.w + 10, fh + 10, 15);
@@ -891,16 +979,58 @@
     ctx.restore();
   }
   // The padlock tab on a held card's top-left corner: open on an unlocked card, closed and gold on the locked one.
-  function drawTab(ctx, th, s, k, locked) {
+  // ONE PADLOCK (D4): look { k, a } is the tab's size and alpha from tabLook (1, 1 at rest, so the calls are as before); with
+  // DOCK_FEEL.lock on, the tab of a card that has just become locked squashes and pops on top of the press effect (popOf).
+  function drawTab(ctx, th, s, k, locked, look) {
     const U = s.ui, t = TAB_R[k], held = s.ptr.down && s.ptr.id === 'lock' + k;
     const pk = U.lockSlot === k ? K.pressK(s, U.lockT, 0.3) : 0;
     const dx = U.nopeLock === k ? K.shakeX(s) : 0, dy = held ? 1.5 : 0, sc = 1 + 0.12 * pk;
+    const lk = look ? num(look.k, 1) : 1, la = look ? K.c01(num(look.a, 1)) : 1, pop = popOf(s, k);
+    const sx = sc * lk * pop.x, sy = sc * lk * pop.y;
     const cx = t.x + t.w / 2 + dx, cy = t.y + t.h / 2 + dy;
     ctx.save();
-    ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
+    if (la < 1) ctx.globalAlpha *= la;
+    ctx.translate(cx, cy); ctx.scale(sx, sy); ctx.translate(-cx, -cy);
     TWC.shape.rrect(ctx, th, t.x + dx, t.y + dy, t.w, t.h, 9, locked ? 'gold' : 'panelDark', { stroke: 'ink', lw: 0.9 });
     K.padlock(ctx, cx, cy, 21, locked, th);
     ctx.restore();
+  }
+  // ONE PADLOCK (D4): the squash and pop of slot k's tab, { x, y } scales (1, 1 outside it or with DOCK_FEEL.lock off). Over lockPopTime
+  // s it grows to 1 + lockPop and back; for the first 40% it is also squashed (wider and flatter). Reads the clock step set.
+  function popOf(s, k) {
+    const U = s.ui, none = { x: 1, y: 1 };
+    if (DOCK_FEEL.lock !== true || U.popSlot !== k) return none;
+    const T = num(DOCK_FEEL.lockPopTime, 0), u = T > 0 ? (num(s.t, 0) - num(U.popT, -9)) / T : 1;
+    if (!(u >= 0 && u < 1)) return none;
+    const p = num(DOCK_FEEL.lockPop, 0), g = p * Math.sin(Math.PI * u), q = u < 0.4 ? 0.5 * p * Math.sin(Math.PI * u / 0.4) : 0;
+    return { x: 1 + g + q, y: 1 + g - q };
+  }
+  // ONE PADLOCK (D4): the share of slot i's gold frame drawn now while it sweeps on (0 to 1), or undefined for the whole frame (not
+  // locked, DOCK_FEEL.lock off, or past lockSweep). A card locked since the last step (step has not seen it yet) starts at 0.
+  function sweepOf(s, i, part) {
+    const U = s.ui;
+    if (DOCK_FEEL.lock !== true || !part || !part.locked) return undefined;
+    if (U.lockPrev !== i) return 0;
+    if (U.sweepSlot !== i) return undefined;
+    const T = num(DOCK_FEEL.lockSweep, 0), u = T > 0 ? (num(s.t, 0) - num(U.sweepT, -9)) / T : 1;
+    return u >= 0 && u < 1 ? ease(u) : undefined;
+  }
+  // ONE PADLOCK (D4): how slot i's tab is drawn now, { k: size, a: alpha }, or null when it is not drawn. With DOCK_FEEL.lock off it
+  // follows D1 at once (offered: full size; hidden: nothing). With it on it eases from the clocks step set: a tab going hidden shrinks
+  // and fades over lockOut s from U.tabT, one coming back pops from nothing with a small overshoot over lockIn s.
+  function tabLook(s, dk, i) {
+    const U = s.ui, full = { k: 1, a: 1 };
+    if (DOCK_FEEL.lock !== true) return hiddenOf(dk, i) ? null : full;
+    // a card dealt under the lock since the last step (step has not seen it yet): no tab, as step will decide
+    if (!U.tabHid[i] && hiddenOf(dk, i) && U.prev[i] !== shown(dk)[i]) return null;
+    if (U.tabHid[i]) {
+      const k = (num(s.t, 0) - num(U.tabT[i], -99)) / Math.max(0.01, num(DOCK_FEEL.lockOut, 0.15));
+      if (k >= 1) return null;
+      return k <= 0 ? full : { k: 1 - ease(k), a: 1 - k };
+    }
+    const k = (num(s.t, 0) - num(U.tabT[i], -9)) / Math.max(0.01, num(DOCK_FEEL.lockIn, 0.22));
+    if (k >= 1) return full;
+    return k <= 0 ? null : { k: TWC.ease.outBack(k), a: K.c01(3 * k) };
   }
   function drawFrame(ctx, th, r) {
     const SK = (th && th.skin) || {}, PC = th && th.pieces;
@@ -946,6 +1076,8 @@
         dx: U.nopeSlot === i ? K.shakeX(s) : 0,
         rareK: 1 - K.c01((s.t - U.rareT[i]) / 1.1),
       };
+      const sw = sweepOf(s, i, part);                  // ONE PADLOCK (D4): the locked frame sweeping on (undefined: the whole frame)
+      if (sw !== undefined) opts.sweep = sw;
       const fk = (s.t - U.fillT[i]) / (U.flip[i] ? FLIP_DUR : 0.3);
       if (fk >= 0 && fk < 1 && !U.flip[i]) { opts.scale = 0.86 + 0.14 * TWC.ease.outBack(K.c01(fk)); opts.popK = 1 - fk; }
       const hop = hopOf(s, i);                         // juice item 8: a card that has just become payable hops once (0 outside it)
@@ -960,12 +1092,15 @@
       } else drawCardBtn(ctx, th, s, part, opts);
       if (hop) ctx.restore();
     }
-    // the padlock tabs, over their own cards only (a held card that is showing; an empty slot has none); a hopping card's tab hops with it
+    // the padlock tabs, over their own cards only (a held card that is showing; an empty slot has none); a hopping card's tab hops with it.
+    // ONE PADLOCK (D1, D4): only an offered tab, or (DOCK_FEEL.lock on) one still shrinking away or popping back (tabLook)
     for (let i = 0; i < 3; i++) {
-      if (!(cards[i] && P.cards[i].tab)) continue;
+      if (!(cards[i] && P.cards[i].lockHit)) continue;
+      const look = tabLook(s, dk, i);
+      if (!look) continue;
       const hop = hopOf(s, i);
       if (hop) { ctx.save(); ctx.translate(0, -hop); }
-      drawTab(ctx, th, s, i, P.cards[i].locked);
+      drawTab(ctx, th, s, i, P.cards[i].locked, look);
       if (hop) ctx.restore();
     }
     const rk = (s.t - U.autoT) / AUTO_RING;              // after a free deal: a gold ring across the row
@@ -1023,9 +1158,11 @@
   function drawReroll(ctx, th, s, P) {
     const U = s.ui, DR = TWC.draw, b = REROLL, rr = P.reroll;
     const held = s.ptr.down && s.ptr.id === 'reroll', pk = K.pressK(s, U.rerollT, 0.3);
+    // ONE PADLOCK (D5): inside the Re-roll guard the button is dimmed, easing back to full by the end of guardTime
+    const gl = guardLeft(s), gdim = gl > 0 ? 0.55 * (1 - (1 - gl) * (1 - gl)) : 0;
     ctx.save();
     ctx.translate(U.nopeBtn === 'reroll' ? K.shakeX(s) : 0, 0);
-    K.button(ctx, th, b.x, b.y, b.w, b.h, rr.label, { colourKey: 'you', pressed: Math.max(held ? 1 : 0, pk), dim: rr.can ? 0 : 0.55, size: 15 });
+    K.button(ctx, th, b.x, b.y, b.w, b.h, rr.label, { colourKey: 'you', pressed: Math.max(held ? 1 : 0, pk), dim: Math.max(rr.can ? 0 : 0.55, gdim), size: 15 });
     ctx.restore();
   }
 
@@ -1114,7 +1251,8 @@
         return o ? playPt(o.slot) : null;
       },
       option: playPt,
-      lock(i) { return dk && dk.lockable && LOCK_HIT[i] && dk.slots && dk.slots[i] ? K.centre(LOCK_HIT[i]) : null; },
+      // ONE PADLOCK (D3): null for an empty slot and for a hidden tab (another card is locked)
+      lock(i) { return dk && LOCK_HIT[i] && offerOf(dk, i) ? K.centre(LOCK_HIT[i]) : null; },
       reroll: K.centre(REROLL),
       again: s && s.m && s.m.over ? K.centre(L.again) : null,
       play: K.centre(L.play),
@@ -1130,9 +1268,14 @@
   function times(n) { return n === 2 ? 'twice' : fmt(n) + ' times'; }
   function thousands(n) { return String(Math.round(num(n, 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function andList(a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || ''; }
+  // ONE PADLOCK (D6, 2026-12-18): the lock's words follow R.slots.lockDeal; 'unlocked' keeps the words as they were, 'empty' (round5)
+  // says new cards come free only when all three slots are empty, so with a card locked the empty slots fill only by a Re-roll
   function sharedRule(R) {
-    return 'On every tab, Re-roll costs a flat ' + fmt(R.slots.flat) + ' energy and swaps every card you have not locked. Tap a card\'s padlock to lock it (one card at a time, free; tap again to free it): ' +
-      'a Re-roll and the new deal leave it where it is, and new cards come the moment every unlocked slot is empty.';
+    const head = 'On every tab, Re-roll costs a flat ' + fmt(R.slots.flat) + ' energy and swaps every card you have not locked. Tap a card\'s padlock to lock it (one card at a time, free; tap again to free it): ';
+    if (R.slots.lockDeal === 'empty') {
+      return head + 'a Re-roll leaves it where it is. On this tab new cards come free only when all three slots are empty, so with a card locked the empty slots fill only by a Re-roll.';
+    }
+    return head + 'a Re-roll and the new deal leave it where it is, and new cards come the moment every unlocked slot is empty.';
   }
   const COUNT_WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
   // GUARDS STOP AT THE MIDDLE (2026-12-08, V6): what the rule text says of guards on rules with post.half (truthy)
@@ -1356,6 +1499,12 @@
       ch.push(R.buffs.mode === 'topup' ? 'a Rally, Quick march or Overclock played while it runs now adds its time (it started its time again when this was measured)'
         : 'a Rally, Quick march or Overclock played while it runs now starts its time again (it added its time when this was measured)');
     }
+    // THE LOCK COSTS A RE-ROLL (2026-12-18, D7): round5's figures were read with lockDeal 'unlocked' (was.lockDeal); 'empty' since that day
+    const LD = R.slots && R.slots.lockDeal;
+    if (typeof W.lockDeal === 'string' && typeof LD === 'string' && W.lockDeal !== LD) {
+      ch.push(LD === 'empty' ? 'new cards now come free only when all three slots are empty, so with a card locked the empty slots fill only by a Re-roll (the lock change of 2026-12-18: every figure here was read before it, when free cards came once every unlocked slot was empty)'
+        : 'new cards now come the moment every unlocked slot is empty (every figure here was read with a different lock rule)');
+    }
     return ch;
   }
   function foundOf(F, LAB, R) {
@@ -1376,11 +1525,16 @@
     ];
   }
   // The lock line comes first where FACTS has the tab's lock-skips (Base, Round two); round three's tabs have none in the lab header.
-  function weakOf(F) {
-    const lockLine = typeof F.skips === 'number'
-      ? ['The lock works as a free swap of two cards: lock your last unwanted card and two new cards are dealt at once, for nothing. Best bot does it about ' + fmt(F.skips) +
-        ' times a match, and a first-timer bot that never locks wins only ' + F.vsBest.toFixed(1) + '% against it.']
-      : [];
+  // THE LOCK COSTS A RE-ROLL (2026-12-18, D7): on rules with slots.lockDeal 'empty' (round5) the lock line says the free swap was
+  // measured before the lock change and no longer works; its figures are the same, nothing was measured again
+  function weakOf(F, R) {
+    const empty = !!(R && R.slots && R.slots.lockDeal === 'empty');
+    const lockLine = typeof F.skips !== 'number' ? []
+      : empty
+        ? ['Before the lock change of 2026-12-18 the lock worked as a free swap of two cards: lock your last unwanted card and two new cards were dealt at once, for nothing. Best bot did it about ' + fmt(F.skips) +
+          ' times a match, and a first-timer bot that never locks won only ' + F.vsBest.toFixed(1) + '% against it. Locking your last card now deals nothing; this was not measured again.']
+        : ['The lock works as a free swap of two cards: lock your last unwanted card and two new cards are dealt at once, for nothing. Best bot does it about ' + fmt(F.skips) +
+          ' times a match, and a first-timer bot that never locks wins only ' + F.vsBest.toFixed(1) + '% against it.'];
     return lockLine.concat(F.weak).slice(0, 3);
   }
   function stylesOf(F) { return STYLE_IDS.filter((id) => typeof F.styles[id] === 'number').map((id) => ({ id, score: F.styles[id] })); }
@@ -1417,7 +1571,7 @@
     };
     TWC.slotsModes[id] = {
       id, name: TAB[id], verb: VERB[id], runnable, make, status: V.status, targets, parts,
-      text: { rule: ruleOf(R, REF_ID ? RULES_OF[REF_ID] : null, REF_ID ? TAB[REF_ID] : ''), thumb: thumbOf(R), win: winOf(R), found: foundOf(F, FACTS.lab, R), weak: weakOf(F) },
+      text: { rule: ruleOf(R, REF_ID ? RULES_OF[REF_ID] : null, REF_ID ? TAB[REF_ID] : ''), thumb: thumbOf(R), win: winOf(R), found: foundOf(F, FACTS.lab, R), weak: weakOf(F, R) },
     };
   }
 })(globalThis);

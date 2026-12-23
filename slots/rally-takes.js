@@ -15,9 +15,19 @@
    edge), two ink ties round the pole at y 58 and 114, and the knob (a gold ball of radius 12 at y 38 with an ink edge and a white
    shine). No text. Every ink edge is 5 cell px wide. At scale 1 a cell px is PX (0.22) canvas px, so the pole stands 44 px (cell y
    48 to 248) and the cloth is 22 x 15 px. The picture's box, ink included, is cell x 113 to 239 and y 23 to 251 (BOX).
-   The cloth's colour is the side's own colour from the same source the board's push flags use (slots-view.js drawFlags paints the
-   cloth with TWC.paint(ctx, th, sideKey(s)), whose colour is TWC.col(th, 'you') for side 0 and TWC.col(th, 'foe') for side 1);
-   the literal fallbacks are the toy palette's (#2fa3dc and #f2685a). The two sides' pictures differ only in colour values.
+   picture(ctx, th, side) and cell() paint the cloth in the seat's colour from the same source the board's push flags use
+   (slots-view.js drawFlags paints the cloth with TWC.paint(ctx, th, sideKey(s)), whose colour is TWC.col(th, 'you') for side 0 and
+   TWC.col(th, 'foe') for side 1); the literal fallbacks are the toy palette's (#2fa3dc and #f2685a). The two sides' pictures differ
+   only in colour values. draw does the same unless it is handed the theme of the look that side wears (THE WORN LOOK'S COLOURS below).
+   THE WORN LOOK'S COLOURS (plan .plans/ltw-lock-rule-flag-music.md, "Contract F"). draw reads opts.wear once per call: a theme object
+   (the look's own theme, which the view passes only with looks worn, when the look brings no flag picture and has colours of its
+   own). It counts when it is an object whose c is an object and no valid opts.picture is given. Then the cloth and its light stripe
+   of that draw, from either seat, are the wear theme's own 'you' colours: the cloth opts.wear.c.you (the value TWC.col(opts.wear,
+   'you') gives; wearPal says why it is read directly), the stripe opts.wear.c.youLight; a value that is missing (not an own key) or
+   not a non-empty string keeps the seat's colour for that part. The ink,
+   the white, the gold, the wood, the dust, placement, poses, the mirror and timing still come from th and the seat. So a pack worn
+   on the top seat plants its own colour, not the seat's red. Without opts.wear (or with one that does not count) every draw call is
+   the same as before.
    Everything a flag does on screen is that one picture: (a) the whole picture moved, scaled and turned about its foot (one
    translate, rotate and scale), mirrored for the right gutter, and clipped at the ground line (the flag's foot y) so that a flag
    moved down sinks into the ground; (b) the cloth drawn in NSTRIP (8) vertical strips, each a clip of the same picture shifted a
@@ -86,6 +96,7 @@
      pick     ids, each resolved here with get (an unknown or missing id is the list's default); a layer id in it is never read
      placement reads only view.board, match.R.zones, lane (the zone fallback), caster and pick.size and pick.place; line0, line,
               view.lineShown and match.line are never read (the stage still hands them over)
+     picture  and wear: optional, the view's own (A PACK'S OWN PICTURE and THE WORN LOOK'S COLOURS above); the stage passes neither
      rally    plays: cycle seconds after the tap of each accepted play (finite numbers only, sorted); p0 = max(0, plays[0]). Nothing is
               drawn when plays is empty, before c = 0 or before p0. endC: the cycle second Rally ended (the way out starts there);
               null while Rally runs; when it is not a number and on is false with left 0, the end is taken as the last play + full.
@@ -318,6 +329,17 @@
       try { const s = TWC.col(th, key); if (typeof s === 'string' && s) out.cloth = s; } catch (e) { /* the fallback stands */ }
       try { const s = TWC.col(th, 'gold'); if (typeof s === 'string' && s) out.gold = s; } catch (e) { /* the fallback stands */ }
     }
+    return out;
+  }
+  // opts.wear (THE WORN LOOK'S COLOURS): P with its cloth and light stripe taken from the wear theme's own 'you' colours, a fresh
+  // object; P itself when w is not a theme with colours (so a draw without it paints exactly as before). The cloth is w.c.you, which
+  // is what TWC.col(w, 'you') returns whenever w.c has its own 'you'; TWC.col is not called here, because it makes w the engine's
+  // current look (wobble, boil and wash for whatever the view draws next) and gives w.c.text for a theme with no 'you'
+  function wearPal(P, w) {
+    if (!w || typeof w !== 'object' || !w.c || typeof w.c !== 'object') return P;
+    const out = Object.assign({}, P), own = (k) => Object.prototype.hasOwnProperty.call(w.c, k) && typeof w.c[k] === 'string' && w.c[k] !== '';
+    if (own('you')) out.cloth = w.c.you;
+    if (own('youLight')) out.clothLight = w.c.youLight;
     return out;
   }
   function fontOf(th) { return th && typeof th.fontHead === 'string' && th.fontHead ? th.fontHead : 'system-ui, sans-serif'; }
@@ -647,7 +669,7 @@
     if (!T || c < T.p0 - EPS) return;
     const pk = picksOf(opts);
     if (T.endC !== null && c >= T.endC + pk.exit.out - EPS) return;
-    const PL = placeOf(phone, opts, pk), G = PL.G, P = pal(th, PL.cs), pic = pictureOf(opts);
+    const PL = placeOf(phone, opts, pk), G = PL.G, pic = pictureOf(opts), P = pic ? pal(th, PL.cs) : wearPal(pal(th, PL.cs), opts.wear);
     const poses = PL.list.map((sp, i) => ({ sp, i, p: poseOf(c, sp, T, pk, PL) }));
     poses.sort((a, b) => a.sp.y - b.sp.y || a.i - b.i);
     ctx.save();

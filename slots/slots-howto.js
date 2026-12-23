@@ -148,13 +148,21 @@
       'You hold ' + fmt(S.n) + ' cards, and each one has a cost in energy.',
       'You start with ' + fmt(E.start) + ' energy and get 1 more every ' + fmt(E.every) + ' seconds, up to ' + fmt(E.cap) + '.',
       'Tap a card to play it.',
-      'When every card you have not locked is gone, new cards come in for free.',
+      // slots.lockDeal 'empty' (the game's round5): free cards come only when no slot holds a card; otherwise when every unlocked slot is empty
+      S.lockDeal === 'empty' ? 'When all your cards are gone, new cards come in for free.' : 'When every card you have not locked is gone, new cards come in for free.',
     ];
 
     const reroll = num(S.flat, 0) > 0
       ? 'Re-roll costs ' + fmt(S.flat) + ' energy, however many cards you hold.'
       : 'Re-roll costs ' + fmt(S.each) + ' energy for each card you hold.';
-    const lock = [
+    // 'empty': the lock is no free partial Re-roll, so the page says new cards come only by a Re-roll while a card is locked
+    const lock = S.lockDeal === 'empty' ? [
+      'Tap a card\'s padlock to keep it. You can lock one card at a time.',
+      reroll,
+      'Re-roll swaps every card you have not locked and fills your empty slots.',
+      'While a card is locked, new cards come only by a Re-roll.',
+      'Tap the padlock again to let the card go.',
+    ] : [
       'Tap a card\'s padlock to keep it. You can lock one card at a time, and it is free.',
       reroll,
       'Re-roll swaps every card you have not locked.',
