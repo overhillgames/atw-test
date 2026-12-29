@@ -1,56 +1,69 @@
 /* Tower slots: the Rival tuner (concept sheet 15): rival-brain.js, one Rival brain on dials (plan
    .plans/ltw-rival-tuner-sheet-15.md, step 1, "Contract B"; changed by .plans/ltw-rival-tuner-no-lock-warmup.md, step 1, "Contract B2":
-   no lock on the skill curve, a slow start, a warm-up, the dead-hand rule, fast played through the brain, two more gauges; and by
-   .plans/ltw-tuner-levels-into-game.md, step 2, "Contract B3": bot(m, dials), the Rival for a match somebody else ticks).
+   no lock on the skill curve, a slow start, a warm-up, the dead-hand rule, fast played through the brain, two more gauges; by
+   .plans/ltw-tuner-levels-into-game.md, step 2, "Contract B3": bot(m, dials), the Rival for a match somebody else ticks; and by
+   .plans/ltw-gauntlet-shields-and-climb.md, step 1, "Contract: the brain": the dial shield and the shield rule, FIGHTS and fightDials).
    A classic script on the one global TWC. It loads after sheet 7's rules-slots.js and reads everything about the rules through
    TWC.slots. Pure data and functions: no DOM, no timers, no wall clock, no random numbers of its own, no network. The decision itself is
    the real TWC.slots.botKit.chooser (never a copy); the ratings shown on the page are a small copy of rules-slots.js's scoreOf (it is
    not exported), copied term for term so the chooser's top card and the copy's top card are the same card.
-   The game's Very hard Rival on round five, as dials, is gameDials() (skill 1 with the lock on, no slow start, no warm-up):
-   params(gameDials()) deep-equals base(), and a run on gameDials() is the game's Rival tick for tick. The tuner's own Very hard
-   (levelDials('veryHard')) no longer locks, waits before its first move and warms up, so it is not the game's.
+   The game's Very hard Rival on round five, as dials, is gameDials() (skill 1 with the lock on, no slow start, no warm-up, no shield
+   rule): params(gameDials()) deep-equals base(), and a run on gameDials() is the game's Rival tick for tick. The tuner's own Very hard
+   (levelDials('veryHard')) no longer locks, waits before its first move, warms up and plays a Gate shield only under fire, so it is
+   not the game's.
 
    ===== TWC.rivalBrain =====
    SYSTEM              'round5'
    rules()             TWC.slots.create({ system: SYSTEM, seed: 1 }).R, made once and kept (read only)
    base()              a fresh { ...TWC.slots.BOTS.adaptive.defaults, ...TWC.slots.BOTS.adaptive.bySystem[SYSTEM] }
-   DIALS               frozen, page order, 14 entries: [{ id, name, group 'start' | 'speed' | 'choices', kind 'range' | 'toggle', min, max,
+   DIALS               frozen, page order, 15 entries: [{ id, name, group 'start' | 'speed' | 'choices', kind 'range' | 'toggle', min, max,
                        step, unit, about }] (a toggle has min, max and step null and unit ''); the three 'start' dials come first
    WARM                frozen: ['reaction', 'every', 'miss', 'lapse', 'wrong'], the dials the warm-up slides (a bigger number is weaker)
    CARDS               rules().pool, frozen, in pool order (thirteen cards on round five); read on first use
    LEVELS              frozen: [{ id, name, skill, open, warmFrom, warmTime }]: veryEasy 0.15 3 0.1 0, easy 0.35 3 0.2 30,
                        normal 0.55 3 0.4 30, hard 0.8 3 0.6 30, veryHard 1 3 0.85 30
-   fromSkill(s)        the dials for skill s (clamped to 0.1..1); the card dials are base()'s; open 0, warmFrom 0.1, warmTime 0 at every
-                       skill; keys in DIALS order, then cards (the order clean gives)
+   FIGHTS              frozen: [{ n, skill, sit, reroll }], the Gauntlet's fifteen fights, n 1 to 15 in order, one smooth climb: skill 0.1
+                       0.1 0.14 0.14 0.16 0.19 0.22 0.25 0.3 0.33 0.37 0.42 0.44 0.47 0.48; sit on in fight 1 only; reroll on from
+                       fight 4. The two switches are the row's own and do not follow skill, so they come in one at a time.
+                       A reaction time counts in whole ticks of the match, so near skills can play alike: the check refuses that
+   fromSkill(s)        the dials for skill s (clamped to 0.1..1); the card dials are base()'s; open 0, warmFrom 0.1, warmTime 0 and
+                       shield off at every skill; keys in DIALS order, then cards (the order clean gives)
    clean(dials)        a fresh dials object: every value clamped to its range and snapped to its step, unknown keys dropped, missing keys
-                       filled from fromSkill(1) (so an old text or log, with no start dials, reads as open 0, warmTime 0: the old Rival)
-   gameDials()         a fresh clean(fromSkill(1) with lock on): the game's Very hard Rival
-   levelDials(id)      a fresh clean(fromSkill(L.skill) with L's open, warmFrom and warmTime) for an id in LEVELS, else null
-   params(dials)       a full bot params object: base() with the dials applied (the three start dials set no param)
+                       filled from fromSkill(1) (so an old text or log, with no start dials and no shield, reads as open 0, warmTime 0,
+                       shield off: the old Rival)
+   gameDials()         a fresh clean(fromSkill(1) with lock on), shield off: the game's Very hard Rival
+   levelDials(id)      a fresh clean(fromSkill(L.skill) with L's open, warmFrom and warmTime, and shield on) for an id in LEVELS, else null
+   fightDials(n)       a fresh clean(fromSkill(F.skill) with open 3, warmFrom 0.1, warmTime 30, F's sit and reroll, and shield on) for a
+                       whole number n from 1 to 15 (F the row of FIGHTS), else null (0, 16, 1.5, '3', null, undefined); save stays the
+                       curve's (on from fight 14)
+   params(dials)       a full bot params object: base() with the dials applied (the three start dials and shield set no param)
    now(dials, t)       -> { reaction, every, miss, lapse, wrong, share, opening }: the five WARM numbers in force at match time t (THE
                        WARM-UP below), share (0..1, how far the warm-up has come) and opening (true before the first move is allowed)
-   spec(dials, onLook) a makeBot spec: params(dials) plus act(v, me, send, R) (THE LOOK)
+   spec(dials, onLook) a makeBot spec: params(dials) plus act(v, me, send, R) (THE LOOK). It switches neither the slow start nor the shield
+                       rule on: act reads the bot's own open and shield, which start, setDials and bot(m, dials) set on the bot
    rate(view, side, P, R) -> { options: [{ card, slot, cost, playable, needs, worth, k, b, score, net, why }], top, bar }
    why(card, L, R)     one plain line
    start({ seed, dials, onLook }) -> run = { m, bot, dials, pub, look, log, g, warm, now }
                        warm: { from, to, time, open }, the five "from" and five "to" numbers, warmTime and open of run.dials, worked
-                       out in start and setDials; now: the last applied now(); run.bot.open: the cleaned open dial
+                       out in start and setDials; now: the last applied now(); run.bot.open and run.bot.shield: the cleaned open and
+                       shield dials
    bot(m, dials) -> bot              the Rival of these dials, bound to side 1 of the live round five match m, for a page that ticks the
                        match itself (see IN THE GAME); throws an Error "rival-brain.js: bot needs ..." for any other m
    tap(run, action) -> boolean       setDials(run, dials)       tick(run)       replay(log) -> run       gauges(run) -> object
    logOf(run) -> object              fast(dials, seed) -> { won, how, time, hp: [a, b] }
    settingsText(levels) -> string    settingsFrom(text) -> levels | null
 
-   The dials object: { open, warmFrom, warmTime, reaction, every, miss, lapse, wrong, bar, reroll, rerollBar, lock, save, sit, cards:
-   { <card>: number | 'never' | 'first' } }. In the params: reaction, every, miss, lapse, wrong and bar set the param of the same name;
-   reroll off sets rerollBar -99, on sets it to the rerollBar dial; lock on keeps base()'s lockBar, off sets 99; save on keeps base()'s
+   The dials object: { open, warmFrom, warmTime, reaction, every, miss, lapse, wrong, bar, reroll, rerollBar, lock, save, sit, shield,
+   cards: { <card>: number | 'never' | 'first' } }. In the params: reaction, every, miss, lapse, wrong and bar set the param of the same
+   name; reroll off sets rerollBar -99, on sets it to the rerollBar dial; lock on keeps base()'s lockBar, off sets 99; save on keeps base()'s
    saveGap, off sets 99; sit on sets waste -1, off keeps base()'s; cards.<card> sets b_<card> (the number, -99 for 'never', 99 for
    'first'). A card dial of 0 on a card whose b_<card> base() does not have leaves the key out (absent reads 0, in scoreOf as here), so
-   params(gameDials()) deep-equals base(). open, warmFrom and warmTime set no param. Every other param stays at base()'s value.
+   params(gameDials()) deep-equals base(). open, warmFrom, warmTime and shield set no param. Every other param stays at base()'s value.
 
    The skill curve, u = (s - 0.1) / 0.9, each value snapped to its step: reaction 1000 - 700 u, every 1.6 - 1.2 u, miss 0.4 - 0.3 u,
    lapse 0.5 (1 - u), wrong 0.6 (1 - u); bar and rerollBar base()'s; reroll on when u >= 0.25, save on when u >= 0.4, lock off at every
-   skill, sit on when u < 0.2; open 0, warmFrom 0.1 and warmTime 0 at every skill (the curve does not set the start dials); cards base()'s.
+   skill, sit on when u < 0.2; open 0, warmFrom 0.1, warmTime 0 and shield off at every skill (the curve does not set the start dials or
+   shield); cards base()'s.
 
    THE WARM-UP: with d = clean(dials), tt = t when it is a finite number above 0, else 0, share = d.warmTime > 0 ? min(1, tt / d.warmTime)
    : 1 and S = fromSkill(d.warmFrom), each X in WARM starts at from = max(S[X], d[X]) (never stronger than its own dial) and is d[X] when
@@ -59,11 +72,23 @@
    call it too): the five numbers go to run.bot.p and the reaction to run.bot.reactNow, and run.now holds them. During a warm-up run.bot.p
    differs from params(run.dials) on the WARM keys only; from warmTime on it equals params(run.dials) on every key.
 
-   THE LOOK, act(v, me, send, R), in this order: the rating (only with an onLook); the slow start (me.t below me.open: no decision, no
-   random number, the look has opening true); the dead-hand rule (lock and Re-roll both off, a slots dock whose every option needs
-   something, and the Re-roll affordable: it re-rolls, the look has dead true); else the real chooser, through a tap that refuses a lock
-   of a slot (slot >= 0) while me.p.lockBar >= 90 (a release, slot -1, goes through). Every look record is { view, me, R, rating, action,
-   taken, fumbled, opening, dead }. On gameDials() none of the three can fire.
+   THE SHIELD RULE (the dial shield, "Shields only under fire"): a Gate shield is played only while the other side's tower fires on its
+   gate and no shield of its own is up. It bites when the bot's shield is on, the hand holds a gshield, and either its own shield in the
+   view is above 0 or the other side's tower.rate in the view is not above 0. Then the decision is made on a copy of the view whose
+   every gshield option has playable false and needs 'shieldUp' (its own shield is above 0) or 'fire' (nobody fires on its gate), with a
+   copy of the params whose b_gshield is -99: without that a held shield rates above the Re-roll bar, and a hand full of cards it may not
+   play would never be re-rolled. When it does not bite, or the dial is off, the very same view and params go on, so nothing else
+   changes. The view is as old as the Rival's reaction time, so the rule holds for the field it saw, not for the tick the card lands on.
+   The agreement count (tap) puts your side through the same rule, with your shield and the Rival's tower, before it rates your hand. It
+   is on in levelDials and fightDials, so fast and measure.mjs see it through levelDials, and off in fromSkill and gameDials.
+
+   THE LOOK, act(v, me, send, R), in this order: the shield rule (it gives the view and the params all the rest decides with); the
+   rating (only with an onLook); the slow start (me.t below me.open: no decision, no random number, the look has opening true); the
+   dead-hand rule (lock and Re-roll both off, a slots dock whose every option needs something, a refused shield too, and the Re-roll
+   affordable: it re-rolls, the look has dead true); else the real chooser, through a tap that refuses a lock of a slot (slot >= 0) while
+   me.p.lockBar >= 90 (a release, slot -1, goes through). The chooser gets me itself, or a copy of me with those params when the shield
+   rule bites. Every look record is { view, me, R, P, rating, action, taken, fumbled, opening, dead }: view and P are the view and the
+   params decided with, me is always the real bot. On gameDials() none of the four (shield, slow start, dead hand, refused lock) can fire.
    gauges(run): you and rival also carry firstPlay, the match time of that side's first play that landed (null before), counted on
    run.g so a replay gives the same.
 
@@ -73,13 +98,14 @@
    to its end with the lab's first-timer bot ('human') on side 0, in runMatch's order (publicView, side 0 thinks on it, run.pub = it,
    tick), so fast(gameDials(), seed) gives the result of TWC.slots.playMatch('round5', 'human', 'adaptive', { seed }).
 
-   IN THE GAME: the game's Solo Match makes its Rival with bot(m, levelDials(id)) through TWC.host.bot (slots-view.js, the hosted mode).
-   bot makes TWC.slots.makeBot(m, spec(d), 1) with no onLook, sets its open to d.open and keeps warm (what a run's warm is) on it, and
-   applies the warm-up (the five WARM numbers to its p, the reaction to its reactNow, b.now the blend, the shape run.now has) once at
-   once and at the start of every b.think(view) and b.tick(), from m.t, before the bot's own think. It shares applyNow with a run's apply,
-   so the two cannot drift: B.bot on a match ticked in the session's order (publicView, side 0 thinks, side 1 thinks, step) plays the
-   match B.start and B.tick play. The file is copied into the game by atw-dev\tools\sync-slots.mjs; a level changed in LEVELS reaches
-   the game with the next sync. */
+   IN THE GAME: the game's Solo Match makes its Rival with bot(m, levelDials(id)) and a Gauntlet fight with bot(m, fightDials(n)), n the
+   fight's number (the area's level gives the fight its name only), both through TWC.host.bot (slots-view.js, the hosted mode).
+   bot makes TWC.slots.makeBot(m, spec(d), 1) with no onLook, sets its open to d.open and its shield to d.shield, keeps warm (what a run's
+   warm is) on it, and applies the warm-up (the five WARM numbers to its p, the reaction to its reactNow, b.now the blend, the shape
+   run.now has) once at once and at the start of every b.think(view) and b.tick(), from m.t, before the bot's own think. It shares
+   applyNow with a run's apply, so the two cannot drift: B.bot on a match ticked in the session's order (publicView, side 0 thinks,
+   side 1 thinks, step) plays the match B.start and B.tick play. The file is copied into the game by atw-dev\tools\sync-slots.mjs; a
+   level changed in LEVELS or a fight changed in FIGHTS reaches the game with the next sync. */
 (function (g) {
   'use strict';
   const TWC = (g.TWC = g.TWC || {});
@@ -117,6 +143,8 @@
       about: 'It waits for a held card it cannot pay for yet when that card rates well above the best it can play.' }),
     Object.freeze({ id: 'sit', name: 'Lets a full bar sit', group: 'choices', kind: 'toggle', min: null, max: null, step: null, unit: '',
       about: 'Off: it plays anything rather than waste energy at a full bar. On: it lets the bar sit full.' }),
+    Object.freeze({ id: 'shield', name: 'Shields only under fire', group: 'choices', kind: 'toggle', min: null, max: null, step: null, unit: '',
+      about: 'On: it plays a Gate shield only while a tower fires on its gate and no shield is up. Off: whenever the card rates well.' }),
   ]);
   const DIAL = {};
   for (const D of DIALS) DIAL[D.id] = D;
@@ -129,6 +157,25 @@
     Object.freeze({ id: 'normal', name: 'Normal', skill: 0.55, open: 3, warmFrom: 0.4, warmTime: 30 }),
     Object.freeze({ id: 'hard', name: 'Hard', skill: 0.8, open: 3, warmFrom: 0.6, warmTime: 30 }),
     Object.freeze({ id: 'veryHard', name: 'Very hard', skill: 1, open: 3, warmFrom: 0.85, warmTime: 30 }),
+  ]);
+
+  // the Gauntlet's fifteen fights, one climb: sit and reroll are the row's own, not the curve's, so each switch flips on a fight of its own
+  const FIGHTS = Object.freeze([
+    Object.freeze({ n: 1, skill: 0.1, sit: true, reroll: false }),
+    Object.freeze({ n: 2, skill: 0.1, sit: false, reroll: false }),
+    Object.freeze({ n: 3, skill: 0.14, sit: false, reroll: false }),
+    Object.freeze({ n: 4, skill: 0.14, sit: false, reroll: true }),
+    Object.freeze({ n: 5, skill: 0.16, sit: false, reroll: true }),
+    Object.freeze({ n: 6, skill: 0.19, sit: false, reroll: true }),
+    Object.freeze({ n: 7, skill: 0.22, sit: false, reroll: true }),
+    Object.freeze({ n: 8, skill: 0.25, sit: false, reroll: true }),
+    Object.freeze({ n: 9, skill: 0.3, sit: false, reroll: true }),
+    Object.freeze({ n: 10, skill: 0.33, sit: false, reroll: true }),
+    Object.freeze({ n: 11, skill: 0.37, sit: false, reroll: true }),
+    Object.freeze({ n: 12, skill: 0.42, sit: false, reroll: true }),
+    Object.freeze({ n: 13, skill: 0.44, sit: false, reroll: true }),
+    Object.freeze({ n: 14, skill: 0.47, sit: false, reroll: true }),
+    Object.freeze({ n: 15, skill: 0.48, sit: false, reroll: true }),
   ]);
 
   /* ------------------------------------------------------------------ small helpers */
@@ -186,6 +233,7 @@
       lock: false,                                          // no level locks a card (2026-12-19); gameDials() turns it back on
       save: u >= 0.4,
       sit: u < 0.2,
+      shield: false,                                        // off at every skill; levelDials and fightDials turn it on (2026-12-28)
       cards: cs,
     };
   }
@@ -226,7 +274,12 @@
   function levelDials(id) {
     const L = LEVELS.find((x) => x.id === id);
     if (!L) return null;
-    return clean(Object.assign(fromSkill(L.skill), { open: L.open, warmFrom: L.warmFrom, warmTime: L.warmTime }));
+    return clean(Object.assign(fromSkill(L.skill), { open: L.open, warmFrom: L.warmFrom, warmTime: L.warmTime, shield: true }));
+  }
+  function fightDials(n) {
+    const F = FIGHTS.find((x) => x.n === n);                // strict: 1.5, '3', null and undefined find no row
+    if (!F) return null;
+    return clean(Object.assign(fromSkill(F.skill), { open: 3, warmFrom: 0.1, warmTime: 30, sit: F.sit, reroll: F.reroll, shield: true }));
   }
 
   /* ------------------------------------------------------------------ THE WARM-UP */
@@ -352,14 +405,27 @@
     return R.cards[card] && slots().addedShare(card, L, R) < 1 ? line + ', already running' : line;
   }
 
+  /* ------------------------------------------------------------------ THE SHIELD RULE */
+  // the view and the params to decide with: the very same two unless the rule bites, else copies in which a held Gate shield is refused
+  function shieldRule(view, side, P, on) {
+    const same = { v: view, P }, dk = view.me;
+    if (!on || !dk || !dk.options || !dk.options.some((o) => o.card === 'gshield')) return same;
+    const up = view.sides[side].shield > 0;
+    if (!up && view.sides[1 - side].tower.rate > 0) return same;
+    const needs = up ? 'shieldUp' : 'fire';
+    const options = dk.options.map((o) => (o.card === 'gshield' ? { ...o, playable: false, needs } : o));
+    return { v: { ...view, me: { ...dk, options } }, P: { ...P, b_gshield: -99 } };   // -99: a refused shield must not hold off a Re-roll
+  }
+
   /* ------------------------------------------------------------------ THE LOOK (the makeBot spec) */
   function spec(dials, onLook) {
     const look = typeof onLook === 'function' ? onLook : null;
-    const act = (v, me, send, R) => {
-      const rating = look ? rate(v, me.side, me.p, R) : null;   // before the decision: the view the brain is about to decide on
+    const act = (seen, me, send, R) => {
+      const { v, P } = shieldRule(seen, me.side, me.p, me.shield);   // seen and me.p themselves unless the shield rule bites
+      const rating = look ? rate(v, me.side, P, R) : null;   // before the decision: the view the brain is about to decide on
       // the slow start: before `open` s of match time no decision at all (no chooser, no random number)
       if (me.t < (me.open || 0) - 1e-9) {
-        if (look) look({ view: v, me, R, rating, action: null, taken: false, fumbled: false, opening: true, dead: false });
+        if (look) look({ view: v, me, R, P, rating, action: null, taken: false, fumbled: false, opening: true, dead: false });
         return;
       }
       const missed0 = me.missed;
@@ -371,14 +437,14 @@
       };
       // the dead-hand rule: with the lock and the Re-roll both off, a hand where every card needs something is re-rolled
       const dk = v.me;
-      if (me.p.lockBar >= 90 && me.p.rerollBar <= -90 && dk && dk.kind === 'slots' && dk.options.length > 0 &&
+      if (P.lockBar >= 90 && P.rerollBar <= -90 && dk && dk.kind === 'slots' && dk.options.length > 0 &&
           dk.options.every((o) => !!o.needs) && dk.canReroll) {
         tap({ type: 'reroll' });
-        if (look) look({ view: v, me, R, rating, action, taken: action ? taken === true : false, fumbled: me.missed > missed0, opening: false, dead: true });
+        if (look) look({ view: v, me, R, P, rating, action, taken: action ? taken === true : false, fumbled: me.missed > missed0, opening: false, dead: true });
         return;
       }
-      slots().botKit.chooser(v, me, tap, R);
-      if (look) look({ view: v, me, R, rating, action, taken: action ? taken === true : false, fumbled: me.missed > missed0, opening: false, dead: false });
+      slots().botKit.chooser(v, P === me.p ? me : { ...me, p: P }, tap, R);
+      if (look) look({ view: v, me, R, P, rating, action, taken: action ? taken === true : false, fumbled: me.missed > missed0, opening: false, dead: false });
     };
     return Object.assign(params(dials), { act });
   }
@@ -412,6 +478,7 @@
     };
     run.bot = S.makeBot(m, spec(dials, wrapped), 1);
     run.bot.open = dials.open;
+    run.bot.shield = dials.shield;
     apply(run);
     return run;
   }
@@ -420,6 +487,7 @@
     if (!m || typeof m !== 'object' || m.system !== SYSTEM || !m.R) throw new Error('rival-brain.js: bot needs a live match of the system ' + SYSTEM + ' (TWC.slots.create({ system: \'' + SYSTEM + '\', seed }))');
     const b = slots().makeBot(m, spec(d), 1), think = b.think;
     b.open = d.open;
+    b.shield = d.shield;
     b.warm = warmOf(d);
     const warmUp = () => { b.now = applyNow(b, b.warm, m); };   // from m.t, before the bot reads its params: its think reads p and reactNow on every tick
     b.think = (view) => { warmUp(); think(view); };         // makeBot's tick looks me.think up when it runs, so tick goes through this too
@@ -427,7 +495,8 @@
     return b;
   }
   function sample(run, action) {                            // the agreement sample: your play against the Rival's top card on your hand
-    const m = run.m, G = run.g, r = rate(slots().sideView(m, 0), 0, run.bot.p, m.R), top = r.top >= 0 ? r.options[r.top].card : null;
+    const m = run.m, G = run.g, { v, P } = shieldRule(slots().sideView(m, 0), 0, run.bot.p, run.bot.shield);   // your side under the same shield rule
+    const r = rate(v, 0, P, m.R), top = r.top >= 0 ? r.options[r.top].card : null;
     const played = typeof action.card === 'string' ? action.card : null;
     G.yourPlays += 1;
     if (played !== null && played === top) { G.agreed += 1; return; }
@@ -454,7 +523,8 @@
     Object.assign(p, P);
     run.warm = warmOf(run.dials);
     run.bot.open = run.dials.open;
-    apply(run);                                             // the warm-up's five numbers for now, and the bot's reactNow
+    run.bot.shield = run.dials.shield;
+    apply(run);                                            // the warm-up's five numbers for now, and the bot's reactNow
     run.log.changes.push({ tick: m.tick, dials: run.dials });
   }
   function tick(run) {
@@ -567,7 +637,7 @@
   TWC.rivalBrain = {
     SYSTEM, rules, base, DIALS, WARM,
     get CARDS() { return cards(); },
-    LEVELS, fromSkill, clean, gameDials, levelDials, params, now, spec, rate, why,
+    LEVELS, FIGHTS, fromSkill, clean, gameDials, levelDials, fightDials, params, now, spec, rate, why,
     start, bot, tap, setDials, tick, replay, gauges, logOf, fast, settingsText, settingsFrom,
   };
 })(globalThis);

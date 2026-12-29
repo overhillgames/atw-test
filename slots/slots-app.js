@@ -248,9 +248,11 @@
        seed      the match seed (a finite number, rounded, at least 1). Default: the store's seedNext, taken at the swap and
                  then raised by one (so each new match is a new seed without any system random)
        mods      optional rules override, passed to TWC.slots.create({ system: 'round5', seed, mods }) (mods.R overrides rules)
-       stage     optional (a Gauntlet fight's number, 1 to 15); kept in app.last and app.params
-       level     Gauntlet only: the fight's strength, a whole number 0 to 4 (an index into app.levelIds; anything else counts as
-                 missing). The match plays that level's Rival whatever the stored difficulty and ?rival say (below)
+       stage     optional (a Gauntlet fight's number, 1 to 15); kept in app.last and app.params. With a valid level it also picks
+                 the fight's own dials, its strength (below)
+       level     Gauntlet only: the fight's level, a whole number 0 to 4 (an index into app.levelIds; anything else counts as
+                 missing). The match plays the tuner's Rival under that level's name, whatever the stored difficulty and ?rival
+                 say, at the strength of the fight's stage, else of this level (below)
        enemy     Gauntlet only: the pack id of the race fought (THE LOOKS, theirs); missing or not listed: a pick as in a solo match
        title     optional, a non-empty string: the doors card's title (default "Get ready!"); a Gauntlet fight passes "Fight n"
        enter     optional: 'gate' (the default: the doors, the card and 3, 2, 1), 'again' (the doors shut and open, no card) or
@@ -281,6 +283,9 @@
      A Gauntlet match with a valid level (plan .plans/ltw-gauntlet-road-map.md, contract C2) is tuned in the same way at that
      level: rival 'adaptive', bot, name and tuned as above; without the brain's dials its rival is the style app.levels[level],
      with no bot and no name. Its run's level stays null, so the records by level and the fastest solo win never count it.
+     Its bot plays TWC.rivalBrain.fightDials(stage), the fight's own dials, in place of the level's when that returns an object
+     (plan .plans/ltw-gauntlet-shields-and-climb.md, "Contract: the game"); otherwise (no such function, a throw, null, or a
+     stage that is not a whole number 1 to 15) it plays the level's dials. The name and tuned stay the level's either way.
 
    ============================================================================================================
    THE STORE (app.store; one JSON object in storage under (ATW_BUILD.storagePrefix or "") + "slots:v1")
@@ -571,6 +576,14 @@
     if (id === undefined) return null;
     try { const d = B.levelDials(id); return isObj(d) ? d : null; } catch (e) { return null; }
   }
+  // The brain's own dials of Gauntlet fight n (plan .plans/ltw-gauntlet-shields-and-climb.md, "Contract: the game"), or null: null
+  // unless TWC.rivalBrain is an object with the function fightDials and fightDials(n) returns an object (the brain gives null for
+  // an n that is not a whole number 1 to 15); a throw reads as null.
+  function fightDials(n) {
+    const B = TWC.rivalBrain;
+    if (!isObj(B) || !isFn(B.fightDials)) return null;
+    try { const d = B.fightDials(n); return isObj(d) ? d : null; } catch (e) { return null; }
+  }
   // The name of the brain's LEVELS entry with this id, when it is a non-empty string, else null.
   function tunedName(id) {
     const B = TWC.rivalBrain;
@@ -810,6 +823,8 @@
     // with no level
     const at = kind === 'solo' ? (rivalOf(opts.rival) === undefined && !S.rival ? lv : null) : own;
     const dials = at === null ? null : tunedDials(at);
+    // what the tuned bot plays: a Gauntlet fight's own dials when the brain has them for its stage, else the level's
+    const played = dials && kind === 'gauntlet' ? fightDials(opts.stage) || dials : dials;
     const rival = dials ? TUNED_STYLE
       : own !== null ? LEVELS[own]
         : rivalOf(opts.rival) || (kind === 'solo' ? S.rival || LEVELS[lv] : 'mix');
@@ -830,7 +845,7 @@
     if (run.mods) host.mods = run.mods;
     if (dials) {
       // the session calls it once per match it creates (the first and every restart), each time with the new match
-      host.bot = (m) => TWC.rivalBrain.bot(m, dials);
+      host.bot = (m) => TWC.rivalBrain.bot(m, played);
       const name = tunedName(run.tuned);
       if (name) host.name = name;
     }

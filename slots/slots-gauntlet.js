@@ -8,9 +8,11 @@
    never sets TWC.host, TWC.rival or TWC.capture, and writes only the store key it owns, gauntlet.
 
    THE FIGHTS (TWC.slotsGauntlet.fights, frozen, 15 entries { n, area, level, enemy }): three in each of the five areas of
-   TWC.slotsRoad.AREAS, bottom to top; level = area, an index into app.levelIds (0 Very easy to 4 Very hard); enemy = the pack ids toy,
-   orcs, aliens in turn (Blobbins, D'Orks, Inkvaders). Plain matches: no twist, no rules override. One fight in each area is against
-   your own race.
+   TWC.slotsRoad.AREAS, bottom to top; level = area, an index into app.levelIds (0 Very easy to 4 Very hard): the name shown on the
+   map, the card and the match. The strength is the brain's FIGHTS (TWC.rivalBrain, rival-brain.js), a row for each fight and one
+   climb over the fifteen: the match plays fightDials(n), and without them the level's dials (slots-app.js, THE HOSTED MATCH).
+   enemy = the pack ids toy, orcs, aliens in turn (Blobbins, D'Orks, Inkvaders). Plain matches: no twist, no rules override. One
+   fight in each area is against your own race.
 
    THE MAP. TWC.slotsRoad (slots-road.js) draws the land, the road and the stones; this file scrolls it. s.top is the world y at the
    canvas's top edge, 0 (the enemy castle) to TWC.slotsRoad.H - 640 (your own castle). The land gets state(n): 'beaten' (won), 'open' or
