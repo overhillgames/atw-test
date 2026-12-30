@@ -1,18 +1,8 @@
 // multiplayer.js - Firebase Realtime Database layer for Line Tower Wars
 // Exposes window.MP. Requires Firebase compat SDK loaded before this file.
 //
-// Firebase Realtime Database rules:
-// {
-//   "rules": {
-//     "rooms": {
-//       ".read": "auth != null",
-//       ".indexOn": ["status", "host"],
-//       "$roomId": {
-//         ".write": "auth != null"
-//       }
-//     }
-//   }
-// }
+// The database's rules live in firebase\database.rules.json (firebase\README.md says how they are sent and undone).
+// node tools/check-rules.mjs runs this file, tug-net.js and slots-net.js against them in plain Node, with no network.
 
 window.MP = (function () {
   const FIREBASE_CONFIG = {
@@ -28,6 +18,7 @@ window.MP = (function () {
   const STALE_QUEUE_MS = 90_000;
   const POLL_INTERVAL_MS = 2_500;
   const READY_TIMEOUT_MS = 45_000;
+  const FORGET_WAIT_MS = 3_000;
 
   let db = null;
   let myUid = null;
@@ -48,7 +39,19 @@ window.MP = (function () {
     return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   }
 
-  async function init() {
+  // init and forget run one at a time, in the order they were called. A job that fails never breaks the line.
+  let _line = Promise.resolve();
+  function _inLine(job) {
+    const turn = _line.then(job);
+    _line = turn.then(() => {}, () => {});
+    return turn;
+  }
+
+  function init() {
+    return _inLine(_signIn);
+  }
+
+  async function _signIn() {
     if (FIREBASE_CONFIG.apiKey === "YOUR_API_KEY") {
       console.warn("[MP] Firebase not configured - multiplayer disabled.");
       return false;
@@ -80,6 +83,44 @@ window.MP = (function () {
       multiplayerAvailable = false;
       return false;
     }
+  }
+
+  // Deletes this page's anonymous ID, once waitFor (any value or promise; a rejection counts as done) has settled: deleting
+  // signs the page out, so writes still on their way must land first. isAvailable() is false from the call on, so the next
+  // init waits behind this and signs in anew. If waitFor takes longer than FORGET_WAIT_MS, or the delete fails, the page stays
+  // signed in and a later forget tries again. Resolves true when an ID was deleted, else false; never rejects.
+  function forget(waitFor) {
+    multiplayerAvailable = false;
+    return _inLine(async () => {
+      multiplayerAvailable = false; // an init ahead in the line may have set it
+      try {
+        if (!(await _settledInTime(waitFor))) {
+          console.warn("[MP] Forget skipped: writes are still on their way.");
+          return false;
+        }
+        const user = firebase.apps.length ? firebase.auth().currentUser : null;
+        if (!user || user.isAnonymous !== true) {
+          return false;
+        }
+        await user.delete();
+        myUid = null;
+        return true;
+      } catch (err) {
+        console.warn("[MP] Forget failed:", err && err.message);
+        return false;
+      }
+    });
+  }
+
+  function _settledInTime(waitFor) {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(false), FORGET_WAIT_MS);
+      const done = () => {
+        clearTimeout(timer);
+        resolve(true);
+      };
+      Promise.resolve(waitFor).then(done, done);
+    });
   }
 
   function isAvailable() {
@@ -869,6 +910,7 @@ window.MP = (function () {
 
   return {
     init,
+    forget,
     isAvailable,
     getMyUid,
     getMyTabId,

@@ -11,8 +11,8 @@
               the darker copy under a label, light a pale tint (the round button's inner ring).
    colour(key) the entry for key; also the game's keys: you is blue, crystal purple, iron grey, foe red, hp green; an unknown key is
               blue.
-   FEEL       frozen tuning numbers: the pulse (halo, ring line, glow, speed, swell), the shine, the press and the tap pop, the icon
-              room on a button (pad, size and face height it is drawn for), the label's margin, the round button's icon.
+   FEEL       frozen tuning numbers: the pulse (speed, swell; halo, ring line, glow: the room), the shine, the press and the tap pop, the
+              icon room on a button (pad, size and face height it is drawn for), the label's margin, the round button's icon.
    room(rect, o) where a button's label goes: { cx (from the button's left edge), maxW }. With o.icon the label is centred in the room
               between the icon's right edge and the button's right edge, FEEL.margin from each end; without, centred on the button
               with 15 to each side. With o.centre the label is on the button's middle (cx is half the width): with a valid o.icon its
@@ -30,10 +30,10 @@
               lower part and a light band, a thick ink outline, the label in white with an ink outline over a darker copy.
               o { colour 'blue', font (px; default fits the face's height), icon (a kit icon name on the left, or null), sub (a small
               second line under the label, or null), pressed 0..1 (the face sinks by its lip), dim (greyed, no pulse), selected (a gold
-              ring round it), pulse (true: the "tap me" halo that breathes on t, a slight swell and a shine sweep; or a number 0..1 for a
-              steady halo), t (the screen clock), pop 0..1 (the tap pop, a swell), lip, radius (default from the height), centre
-              (default false: the label, and the sub line, are centred on the button, in the room room() gives with centre (with an
-              icon the room that keeps the icon's room free on both sides, with no icon the width less FEEL.sideRoom); the icon is
+              ring round it), pulse (true: the "tap me" slight swell that breathes on t and a shine
+              sweep; a number 0..1 draws nothing extra), t (the screen clock), pop 0..1 (the tap pop, a swell), lip, radius (default from
+              the height), centre (default false: the label, and the sub line, are centred on the button, in the room room()
+              gives with centre (with an icon the room that keeps the icon's room free on both sides, with no icon the width less FEEL.sideRoom); the icon is
               drawn where it always is, and the label sits at the height a button with no icon has, so it does not move when an icon
               comes or goes (its size may: a centred label with no icon has a wider room); without centre the label is centred in the
               room beside the icon, as the menu's own buttons have it) }.
@@ -84,7 +84,6 @@
   function isFn(f) { return typeof f === 'function'; }
   function art() { return TWC.menuArt; }
   function themeOf(th) { return th && th.c ? th : (TWC.themes && TWC.themes.toy) || { id: 'toy', c: {}, lw: 3 }; }
-  function rgba(c, a) { return isFn(TWC.rgba) ? TWC.rgba(c, a) : c; }
   function rectOf(r) {
     if (!r || typeof r !== 'object') return null;
     const x = r.x, y = r.y, w = r.w, h = r.h;
@@ -134,6 +133,7 @@
     return COLOURS.blue;
   }
   const FEEL = Object.freeze({
+    // halo, ringWidth and ringGlow: the ring is no longer drawn; only check-menu still uses them, as the clear room around Play
     halo: 6, ringWidth: 3.5, ringGlow: 10, pulseSpeed: 4.2, pulseGrow: 0.03,
     shineEvery: 3.4, shineFor: 0.7, shineAt: 1.6,
     iconDown: 0.94, tapGrow: 0.06,
@@ -184,8 +184,8 @@
 
   /* ------------------------------------------------------------------ the raised button (the menu's own) */
   // raised(ctx, th, P, B, r, o): a darker lip under a face, a darker lower part, a glossy band, an outline; o.content(ctx, cx, cy, fh)
-  // draws the label in the same transform. B { c face, s shade, lip, e outline }. o { lip, radius, sink 0..1, grow, pulse (0..1, a
-  // halo), shine (0..1 across, or -1) }
+  // draws the label in the same transform. B { c face, s shade, lip, e outline }. o { lip, radius, sink 0..1, grow, shine (0..1
+  // across, or -1) }
   function raised(ctx, th, P, B, r, o) {
     const flat = !!th.flat, lip = flat ? 0 : o.lip, sink = o.sink >= 1 ? lip : o.sink > 0 ? lip * o.sink : 0, Rd = o.radius;
     const lw = flat ? 2 : P.lw, fh = r.h - lip, fy = r.y + sink;
@@ -193,16 +193,6 @@
     ctx.save();
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy);
-    if (o.pulse > 0) {
-      const hp = FEEL.halo;
-      ctx.save();
-      ctx.beginPath(); rr(ctx, r.x - hp, r.y - hp, r.w + hp * 2, r.h + hp * 2, Rd + hp);
-      ctx.fillStyle = rgba(P.btn.pulse, 0.22 * o.pulse); ctx.fill();
-      ctx.strokeStyle = rgba(P.btn.pulse, 0.35 + 0.5 * o.pulse); ctx.lineWidth = FEEL.ringWidth;
-      ctx.shadowColor = P.btn.pulse; ctx.shadowBlur = FEEL.ringGlow * o.pulse;
-      ctx.stroke();
-      ctx.restore();
-    }
     if (!flat) { ctx.beginPath(); rr(ctx, r.x + 2, r.y + lip + 4, r.w, fh, Rd); ctx.fillStyle = P.shade; ctx.fill(); }
     if (lip > 0) {
       ctx.beginPath(); rr(ctx, r.x, r.y + lip, r.w, fh, Rd);
@@ -244,13 +234,10 @@
     const B = { c: C.face, s: C.shade, lip: C.lip, e: INK };
     const lip = num(o.lip, lipFor(r.h)), radius = num(o.radius, radiusFor(r.h)), fhN = r.h - lip;
     const pressed = c01(o.pressed), t = num(o.t, 0);
-    let pulse = 0, swell = 0, shine = -1;
-    if (!dim) {
-      if (o.pulse === true) {
-        const p = 0.5 + 0.5 * Math.sin(t * FEEL.pulseSpeed);
-        shine = shineAt(t);
-        if (!(pressed > 0)) { pulse = p; swell = FEEL.pulseGrow * p; }
-      } else if (!(pressed > 0)) pulse = c01(o.pulse);
+    let swell = 0, shine = -1;
+    if (!dim && o.pulse === true) {
+      shine = shineAt(t);
+      if (!(pressed > 0)) swell = FEEL.pulseGrow * (0.5 + 0.5 * Math.sin(t * FEEL.pulseSpeed));
     }
     const grow = swell + FEEL.tapGrow * c01(o.pop);
     const lab = str == null ? '' : String(str), sub = o.sub == null || o.sub === '' ? null : String(o.sub);
@@ -270,7 +257,7 @@
       ctx.restore();
     }
     raised(ctx, th, P, B, r, {
-      lip, radius, sink: pressed, grow, pulse, shine,
+      lip, radius, sink: pressed, grow, shine,
       content: (c, cx, cy) => {
         const rm = roomOf(r, { icon: iconName, lip, centre });
         // centred: on the button's middle whatever the icon, and at the height a button with no icon has

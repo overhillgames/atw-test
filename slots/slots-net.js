@@ -28,7 +28,8 @@
 //   leave(reason)   during found / starting / playing: writes my left mark (unless reason is 'over'), marks the room finished,
 //                   ends my session and goes quiet. Before 'found' it acts as cancel(). Returns true when something was running.
 //   reset()         cancel() or leave('reset') whatever runs, then back to the just-loaded state (the backend is read again,
-//                   a local or firebase adapter this file made is closed). The seams set through use() are kept.
+//                   a local or firebase adapter this file made is closed; closing the firebase one also deletes the player's
+//                   random ID, see THE TWO BACKENDS). The seams set through use() are kept.
 //   use({ adapter, clock, timers, location })   THE TEST SEAMS (below). Each key given replaces that seam (null clears it);
 //                   use(null) clears all four. Returns TWC.slotsNet.
 //   status()        -> { backend, state ('idle' or the last state), phase (internal: 'idle' | 'connecting' | 'joining' |
@@ -129,9 +130,16 @@
 //     startAt, goes back to searching on its own (tug's rule: a room given up before the start sends the other side back).
 //   leave(): the room is marked 'slots-finished' with my left mark; the opponent gets 'left' (or, before startAt, searches again).
 //   'left' / 'gone' / 'desync' / a normal end ('over'): the room is marked 'slots-finished' (no left mark of mine), my on-disconnect
-//     mark is cancelled, every listener is detached and the heartbeat stops. Finished rooms stay in the database (as tug's do).
+//     mark is cancelled, every listener is detached and the heartbeat stops. The finished room stays in the database until a
+//     later search removes it (OLD ROOMS).
 //   After any end, messages the engine still hands to out are dropped (the opponent needs nothing more: the front published in
 //   the advance that reached the end already covers the last tick, and every input was written when it was queued).
+//
+// OLD ROOMS (plan .plans/ltw-online-cleanup-and-rules.md, contract B). CLEAN_DELAY_MS after find() has connected, a page whose
+//   adapter has oldRooms() reads the CLEAN_LIMIT lowest 'slots-' ids up to KEEP_ROOMS_MS ago (the time is in the id) and removes
+//   every one that old, whoever made it and whatever its status. A room's age is its createdAt, else the time in its id, judged
+//   by the server's clock as it is known after the read. Once per find(), beside the search and never in its way: a failed read
+//   or remove is one warning. The old game's rooms ('tug-', 'room-') are left alone.
 //
 // THE TEST SEAMS: TWC.slotsNet.use({ adapter, clock, timers, location })
 //   adapter   an object with the ADAPTER INTERFACE below. Given, it is used for everything and no backend is chosen (no Firebase,
@@ -161,6 +169,8 @@
 //                                     written once and never changes). Late delivery and batches are fine. off() stops it and
 //                                     may be called from inside cb.
 //   waiting(status, limit) -> Promise<{ id: room }>   the rooms whose status equals status, the last `limit` by id.
+//   oldRooms(from, to, limit) -> Promise<{ id: room }> (optional)   the first `limit` rooms whose id is between from and to (both
+//                                included, compared as text), in id order. Without it no old room is removed (OLD ROOMS).
 //   onDisconnect(path, op, value) -> Promise   op 'set' (value) or 'remove': a write the backend makes when this client is lost.
 //   cancelDisconnect(path) -> Promise          drops the on-disconnect write registered for path.
 //   onConnected(cb) -> off()     cb(true) on connect and on every reconnect (and cb(false) when lost, if known).
@@ -169,9 +179,14 @@
 //
 // THE TWO BACKENDS IN THIS FILE
 //   firebase  window.MP for sign-in and identity (MP.isAvailable, MP.getMyUid, MP.getMyTabId; MP.init() when nobody signed in yet)
-//             and firebase.database() for the rest: the same paths and the same kinds of writes as tug, so multiplayer.js's
-//             documented rules cover them (rooms readable by any signed-in user, rooms/$roomId writable by any signed-in user,
-//             .indexOn ["status", "host"]; the waiting scan is orderByChild('status').equalTo('slots-waiting').limitToLast).
+//             and firebase.database() for the rest: the same paths and the same kinds of writes as tug. The database's rules are
+//             firebase/database.rules.json (rooms readable by any signed-in user; a room written by its host, its guest or
+//             whoever takes its empty seat; a room over 30 days old deletable by any signed-in user; .indexOn ["status",
+//             "host"]); node tools/check-rules.mjs runs this file against them. The waiting scan is
+//             orderByChild('status').equalTo('slots-waiting').limitToLast, the old rooms' orderByKey().limitToFirst.
+//             close() lets the reads and writes still on their way, and the tidying up that host() and claim() do behind them,
+//             finish on this database, and hands that promise to MP.forget, which then deletes the random ID (deleting signs
+//             the page out, so a write behind it would be refused). The next find() signs in anew.
 //   local     (?net=local) two tabs or pages of one origin. The store is localStorage under (ATW_BUILD.storagePrefix or '') +
 //             'slots-net:', one key per written path holding that node's JSON (a read merges a key, its ancestors and its
 //             descendants, deeper and newer winning), so the two players never write the same key except the room's shared
@@ -180,7 +195,7 @@
 //             Presence: each tab writes '~p/<tabId>' = now every LOCAL_BEAT_MS; its on-disconnect writes wait in '~d/<tabId>'.
 //             pagehide applies them at once (a closed or reloaded tab); any tab applies another tab's when its presence is older
 //             than LOCAL_STALE_MS; a tab that finds its own presence swept counts as reconnected. Rooms older than
-//             LOCAL_ROOM_TTL_MS are deleted. The server clock is the PC's own clock. Local mode makes no Firebase or MP call.
+//             LOCAL_ROOM_TTL_MS are deleted (so it has no oldRooms). The server clock is the PC's own clock. Local mode makes no Firebase or MP call.
 //
 // Randomness: room ids, seeds and local ids come from crypto.getRandomValues when there is one, else from TWC.slots.hash32 over
 // the clocks and a counter. The match itself draws nothing here (the rules seed from the room's seed).
@@ -204,6 +219,9 @@
     SCAN_LIMIT: 20,               // waiting rooms read per scan (tug's)
     SEARCH_TRIES: 3,              // failed scans in a row before 'unavailable' (tug's)
     CONNECT_TIMEOUT_MS: 10000,    // sign-in longer than this: 'unavailable'
+    KEEP_ROOMS_MS: 2595600000,    // a room older than this is removed: 30 days and 1 hour, so it is past the database rule's 30 days
+    CLEAN_LIMIT: 10,              // old rooms read, and at most removed, per find()
+    CLEAN_DELAY_MS: 1500,         // the old rooms are looked for this long after the search began
     SEQ_DIGITS: 6,                // input keys: '000001'
     HASH_DIGITS: 7,               // hash keys: '0000020'
     LOCAL_BEAT_MS: 1000,          // local: presence written this often
@@ -340,6 +358,7 @@
     if (run.connTimer !== null) { T().clearTimeout(run.connTimer); run.connTimer = null; }
     if (run.pollTimer !== null) { T().clearInterval(run.pollTimer); run.pollTimer = null; }
     if (run.goTimer !== null) { T().clearTimeout(run.goTimer); run.goTimer = null; }
+    if (run.cleanTimer !== null) { T().clearTimeout(run.cleanTimer); run.cleanTimer = null; }
   }
   const searching = (run) => run.phase === 'joining' || run.phase === 'hosting';
 
@@ -351,9 +370,10 @@
     const run = {
       onState: isFn(o.onState) ? o.onState : null, phase: 'connecting', state: null, ad: null, me: null, build: null,
       roomId: null, room: null, role: null, accepted: null, offs: [], connTimer: null, pollTimer: null, goTimer: null,
-      waitTimer: null, busy: false, failures: 0, sess: null, look: cleanLook(o.look)
+      waitTimer: null, cleanTimer: null, busy: false, failures: 0, sess: null, look: cleanLook(o.look)
     };
     M.run = run;
+    const mod = M;                                   // reset() replaces it
     const backend = backendName();
     emit(run, 'connecting', { backend });
     let ad = null;
@@ -387,10 +407,12 @@
       const tabId = typeof me.tabId === 'string' && me.tabId ? me.tabId : me.uid;
       run.me = { uid: me.uid, tabId, name: typeof me.name === 'string' && me.name ? me.name : 'Player-' + me.uid.slice(0, 4) };
       startSearch(run, null);
+      if (isFn(ad.oldRooms)) run.cleanTimer = T().setTimeout(() => { run.cleanTimer = null; cleanOld(run); }, C.CLEAN_DELAY_MS);
     }, (err) => {
       if (settled) return;
       settled = true;
       if (run.connTimer !== null) { T().clearTimeout(run.connTimer); run.connTimer = null; }
+      if (M !== mod) return;                         // reset() closed the adapter under this connect: no news about the backend
       M.connectFailed = true;
       warn('connect failed', err && err.message);
       if (M.run === run && run.phase === 'connecting') fail(run, 'sign-in');
@@ -402,6 +424,29 @@
     offAll(run.offs);
     run.phase = 'ended';
     emit(run, 'unavailable', { backend: backendName(), reason });
+  }
+
+  // OLD ROOMS (header): beside the search and the match, never in their way.
+  async function cleanOld(run) {
+    const ad = run.ad;
+    const live = () => M.run === run && run.phase !== 'ended';
+    const cutoff = () => serverNow(ad) - C.KEEP_ROOMS_MS;
+    if (!live()) return;
+    let rooms = null;
+    try {
+      rooms = (await ad.oldRooms('slots-', 'slots-' + Math.floor(cutoff()).toString(36), C.CLEAN_LIMIT)) || {};
+    } catch (e) {
+      warn('old rooms read failed', e && e.message);
+      return;
+    }
+    if (!live()) return;
+    const limit = cutoff();                          // again: the server's clock may only be known by now
+    for (const id of Object.keys(rooms)) {
+      if (id === run.roomId) continue;
+      const room = rooms[id];
+      const at = room && Number.isFinite(room.createdAt) ? room.createdAt : parseInt(id.split('-')[1], 36);
+      if (Number.isFinite(at) && at < limit) write('old room remove', () => ad.remove('rooms/' + id));
+    }
   }
 
   // ---------------------------------------------------------------------------------------------- matchmaking (tug's)
@@ -947,9 +992,26 @@
 
   // ---------------------------------------------------------------------------------------------- backend: firebase
   function makeFirebase() {
-    let db = null, offset = 0, offsetOff = null, initP = null;
+    let db = null, offset = 0, offsetOff = null, initP = null, asked = false, closed = false;
     const fb = () => g.firebase;
     const mp = () => g.MP;
+    // The reads and writes still on their way (close() waits for them).
+    const under = new Set();
+    function keep(p) {
+      const done = () => { under.delete(p); };
+      under.add(p);
+      p.then(done, done);
+      return p;
+    }
+    // Resolves when nothing is on its way any more. After each round one timer task: the code behind those calls (host() and
+    // claim() tidying up after a cancel) may start writes of its own, which are waited for as well. Only then does db go.
+    async function drain() {
+      while (under.size) {
+        await Promise.all(Array.from(under, (p) => p.then(null, () => null)));
+        await new Promise((r) => { T().setTimeout(r, 0); });
+      }
+      db = null; offset = 0;
+    }
     const ad = {
       name: 'firebase',
       available() {
@@ -957,6 +1019,7 @@
         return !!(MP && isFn(MP.isAvailable) && isFn(MP.getMyUid) && F && isFn(F.database));
       },
       async connect() {
+        asked = true;
         if (!ad.available()) throw new Error('the Firebase SDK or multiplayer.js is not loaded');
         const MP = mp();
         if (!MP.isAvailable()) {
@@ -964,6 +1027,7 @@
           if (!initP) initP = Promise.resolve(MP.init()).then((ok) => { initP = null; return ok; }, (e) => { initP = null; throw e; });
           await initP;
         }
+        if (closed) throw new Error('closed while connecting');
         if (!MP.isAvailable()) throw new Error('sign-in failed');
         if (!db) {
           db = fb().database();
@@ -976,10 +1040,10 @@
       },
       offset: () => offset,
       stamp: () => fb().database.ServerValue.TIMESTAMP,
-      get: (p) => db.ref(p).once('value').then((s) => s.val()),
-      set: (p, v) => db.ref(p).set(v === undefined ? null : v),
-      update: (p, patch) => db.ref(p).update(patch),
-      remove: (p) => db.ref(p).remove(),
+      get: (p) => keep(db.ref(p).once('value').then((s) => s.val())),
+      set: (p, v) => keep(db.ref(p).set(v === undefined ? null : v)),
+      update: (p, patch) => keep(db.ref(p).update(patch)),
+      remove: (p) => keep(db.ref(p).remove()),
       listen(p, kind, cb) {
         const ref = db.ref(p);
         const ev = kind === 'child' ? 'child_added' : 'value';
@@ -989,15 +1053,21 @@
       },
       waiting: (status, limit) => db.ref('rooms').orderByChild('status').equalTo(status).limitToLast(limit).once('value')
         .then((s) => s.val() || {}),
+      oldRooms: (from, to, limit) => db.ref('rooms').orderByKey().startAt(from).endAt(to).limitToFirst(limit).once('value')
+        .then((s) => s.val() || {}),
       onDisconnect(p, op, v) {
         const od = db.ref(p).onDisconnect();
-        return op === 'remove' ? od.remove() : od.set(v);
+        return keep(op === 'remove' ? od.remove() : od.set(v));
       },
-      cancelDisconnect: (p) => db.ref(p).onDisconnect().cancel(),
+      cancelDisconnect: (p) => keep(db.ref(p).onDisconnect().cancel()),
       onConnected: (cb) => ad.listen('.info/connected', 'value', (v) => cb(v === true)),
       close() {
         if (offsetOff) { try { offsetOff(); } catch (e) { /* ignore */ } }
-        offsetOff = null; db = null; offset = 0;
+        offsetOff = null;
+        closed = true;
+        const drained = drain();
+        const MP = mp();
+        if (asked && MP && isFn(MP.forget)) MP.forget(drained);
       }
     };
     return ad;

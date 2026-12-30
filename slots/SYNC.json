@@ -110,13 +110,13 @@
       "source": "concepts/sheet-8"
     },
     "menu-kit.js": {
-      "sha256": "1de9e7609afbec7ce88efba701e8c41517d717e7b65106193709d8d6ec961224",
-      "bytes": 40014,
+      "sha256": "743da329861d3019b2a02656643fc16125810ac0cd181b7d506b9f4b384bdab4",
+      "bytes": 39481,
       "source": "concepts/sheet-8"
     },
     "menu-screen.js": {
-      "sha256": "e8015aedfbe60333db69e135b976f1f53efe42f61b2bda55e8761d9f08070e3f",
-      "bytes": 17805,
+      "sha256": "b42fba018f277b7974ba0e34b6fdada3d18ed02a1df7ed497f18f8951119873c",
+      "bytes": 17808,
       "source": "concepts/sheet-8"
     },
     "menu-list.js": {

@@ -14,8 +14,8 @@
    LAYOUT     frozen rects of the seven controls (screen units, top-left x, y, w, h): play 56, 440, 248 x 62; Gauntlet and Play Online
               12 / 186, 510, 162 x 54; Learn and Cards 12 / 186, 572, 162 x 44; Settings 8, 7 and Looks 304, 7, both 48 x 48.
    VERSION_BOX frozen { x: 112, y: 619, w: 136, h: 19 }: where the version bar goes (see opts.version). It is not a control.
-   FEEL       frozen tuning numbers: lips, pulse (the halo, its ring's line and its glow), shine, the press and the tap pop, and the version
-              bar's text size, side room and alpha.
+   FEEL       frozen tuning numbers: lips, pulse (speed and swell; halo, ring line and glow: not drawn), shine, the press and the tap pop, and the
+              version bar's text size, side room and alpha.
    layout()   { play, gauntlet, online, learn, cards, settings, looks, logo, version }, each a fresh { x, y, w, h }. Every control is at
               least 44 x 44, inside the screen, and overlaps no other, nor the logo's box nor the version box. Settings (gear) is top left
               and Looks (brush) top right. logo is the logo's box at rest (TWC.menuArt.LAYOUT.logo); version is VERSION_BOX.
@@ -37,7 +37,7 @@
               on a soon control plays no sound, does not call opts.onTap, sets no tapped (no pop) and sets st.soon = { id, t } (t the
               state's clock). The version bar takes no touch: it is not a control, and a touch on it is a touch on nothing.
      draw     TWC.menuArt.scene, the logo, then the controls, each drawn by TWC.menuKit (button and round): Play is the big gold button with
-              white outlined letters and the "tap me" pulse (a halo and a slight swell) and a shine that sweeps across it every
+              white outlined letters and the "tap me" pulse (a slight swell) and a shine that sweeps across it every
               FEEL.shineEvery s; Gauntlet (trophy) and Play Online (globe) are the purple buttons and Learn (book) and Cards (cards) the
               blue ones (same lip and radius), picture on the left and the label centred in the room between the picture and the button's
               right edge (at least 10 units from each end, the label shrinking to fit), and with opts.stage Gauntlet shows a small second
